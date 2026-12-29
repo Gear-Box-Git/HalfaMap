@@ -22,7 +22,7 @@ const room: RoomDef = {
     b.add('carving', 3.6, 8.9, 1.5, 1.4, { pic: 'hop' }); b.add('painting', 3.5, 8.8, 1.7, 1.6, { pic: 'hop' });
     b.add('snail', 11.6, 8.2, 2.8, 2.8, { id: 'snail', solid: 1, block: true, ear: 0, eye: 0, up: false });
     b.add('carving', 8, 7.6, 1.4, 1.4, { pic: 'hum' }); b.add('painting', 7.8, 7.5, 1.7, 1.6, { pic: 'shine' });
-    b.add('ledge', 15.1, 9.2, 2, .4, { solid: 2 }); b.keepsake(16.1, 9.2, 'pom', 0);
+    b.add('ledge', 15.1, 9, 2, .4, { solid: 2 }); b.keepsake(16.1, 9, 'pom', 0);
     // first gap: two rolled bridges on the far side
     b.add('ledge', 28.2, 9.5, 2.6, .4, { solid: 2 });
     b.add('painting', 16.3, 5.4, 1.7, 1.6, { pic: 'glide' });
