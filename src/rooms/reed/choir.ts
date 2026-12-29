@@ -46,6 +46,12 @@ const room: RoomDef = {
       if (!cued(g)) { V.rest = 2.6; h.mood = 'joy'; h.moodT = 2.6; g.progress(); for (const f of g.all('frog')) if (f.hold > 0) f.hold = 3; g.fx('solved', h.x + 1, h.y); }
       return;
     }
+    // Sung while the frog the heron wants sits in the dark: whoever has that voice perks up, but they only sing when lit.
+    // Right note or not, the heron does not judge it yet: a wince here would tell a pair who had it right that they were wrong.
+    if (!((want.lit ?? 0) > 3 - .5 * g.ease) && !up.some(f => !f.hold)) {
+      for (const f of g.all('frog')) if (f.note === n && !f.hold && !f.duck && Math.abs(f.x - x) < 16) { f.squash = .5; f.ring = Math.max(f.ring, 1.5); g.fx('pipe', f.x + .75, f.y, 'pom', n); g.fx('squeak', f.x + .75, f.y, 'wick'); }
+      return;
+    }
     const silly = up.find(f => !f.hold);
     if (silly) { silly.giggle = 1.6; g.fx('giggle', silly.x + .75, silly.y); h.mood = 'oops'; h.moodT = 1.2; }
     else {
