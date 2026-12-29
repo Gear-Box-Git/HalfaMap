@@ -1,6 +1,6 @@
 /** The game checking its own connections and saves for real. The desktop smoke test calls this if the page offers it as `window.__selftest`. */
 import { roomById, ROOMS } from '../rooms/index.ts';
-import { NO_INPUT } from '../core/types.ts';
+import { NO_INPUT, type RoomDef, type Variant } from '../core/types.ts';
 import { Saves } from '../save/save.ts';
 import { bridge } from './bridge.ts';
 import { host, join, manualAccept, manualAnswer, manualOffer } from './connect.ts';
@@ -9,10 +9,15 @@ import type { Link } from './link.ts';
 
 const nap = (ms: number) => new Promise(r => setTimeout(r, ms));
 const until = async (f: () => unknown, what: string) => { for (let n = 0; !f(); n++) { if (n > 500) throw new Error(what + ' took too long'); await nap(16); } };
+/** Some rooms rule out some combinations of clues. */
+export function someVariant(r: RoomDef): Variant {
+  for (let p = 0; p < r.variants[0]; p++) for (let w = 0; w < r.variants[1]; w++) if (!r.valid || r.valid({ p, w })) return { p, w };
+  throw new Error('no way to set up ' + r.id);
+}
 /** Two copies in one page walk about in the first room and must agree. */
 async function walk(a: Link, b: Link): Promise<{ kind: string; rtt: number }> {
   const h = new HostSync(roomById), g = new GuestSync(roomById), room = ROOMS[0]; let problem = ''; h.onProblem = g.onProblem = m => problem = m;
-  h.attach(a); g.attach(b); h.start({ roomId: room.id, variant: { p: 0, w: 0 }, options: {}, host: 'pom' }); await until(() => g.playing && h.playing, 'starting');
+  h.attach(a); g.attach(b); h.start({ roomId: room.id, variant: someVariant(room), options: {}, host: 'pom' }); await until(() => g.playing && h.playing, 'starting');
   const x = h.game!.s.wick.x; for (let i = 0; i < 90; i++) { h.tick({ ...NO_INPUT }); g.tick({ ...NO_INPUT, mx: i < 40 ? 1 : 0 }); await nap(16); }
   for (let i = 0; i < 40; i++) { h.tick({ ...NO_INPUT }); g.tick({ ...NO_INPUT }); await nap(16); }
   const d = Math.abs(h.game!.s.wick.x - g.game!.s.wick.x), moved = h.game!.s.wick.x - x, r = { kind: a.kind, rtt: Math.round(b.rtt) };

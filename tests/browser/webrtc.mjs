@@ -20,8 +20,8 @@ const args = process.argv.slice(2), opt = n => { const i = args.indexOf('--' + n
 const dir = mkdtempSync(join(tmpdir(), 'halfamap-rtc-'));
 await esbuild.build({ stdin: { resolveDir: resolve('.'), loader: 'ts', contents: `
   import * as c from './src/net/connect.ts'; import { netCode } from './src/net/codes.ts';
-  import { GuestSync, HostSync } from './src/net/sync.ts'; import { roomById, ROOMS } from './src/rooms/index.ts'; import { NO_INPUT } from './src/core/types.ts';
-  Object.assign(window, { c, netCode, GuestSync, HostSync, roomById, ROOMS, NO_INPUT, ready: true });` }, bundle: true, format: 'esm', target: 'chrome120', outfile: join(dir, 'game.js'), logLevel: 'warning', define: { __VERSION__: '"test"' } });
+  import { GuestSync, HostSync } from './src/net/sync.ts'; import { someVariant } from './src/net/selftest.ts'; import { roomById, ROOMS } from './src/rooms/index.ts'; import { NO_INPUT } from './src/core/types.ts';
+  Object.assign(window, { c, netCode, GuestSync, HostSync, roomById, ROOMS, NO_INPUT, someVariant, ready: true });` }, bundle: true, format: 'esm', target: 'chrome120', outfile: join(dir, 'game.js'), logLevel: 'warning', define: { __VERSION__: '"test"' } });
 const srv = http.createServer((q, r) => { if (q.url === '/game.js') { r.setHeader('content-type', 'text/javascript'); r.end(readFileSync(join(dir, 'game.js'))); } else { r.setHeader('content-type', 'text/html'); r.end('<!doctype html><script type=module src=/game.js></script>'); } }).listen(0, '127.0.0.1');
 await new Promise(r => srv.once('listening', r));
 const b = await chromium.launch(), result = { ok: false, mode: has('internet') ? 'internet' : opt('server') ? 'own server' : 'by hand' };
@@ -33,12 +33,12 @@ const page = async () => {
     // Whoever holds a link plays 60 ticks a second on it and can say where Wick is.
     window.play = (l, isHost) => {
       const s = window.s ??= isHost ? new HostSync(roomById) : new GuestSync(roomById); s.onProblem = m => window.problem = m; s.attach(l);
-      if (isHost && !s.game) s.start({ roomId: ROOMS[0].id, variant: { p: 0, w: 0 }, options: {}, host: 'pom' });
+      if (isHost && !s.game) s.start({ roomId: ROOMS[0].id, variant: someVariant(ROOMS[0]), options: {}, host: 'pom' });
       window.walk ??= 0; window.loop ??= setInterval(() => s.tick({ ...NO_INPUT, mx: isHost ? 0 : window.walk-- > 0 ? 1 : 0 }), 1000 / 60);
     };
   }, opt('server')); return p;
 };
-const until = async (p, f, what, ms = 30000) => p.waitForFunction(f, null, { timeout: ms }).catch(() => { throw new Error(what + ' took too long'); });
+const until = async (p, f, what, ms = 30000) => p.waitForFunction(f, null, { timeout: ms }).catch(async () => { throw new Error(what + ' took too long: ' + (await p.evaluate('window.problem ?? "no reason given"'))); });
 /** The guest walks; both pages must end up seeing Wick in the same new place. */
 const together = async (h, g, what) => {
   await until(h, 's.playing', what); await until(g, 's.playing', what);

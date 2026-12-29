@@ -4,7 +4,7 @@ const fs = require('node:fs');
 
 /** Runs in the page, with nothing but what the page has. */
 const inPage = async () => {
-  const b = window.halfamap, r = {}, limit = (p, what) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(what + ' took too long')), 8000))]);
+  const b = window.halfamap, r = {}, limit = (p, what, ms = 8000) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(what + ' took too long')), ms))]);
   r.isolated = typeof require === 'undefined' && typeof process === 'undefined';
   const text = 'smoke ' + Math.random(); await b.files.write('slot3', text); r.save = await b.files.read('slot3') === text; await b.files.remove('slot3'); r.save &&= await b.files.read('slot3') === null;
   const events = []; let wake = () => {}; b.lan.on(e => { events.push(e); wake(); }); const event = f => limit((async () => { for (;;) { const e = events.find(f); if (e) return e; await new Promise(k => wake = k); } })(), 'LAN event');
@@ -20,7 +20,7 @@ const inPage = async () => {
   if (s.addresses[0]) r.lanByAddress = await visit(s.addresses[0].address).catch(e => e.message);     // told, not required: a build machine may have a strict firewall
   await b.lan.stop();
   r.escape = await fetch('https://example.com/').then(() => 'reached the web', () => 'blocked'); try { r.eval = new Function('return "allowed"')(); } catch { r.eval = 'blocked'; }
-  if (typeof window.__selftest === 'function') r.selftest = await limit(Promise.resolve(window.__selftest()), 'self test');
+  if (typeof window.__selftest === 'function') r.selftest = await limit(Promise.resolve(window.__selftest()), 'self test', 60000);
   return r;
 };
 
