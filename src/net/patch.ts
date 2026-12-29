@@ -2,9 +2,9 @@
 const isObj = (v: unknown): v is Record<string, any> => !!v && typeof v === 'object';
 const BAD = new Set(['__proto__', 'constructor', 'prototype']);
 
-/** Copy with numbers rounded for the wire (a hundred-thousandth of a unit) and nothing JSON cannot carry. */
+/** Copy with numbers rounded for the wire (a hundred-thousandth of a unit) and nothing JSON cannot carry (-0 included). */
 export function tidy(v: any): any {
-  if (typeof v === 'number') return Number.isInteger(v) ? v : Number.isFinite(v) ? Math.round(v * 1e5) / 1e5 : v > 0 ? 1e9 : v < 0 ? -1e9 : 0;
+  if (typeof v === 'number') return Number.isInteger(v) ? v + 0 : Number.isFinite(v) ? Math.round(v * 1e5) / 1e5 + 0 : v > 0 ? 1e9 : v < 0 ? -1e9 : 0;
   if (Array.isArray(v)) return v.map(x => x === undefined ? null : tidy(x));
   if (isObj(v)) { const o: any = {}; for (const k in v) if (v[k] !== undefined && typeof v[k] !== 'function') o[k] = tidy(v[k]); return o; }
   return v;
@@ -36,9 +36,9 @@ export function patch(a: any, d: any, depth = 0): any {
   }
   return a;
 }
-/** Everything a stranger sends must be finite, shallow and of modest size. */
+/** Everything a stranger sends must be finite, shallow and of modest size. (Dates are over 1e12.) */
 export function sane(v: any, depth = 0) {
-  if (typeof v === 'number') { if (!Number.isFinite(v) || Math.abs(v) > 1e12) throw new Error('bad number'); }
+  if (typeof v === 'number') { if (!Number.isFinite(v) || Math.abs(v) > 1e15) throw new Error('bad number'); }
   else if (typeof v === 'string') { if (v.length > 4000) throw new Error('long text'); }
   else if (isObj(v)) { if (depth > 12) throw new Error('too deep'); const k = Object.keys(v); if (k.length > 5000) throw new Error('too many'); for (const x of k) { if (BAD.has(x)) throw new Error('bad key'); sane(v[x], depth + 1); } }
 }

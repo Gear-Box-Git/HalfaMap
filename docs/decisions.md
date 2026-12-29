@@ -16,3 +16,5 @@
 | 12 | Online play: the host simulates and sends snapshots; the guest predicts its own friend | No cross-machine determinism needed, and rejoining is just another snapshot. |
 | 13 | Join codes: direct address for the same network; a free public signalling service plus WebRTC for the internet, with copy-and-paste codes as the serverless fallback | No accounts and no paid server. |
 | 14 | All sound and music are synthesised in the game | Original by construction, tiny, and can react to play. |
+| 15 | Timing windows are half as long again online (`Options.online`, set by the host's side) | A beat heard on one computer, said over a call and answered on the other takes about .65 s. `tests/net/timing.test.ts` plays exactly that. |
+| 16 | Online, a guest may skip a scene but only *ask* to swap or skip a room | Either costs the host their place in the puzzle, and the guest may be a stranger. |

@@ -16,6 +16,8 @@ export interface Options {
   solo?: boolean;
   /** Relaxed timing: windows are roughly doubled. */
   relaxed?: boolean;
+  /** Two computers: a call, a word over the phone and a press each arrive a little late, so timing windows are half as long again. */
+  online?: boolean;
 }
 const bits = (i: Input) => (i.jump ? 1 : 0) | (i.sense ? 2 : 0) | (i.act ? 4 : 0) | (i.use ? 8 : 0) | (i.lean ? 16 : 0);
 
@@ -56,7 +58,7 @@ export class Game {
   // ---- helpers for rooms -------------------------------------------------------------
   get time() { return this.s.tick * DT; }
   /** Multiply any timing window by this. */
-  get ease() { return (this.o.relaxed ? 2 : 1) * (this.o.solo ? 3 : 1); }
+  get ease() { return (this.o.relaxed ? 2 : this.o.online ? 1.5 : 1) * (this.o.solo ? 3 : 1); }
   ent(id: string): Ent { const e = this.s.ents.find(e => e.id === id); if (!e) throw new Error(`${this.def.id}: no entity ${id}`); return e; }
   all(k: string): Ent[] { return this.s.ents.filter(e => e.k === k && !e.gone); }
   input(who: Who): Input { return this.inp[who]; }

@@ -3,88 +3,20 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import WebSocket from 'ws';
-import { ROOMS, roomById } from '../src/rooms/index.ts';
+import { roomById } from '../src/rooms/index.ts';
 import { Game } from '../src/core/game.ts';
-import { Bot } from '../src/core/bot.ts';
 import { Rng } from '../src/core/rng.ts';
-import { NO_INPUT, type Input, type Who } from '../src/core/types.ts';
+import { NO_INPUT, type Who } from '../src/core/types.ts';
 import { DEAD_MS, localPair, makeLink, parse, SimClock, type Link } from '../src/net/link.ts';
 import { lanCode, netCode, readCode } from '../src/net/codes.ts';
 import { checkState, GuestSync, HostSync, packInput, readInput } from '../src/net/sync.ts';
 import { diff, patch, tidy } from '../src/net/patch.ts';
+import { same, session, TICK, until, type Session } from './net/pair.ts';
 import { greetGuest, greetHost, JoinError, packSdp, PROTO, unpackSdp } from '../src/net/connect.ts';
 
-const FULL = !!process.env.FULL, only = process.env.ROOM;
-const TICK = 1000 / 60;
+const FULL = !!process.env.FULL;
 
-/**
- * Two people on a call: one room script, each friend steered by what their own player's screen shows,
- * the puzzle as the host has it. If a jump goes wrong they walk back to the start and try again, as people do.
- */
-class Pair {
-  b: Bot | null = null; script: Generator | null = null; over = false; retries = 0; error = ''; idle = false; readonly S: () => { host: HostSync; guest: GuestSync }; readonly hands: { host?: Input; guest?: Input } = {};
-  constructor(S: () => { host: HostSync; guest: GuestSync }) { this.S = S; }
-  restart() { this.b = null; }
-  private state() {
-    const { host, guest } = this.S(), h = host.game!.s, g = guest.game!.s, fog = host.game!.def.mode === 'fog';
-    const pom = (host.me === 'pom') !== fog ? h : g, wick = host.me === 'wick' ? h : g;     // in fog, Wick's player walks Pom's body
-    return { ...h, pom: pom.pom, wick: wick.wick };
-  }
-  inputs(): { host: Input; guest: Input } {
-    const { host, guest } = this.S(), still = { host: { ...NO_INPUT }, guest: { ...NO_INPUT } };
-    if (!this.idle && host.playing && guest.playing && host.game!.s.phase !== 'play') this.b = null;
-    if (!this.idle && host.playing && guest.playing && host.game!.s.phase === 'play' && guest.game!.s.phase === 'play') {
-      if (!this.b) { const live = new Proxy({} as Game, { get: (_, k) => { const g = host.game as any; if (k === 's') return this.state(); if (k === 'eye') return () => g.eye.call({ s: this.state() }); const v = g[k]; return typeof v === 'function' ? v.bind(g) : v; } }); this.b = new Bot(live); this.script = host.game!.def.bot(this.b, live); this.over = false; }
-      try { if (!this.over) this.over = !!this.script!.next().done; const i = this.b.take(); still.host = i[host.me]; still.guest = i[guest.me]; }
-      catch (e) { this.error = (e as Error).message; this.b = null; this.retries++; host.home(); }
-    }
-    return { host: this.hands.host ?? still.host, guest: this.hands.guest ?? still.guest };
-  }
-}
-interface Session { clock: SimClock; host: HostSync; guest: GuestSync; line: ReturnType<typeof localPair>; bot: Pair; frame(n?: number): void; join(): void; worst: { friend: number; own: number } }
-function session(latencyMs: number, jitterMs: number, seed = 1): Session {
-  const clock = new SimClock(), r = new Rng(seed), host = new HostSync(roomById), guest = new GuestSync(roomById);
-  const S: Session = {
-    clock, host, guest, bot: new Pair(() => S), worst: { friend: 0, own: 0 },
-    join() { S.line = localPair({ latencyMs, jitterMs, clock, random: () => r.next() }); S.host.attach(S.line[0]); S.guest.attach(S.line[1]); },
-    frame(n = 1) {
-      for (let i = 0; i < n; i++) {
-        const was = S.guest.game && [S.guest.game.s.pom, S.guest.game.s.wick].map(a => [a.x, a.y, a.poof]), phase = S.guest.game?.s.phase;
-        const i = S.bot.inputs(); S.host.tick(i.host); S.guest.tick(i.guest); clock.advance(TICK);
-        const now = S.guest.game;
-        if (was && now && phase === 'play' && now.s.phase === 'play') [now.s.pom, now.s.wick].forEach((a, k) => {
-          const w = was[k], d = Math.hypot(a.x - w[0], a.y - w[1]); if (a.poof > 0 || w[2] > 0) return;
-          const key = a.who === S.guest.me ? 'own' : 'friend'; S.worst[key] = Math.max(S.worst[key], d);
-        });
-      }
-    },
-  } as Session;
-  S.join();
-  return S;
-}
-const until = (S: Session, c: () => boolean, sec: number, what: string) => { for (let i = 0; !c(); i++) { assert.ok(i < sec * 60, `${what}: too long. host ${where(S.host.game)} guest ${where(S.guest.game)} ${S.bot.error}`); S.frame(); } };
-const where = (g: Game | null) => g && `${g.def.id} ${JSON.stringify(g.v)} ${g.s.phase} t=${g.s.tick} pom ${g.s.pom.x.toFixed(1)},${g.s.pom.y.toFixed(1)} wick ${g.s.wick.x.toFixed(1)},${g.s.wick.y.toFixed(1)}`;
-/** Both sides agree on everything that matters at the end. */
-function same(a: Game, b: Game) {
-  const pick = (g: Game) => { const s = g.s; return tidy({ phase: s.phase, solved: s.solved, keepsake: s.keepsake, pom: [s.pom.x, s.pom.y], wick: [s.wick.x, s.wick.y], ents: s.ents, vars: s.vars, echoes: s.echoes.length, left: s.leanLeft }); };
-  assert.deepEqual(pick(b), pick(a));
-}
-
-const rooms = ROOMS.filter(r => !only || r.id.startsWith(only));
-describe('rooms over 120 ms with jitter', () => {
-  for (const def of rooms) test(def.id, () => {
-    for (const hostPlays of ['pom', 'wick'] as const) for (const seed of FULL ? [1, 2, 3, 4] : [def.id.length + 1]) {
-      const S = session(120, 40, seed), variant = Game.pick(def, seed);
-      S.host.start({ roomId: def.id, variant, options: {}, host: hostPlays });
-      until(S, () => S.host.game!.s.phase === 'done' && S.guest.game?.s.phase === 'done', 420, `host plays ${hostPlays}`);
-      S.frame(60); assert.ok(S.bot.retries < 4, `${S.bot.retries} retries: ${S.bot.error}`);
-      if (process.env.SHOW) console.log(def.id, hostPlays, seed, S.bot.retries, S.worst);
-      same(S.host.game!, S.guest.game!);
-      assert.ok(S.worst.own < .75 && S.worst.friend < .75, `someone jumped ${JSON.stringify(S.worst)}`);
-    }
-  });
-});
-
+/** Rooms themselves are played in tests/net/. */
 const PIPES = 'rim-2', start = (S: Session, host: Who = 'pom') => S.host.start({ roomId: PIPES, variant: { p: 2, w: 5 }, options: {}, host });
 test('our own friend answers at once, and sounds are heard once', () => {
   const S = session(120, 30); start(S); S.bot.idle = true;
@@ -116,7 +48,7 @@ test('dropping out mid-room: both know within four seconds, and play goes on whe
 test('pause, app messages, going home and leaving a room', () => {
   const S = session(50, 10), got: any[] = []; S.host.onApp = o => got.push(['host', o]); S.guest.onApp = o => got.push(['guest', o]);
   const pauses: any[] = []; S.host.onPause = (on, mine) => pauses.push(['host', on, mine]); S.guest.onPause = (on, mine) => pauses.push(['guest', on, mine]);
-  S.host.sendApp({ menu: 'slots', save: { words: [1, 2], big: 'x'.repeat(3000), more: Array(2000).fill('twelve chars') } }); S.guest.sendApp({ skip: true }); S.frame(20);
+  S.host.sendApp({ menu: 'slots', save: { created: Date.now(), words: [1, 2], big: 'x'.repeat(3000), more: Array(2000).fill('twelve chars') } }); S.guest.sendApp({ skip: true }); S.frame(20);
   assert.equal(got.length, 2); assert.equal(got.find(g => g[0] === 'guest')[1].save.more.length, 2000); assert.deepEqual(got.find(g => g[0] === 'host')[1], { skip: true });
   start(S); until(S, () => S.guest.playing, 2, 'start'); S.frame(200);
   S.guest.setPaused(true); S.frame(20); const t = S.host.game!.s.tick; S.frame(60); assert.equal(S.host.game!.s.tick, t); assert.ok(S.guest.paused && S.host.paused);

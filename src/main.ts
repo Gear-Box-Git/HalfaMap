@@ -3,7 +3,7 @@ import './ui/style.css';
 import './render/all-art.ts';
 import './story/campArt.ts';
 import { DT, Game, type Options } from './core/game.ts';
-import { Bot } from './core/bot.ts';
+import { Bot, live } from './core/bot.ts';
 import { NO_INPUT, type Input, type RoomDef, type State, type Variant, type Who } from './core/types.ts';
 import { pomScene } from './core/scene.ts';
 import { View } from './render/view.ts';
@@ -14,9 +14,9 @@ import { drawPom, drawWick } from './render/friends.ts';
 import { SCENES, type StoryScene } from './story/scenes.ts';
 import { CREDITS, CREDITS_SCENE } from './story/credits.ts';
 import { Sound, captionFor } from './audio/index.ts';
-import { Saves, SLOTS, type Loaded, type Save, type Slot } from './save/save.ts';
+import { Saves, SLOTS, clean, type Loaded, type Save, type Slot } from './save/save.ts';
 import { HostSync, GuestSync, type RoomStart } from './net/sync.ts';
-import { host, join, rejoin, manualAccept, manualAnswer, manualOffer, type Hosting } from './net/connect.ts';
+import { host, join, rejoin, manualAccept, manualAnswer, manualOffer, type Answer, type Hosting } from './net/connect.ts';
 import type { Link } from './net/link.ts';
 import { bridge } from './net/bridge.ts';
 import { selftest } from './net/selftest.ts';
@@ -80,6 +80,7 @@ function enter(id: string) {
     else { game = new Game(def, v, options()); game.s = state; }
     began(def);
   }
+  asking = false; if (hs && !hs.connected) menu.show(lostPage);                               // still waiting for them, whatever comes next
 }
 /** A room has appeared, here or from the host. */
 function began(def: RoomDef) {
@@ -112,7 +113,7 @@ function finishStop(skipped = false) {
   }
   const n = after(was.id);
   if (single) { const s = save, m = mode; toTitle(); save = s; mode = m; menu.push(roomSelect); return; }
-  if (!n) { if (online() && hs) { hs.stop(); hs.sendApp({ a: 'wait', text: 'The journey is finished. Thank you for playing.' }); } endTitle(); return; }
+  if (!n) { if (online() && hs) { hs.stop(); hs.sendApp({ a: 'bye', end: true }); } endTitle(); return; }
   enter(n.id);
   if (news) { hud.say('New word', news); hs?.sendApp({ a: 'word', w: save!.words.at(-1) }); }
 }
@@ -225,11 +226,19 @@ function wireHost() {
       s.sendApp({ a: 'save', save }); bridge()?.awake(true);
       if (!started) { started = true; void writeSave(); enter(save!.next === 'credits' ? 'epilogue' : save!.next); }
       else { menu.close(); paused = false; if (scene) s.sendApp({ a: 'scene', id: scene.id, t: scene.t }); else if (s.paused) s.setPaused(false); hud.say('Together again'); }
-    } else if (st === 'lost') menu.show(() => ({ title: 'Your friend has dropped out', body: ['The room is waiting exactly as it was. When they come back, it carries on.', ...(hosting?.codes.lan ? [h('div', 'code', hosting.codes.lan)] : []), ...(hosting?.codes.net ? [h('div', 'code', hosting.codes.net)] : [])], items: [{ label: 'Save and leave', on: toTitle }], back: () => {} }));
+    } else if (st === 'lost') { asking = false; menu.show(lostPage); }
   };
   s.onPause = (on, mine) => { paused = on; if (on) menu.show(mine ? pausePage : theyPaused); else menu.close(); };
-  s.onProblem = m => hud.say(m); s.onApp = o => { if (o.a === 'skip' && scene) sceneOver(); else if (o.a === 'swap') swapRoles(); else if (o.a === 'skiproom') askSkip(true); };
+  s.onProblem = m => hud.say(m); // A friend may skip the scene they are watching; anything that costs the room is only ever asked for.
+  s.onApp = o => { if (o.a === 'skip') { if (scene && o.id === scene.id) sceneOver(); } else if (o.a === 'swap') theyAsk('Swap Pom and Wick?', 'It starts this room again.', 'Swap', swapRoles); else if (o.a === 'skiproom') theyAsk('Skip this room?', 'The story carries on. You can come back to it from the room list after the end.', 'Skip it', () => finishStop(true)); };
 }
+let asking = false;
+function theyAsk(title: string, body: string, yes: string, go: () => void) {
+  if (asking || scene || !current() || !hs?.connected) return; asking = true;
+  const done = () => { asking = false; menu.close(); if (hs?.paused) hs.setPaused(false); };
+  menu.show(() => ({ title, body: ['Your friend asks for this.', body], items: [{ label: 'Keep trying', primary: true, on: done }, { label: yes, on: () => { done(); go(); } }], back: done }));
+}
+const lostPage = (): Page => ({ title: 'Your friend has dropped out', body: ['The room is waiting exactly as it was. When they come back, it carries on.', ...(hosting?.codes.lan ? [h('div', 'code', hosting.codes.lan)] : []), ...(hosting?.codes.net ? [h('div', 'code', hosting.codes.net)] : [])], items: [...(hosting ? [] : [{ label: 'Connect by hand again', primary: true, on: () => void offerByHand(l => { if (hs) hs.attach(l); else l.close(); }) }]), { label: 'Save and leave', on: () => void leave() }], back: () => {} });
 const theyPaused = (): Page => ({ title: 'Paused', body: ['Your friend pressed pause.'], items: [{ label: 'Carry on', primary: true, on: () => setPause(false) }], back: () => setPause(false) });
 const joinPage = (): Page => {
   const i = h('input'); i.type = 'text'; i.placeholder = 'Code'; i.value = set.lastCode; i.autocomplete = 'off'; i.spellcheck = false; i.setAttribute('aria-label', 'Code'); const note = h('p', '', 'Capitals and dashes do not matter.');
@@ -239,32 +248,37 @@ const joinPage = (): Page => {
 const waiting = (t: string): (() => Page) => () => ({ title: 'Together', body: [t], items: [{ label: 'Leave', on: toTitle }], back: () => {} });
 function guestStart(l: Link) {
   mode = 'guest'; gs = new GuestSync(anyRoom); const s = gs; bridge()?.awake(true); menu.show(waiting('Joined. Waiting for your friend to begin.'));
-  s.onRoom = (r: RoomStart, back) => { first = other(r.host); scene = null; paused = s.paused; sceneCap.classList.remove('on'); if (!paused) menu.close(); began(anyRoom(r.roomId)); if (back) { seenFx = s.game!.s.fxN; hud.say('Together again'); } };
+  let away = false;
+  s.onRoom = (r: RoomStart, back) => { const swapped = back && first === r.host; first = other(r.host); scene = null; paused = s.paused; sceneCap.classList.remove('on'); if (!paused) menu.close(); began(anyRoom(r.roomId)); if (back) seenFx = s.game!.s.fxN; if (away) hud.say('Together again'); else if (swapped) hud.say(`You are ${cap(first)} now`); away = false; };
   s.onStop = () => {}; s.onPause = (on, mine) => { paused = on; if (on) menu.show(mine ? pausePage : theyPaused); else menu.close(); }; s.onProblem = m => hud.say(m);
   s.onApp = o => {
     if (o.a === 'scene' && (o.id === 'opening' || o.id === 'epilogue' || o.id === 'credits')) { menu.close(); playScene(o.id); if (typeof o.t === 'number' && scene) { scene.t = Math.max(0, Math.min(scene.def.length, o.t)); while ((scene.def.beats[scene.beat]?.t ?? 1e9) < scene.t) scene.beat++; } }
-    else if (o.a === 'save') void keepCopy(o.save); else if (o.a === 'word' && WORDS[o.w | 0]) hud.say('New word', h('div', 'pair', wordCard(o.w | 0, 'pom', 40), h('span', '', WORDS[o.w | 0]!.name), wordCard(o.w | 0, 'wick', 40)));
-    else if (o.a === 'wait') { scene = null; playScene('title'); menu.show(waiting(String(o.text).slice(0, 200))); } else if (o.a === 'bye') { toTitle(); menu.push(() => ({ title: 'Your friend has gone', body: ['A copy of the journey is kept on this computer if there was a free place for it.'], items: [{ label: 'All right', primary: true, on: () => menu.back() }] })); }
+    else if (o.a === 'save') copying = copying.then(() => keepCopy(o.save)).catch(() => {}); else if (o.a === 'word' && Number.isInteger(o.w) && Object.hasOwn(WORDS, o.w) && WORDS[o.w]) hud.say('New word', h('div', 'pair', wordCard(o.w | 0, 'pom', 40), h('span', '', WORDS[o.w | 0]!.name), wordCard(o.w | 0, 'wick', 40)));
+    else if (o.a === 'bye') { toTitle(); menu.push(() => ({ title: o.end === true ? 'The journey is finished' : 'Your friend has gone', body: [...(o.end === true ? ['Thank you for playing.'] : []), 'A copy of the journey is kept on this computer if there was a free place for it.'], items: [{ label: 'All right', primary: true, on: () => menu.back() }] })); }
   };
   s.onStatus = async st => {
-    if (st !== 'lost' || gs !== s) return; let on = true; const hand = !joinCode, note = h('p', '', hand ? 'This game was connected by hand, so it needs connecting again from the title.' : 'Trying to get back in…');
+    if (st !== 'lost' || gs !== s) return; away = true; let on = true; const hand = !joinCode, note = h('p', '', hand ? 'This game was connected by hand, so it needs connecting again from the title.' : 'Trying to get back in…');
     menu.show(() => ({ title: 'The line went quiet', body: [note, 'Nothing is lost. The room waits as it was.'], items: [{ label: 'Leave', on: () => { on = false; toTitle(); } }], back: () => {} })); if (hand) return;
     const l = await rejoin(joinCode, { seconds: 180, onTry: (n, last) => { note.textContent = `Trying to get back in… (${n}) ${last}`; }, stop: () => !on || gs !== s }); if (gs !== s) { l?.close(); return; } if (l) { menu.close(); s.attach(l); } else if (on) note.textContent = 'Could not get back in. Ask your friend for a new code.';
   };
   s.attach(l);
 }
-/** The guest's own copy: the same journey's slot if it has one, else an empty slot. Never over something else. */
-async function keepCopy(raw: any) {
-  const txt = saves.import(saves.export(raw), 1); if (!txt) return; guestSave = txt; guestWords = txt.words.length ? txt.words : [1];
-  await refresh(); const n = SLOTS.find(n => listed[n - 1]?.save?.created === txt.created) ?? SLOTS.find(n => listed[n - 1]?.state === 'empty'); if (!n) return; const mine = listed[n - 1]?.save;
-  if (mine && mine.updated > txt.updated) return; await saves.save({ ...guestSave, slot: n }); await refresh();
+let copying: Promise<void> = Promise.resolve();
+/** Nothing in `mine` is missing from `theirs`. */
+const covers = (theirs: Save, mine: Save) => [...mine.done, ...mine.skipped].every(x => theirs.done.includes(x) || theirs.skipped.includes(x)) && mine.words.every(x => theirs.words.includes(x)) && mine.keepsakes.every(x => theirs.keepsakes.includes(x)) && (theirs.finished || !mine.finished);
+/** The guest's own copy: the same journey's slot if it has one, else an empty slot. Never over something else, nor over anything they have and the host has not. */
+async function keepCopy(raw: unknown) {
+  const got = clean(raw, 1); if (!got || mode !== 'guest') return; guestSave = got; guestWords = got.words.length ? got.words : [1];
+  await refresh(); const n = SLOTS.find(n => { const s = listed[n - 1]?.save; return s && s.created === got.created && covers(got, s); }) ?? SLOTS.find(n => listed[n - 1]?.state === 'empty'); if (n) { await saves.save({ ...got, slot: n }); await refresh(); }
 }
+/** The host's side of a connection by hand; `use` gets the line once it works. */
+async function offerByHand(use: (l: Link) => void) {
+    try { const o = await manualOffer(), t = area(o.text, true), r = area(), note = h('p', '', '2. Paste what they send back:');
+      menu.push(() => ({ title: 'Starting by hand', body: [h('p', '', '1. Send this to your friend:'), t, note, r], items: [{ label: 'Copy the first text', on: () => { t.select(); void navigator.clipboard?.writeText(o.text).catch(() => document.execCommand('copy')); } }, { label: 'Connect', primary: true, on: async () => { note.textContent = 'Connecting…'; try { const l = await manualAccept(o, r.value); use(l); } catch (e) { note.textContent = (e as Error).message; } } }, { label: 'Back', on: () => { o.cancel(); menu.back(); } }] }));
+    } catch (e) { hud.visible(true); hud.say((e as Error).message); } }
 const handPage = (): Page => ({ title: 'Connect by hand', body: ['Works without any meeting service. Send the long texts by message or email.'], items: [
-  { label: 'I am starting the game', on: async () => {
-    const n = (listed[set.slot - 1]?.state === 'newer' ? 1 : set.slot) as Slot; try { const o = await manualOffer(), t = area(o.text, true), r = area(), note = h('p', '', '2. Paste what they send back:');
-      menu.push(() => ({ title: 'Starting by hand', body: [h('p', '', '1. Send this to your friend:'), t, note, r], items: [{ label: 'Copy the first text', on: () => { t.select(); void navigator.clipboard?.writeText(o.text).catch(() => document.execCommand('copy')); } }, { label: 'Connect', primary: true, on: async () => { note.textContent = 'Connecting…'; try { const l = await manualAccept(o, r.value); openSlot(n); first = set.first; mode = 'host'; wireHost(); hs!.attach(l); } catch (e) { note.textContent = (e as Error).message; } } }, { label: 'Back', on: () => { o.cancel(); menu.back(); } }] }));
-    } catch (e) { hud.visible(true); hud.say((e as Error).message); } } },
-  { label: 'I am joining', on: () => menu.push(() => { const a = area(), b = area('', true), note = h('p', '', '1. Paste the text from your friend:'); return { title: 'Joining by hand', body: [note, a, h('p', '', '2. Send this back to them:'), b], items: [{ label: 'Make my reply', primary: true, on: async () => { try { const r = await manualAnswer(a.value); b.value = r.text; b.select(); void navigator.clipboard?.writeText(r.text).catch(() => {}); note.textContent = 'Reply copied. Send it, then wait here.'; const l = await r.link; joinCode = ''; guestStart(l); } catch (e) { note.textContent = (e as Error).message; } } }, { label: 'Back', on: () => menu.back() }] }; }) },
+  { label: 'I am starting the game', on: () => void offerByHand(l => { openSlot((listed[set.slot - 1]?.state === 'newer' ? 1 : set.slot) as Slot); first = set.first; mode = 'host'; wireHost(); hs!.attach(l); }) },
+  { label: 'I am joining', on: () => menu.push(() => { const a = area(), b = area('', true), note = h('p', '', '1. Paste the text from your friend:'); let mine: Answer | null = null; return { title: 'Joining by hand', body: [note, a, h('p', '', '2. Send this back to them:'), b], items: [{ label: 'Make my reply', primary: true, on: async () => { try { mine?.cancel(); const r = mine = await manualAnswer(a.value); b.value = r.text; b.select(); void navigator.clipboard?.writeText(r.text).catch(() => {}); note.textContent = 'Reply copied. Send it, then wait here.'; const l = await r.link; joinCode = ''; guestStart(l); } catch (e) { note.textContent = (e as Error).message; } } }, { label: 'Back', on: () => { mine?.cancel(); menu.back(); } }] }; }) },
   { label: 'Back', on: () => menu.back() }] });
 
 const { settings, controls } = settingsPages(set, keepSettings, menu, ctl);
@@ -282,15 +296,16 @@ const pausePage = (): Page => { const room = !scene; return { title: room ? 'Pau
   { label: 'Carry on', primary: true, on: () => setPause(false) },
   ...(room ? [{ label: 'A hint', on: () => menu.push(hintPage) }, { label: 'Which button is which', on: () => menu.push(howPage) }, { label: 'Back to the start', note: 'You both walk back. The puzzle stays as it is.', on: () => { if (online()) (hs ?? gs)!.home(); else current()?.home(); setPause(false); } }] : []),
   ...(room && mode !== 'guest' ? [{ label: 'Start this room again', note: 'With a new puzzle', on: () => { const id = stop.id; setPause(false); enter(id); } }] : []),
-  ...(room && mode !== 'solo' ? [{ label: 'Swap Pom and Wick', note: 'Starts this room again', on: () => { if (mode === 'guest') { gs!.sendApp({ a: 'swap' }); setPause(false); } else { setPause(false); swapRoles(); } } }] : []),
+  ...(room && mode !== 'solo' ? [{ label: 'Swap Pom and Wick', note: 'Starts this room again', on: () => { if (mode === 'guest') { setPause(false); gs!.sendApp({ a: 'swap' }); } else { setPause(false); swapRoles(); } } }] : []),
   ...(room ? [{ label: 'Skip this room', note: 'The story still goes on', on: () => askSkip() }] : []),
   { label: 'Phrasebook', on: () => menu.push(phrasebook) }, { label: 'Keepsakes', on: () => menu.push(keepsakePage) }, { label: 'Settings', on: () => menu.push(settings) },
-  { label: mode === 'guest' ? 'Leave' : single ? 'Leave this room' : 'Save and leave', note: mode === 'guest' || single ? undefined : 'You come back to the start of this room', on: async () => { if (save) { save.seconds += Math.round(roomTime); roomTime = 0; await writeSave(); } await refresh(); toTitle(); } },
+  { label: mode === 'guest' ? 'Leave' : single ? 'Leave this room' : 'Save and leave', note: mode === 'guest' || single ? undefined : 'You come back to the start of this room', on: () => void leave() },
 ], back: () => setPause(false) }; };
+async function leave() { if (save) { save.seconds += Math.round(roomTime); roomTime = 0; await writeSave(); } await refresh(); toTitle(); }
 let hintTier = 0, hintRoom = '';
 const hintPage = (): Page => { const d = anyRoom(stop.id); if (hintRoom !== d.id) { hintRoom = d.id; hintTier = 0; } const x = d.hints[hintTier], who = (w: Who) => h('div', 'card ' + w, h('h3', '', cap(w)), h('p', '', x[w])); return { title: `Hint ${hintTier + 1} of 3`, wide: true, body: [h('div', 'cards', ...(online() ? [who(first)] : [who('pom'), who('wick')]))], items: [...(hintTier < 2 ? [{ label: 'A bigger hint', on: () => { hintTier++; menu.render(true); } }] : []), { label: 'Back', primary: true, on: () => menu.back() }] }; };
-function askSkip(byGuest = false) { menu.push(() => ({ title: 'Skip this room?', body: [byGuest ? 'Your friend asks to skip it.' : '', 'The story carries on. You can come back to it from the room list after the end.'].filter(Boolean), items: [{ label: 'Keep trying', primary: true, on: () => { if (byGuest) menu.close(); else menu.back(); } }, { label: 'Skip it', on: () => { if (mode === 'guest') { gs!.sendApp({ a: 'skiproom' }); setPause(false); return; } if (online()) hs!.setPaused(false); paused = false; menu.close(); finishStop(true); } }], back: () => { if (byGuest) menu.close(); else menu.pop(); } })); }
-function swapRoles() { learned.forget(); first = other(first); set.first = first; keepSettings(); enter(stop.id); hud.say(`Player 1 is ${cap(first)} now`); }
+function askSkip() { menu.push(() => ({ title: 'Skip this room?', body: ['The story carries on. You can come back to it from the room list after the end.'], items: [{ label: 'Keep trying', primary: true, on: () => menu.back() }, { label: 'Skip it', on: () => { if (mode === 'guest') { setPause(false); gs!.sendApp({ a: 'skiproom' }); hud.say('Asking your friend'); return; } if (online()) hs!.setPaused(false); paused = false; menu.close(); finishStop(true); } }], back: () => menu.pop() })); }
+function swapRoles() { learned.forget(); first = other(first); set.first = first; keepSettings(); enter(stop.id); hud.say(online() ? `You are ${cap(first)} now` : `Player 1 is ${cap(first)} now`); }
 
 // ---- controls ---------------------------------------------------------------------------
 ctl.onTouch = () => { sound.unlock(); }; ctl.playing = () => !menu.open && !!current();
@@ -310,15 +325,15 @@ ctl.onPads = (came, went) => {
   if (current() && k >= 0 && !gone) {
     if (mode !== 'couch') { ctl.lastUsed = 'keys'; if (!online()) setPause(true); hud.say('The controller has gone quiet', h('small', '', 'The keyboard works too.')); if (online()) return; }
     else { gone = { k: k as 0 | 1, d: ctl.devices[k] }; if (!paused) setPause(true); }
-    menu.push(lostPage);
+    menu.push(padGonePage);
   } else if (menu.open && !current() && scene?.id === 'title' && !document.activeElement?.matches('input,textarea')) menu.render(true);      // the device rows may read differently now
 };
-const lostPage = (): Page => ({ title: gone ? 'A controller has gone quiet' : mode === 'couch' ? 'There it is' : 'The controller has gone quiet', body: [gone ? `Player ${gone.k + 1}’s controller is not answering. Plug it in, or press a button on it to wake it. Nothing has been lost.` : mode === 'couch' ? 'Ready when you are.' : 'Plug it back in, or use the keyboard.'], items: gone
+const padGonePage = (): Page => ({ title: gone ? 'A controller has gone quiet' : mode === 'couch' ? 'There it is' : 'The controller has gone quiet', body: [gone ? `Player ${gone.k + 1}’s controller is not answering. Plug it in, or press a button on it to wake it. Nothing has been lost.` : mode === 'couch' ? 'Ready when you are.' : 'Plug it back in, or use the keyboard.'], items: gone
   ? [{ label: 'Use the keyboard instead', primary: true, on: () => { const o = 1 - gone!.k; if (ctl.devices[o].startsWith('keys')) ctl.devices[o] = ctl.devices[o] === 'keys2' ? 'keys2' : 'keys1'; ctl.devices[gone!.k] = ctl.devices[o] === 'keys1' ? 'keys2' : ctl.devices[o] === 'keys2' ? 'keys1' : 'keys'; gone = null; menu.render(); } }]
   : [{ label: 'Carry on', primary: true, on: () => setPause(false) }, { label: 'Which button is which', on: () => menu.push(howPage) }], back: () => { if (!gone) setPause(false); } });
 let skipT = 0, tip = 0;
 /** Two presses, so nobody loses the story by accident. */
-function trySkip() { if (!scene || scene.id === 'title') return; if (skipT > 0) { skipT = 0; if (mode === 'guest') gs!.sendApp({ a: 'skip' }); else sceneOver(); } else { skipT = 2.5; } }
+function trySkip() { if (!scene || scene.id === 'title') return; if (skipT > 0) { skipT = 0; if (mode === 'guest') gs!.sendApp({ a: 'skip', id: scene.id }); else sceneOver(); } else { skipT = 2.5; } }
 addEventListener('keydown', e => { if (scene && !menu.open && !e.repeat && (e.code === 'Space' || e.code === 'Enter')) trySkip(); });
 stage.addEventListener('pointerdown', () => { if (scene && !menu.open) trySkip(); });
 function sceneOver() { if (!scene || scene.id === 'title') return; if (mode === 'guest') return; sceneCap.classList.remove('on'); scene = null; finishStop(); }
@@ -340,10 +355,10 @@ function mergePad(k: ReturnType<Controls['read']>) {
   for (const p of ctl.pads()) { const q = ctl.read(`pad${p.index}` as Device, null); if (q.mx || q.my || q.ax || q.ay || q.jump || q.sense || q.act || q.use || q.lean || q.sayHeld) { ctl.lastUsed = `pad${p.index}` as Device; return q; } }
   return k;
 }
-let driver: ((g: Game) => { pom: Input; wick: Input }) | null = null;
+let turns = 0, driver: ((g: Game) => { pom: Input; wick: Input }) | null = null;
 
 // ---- the loop ---------------------------------------------------------------------------
-let last = performance.now(), acc = 0, slow = 0, fast = 1;
+let last = performance.now(), acc = 0, slow = 0, fast = 1, byHand = false;             // byHand: a test is turning the crank
 function tick() {
   const g = current(); if (!g) return;
   const i = gather(g); ctl.tickDone();
@@ -387,7 +402,7 @@ function drawScene(dt: number) {
   if (s.t >= s.def.length && s.id !== 'title') { if (mode === 'guest') s.t = s.def.length - .001; else sceneOver(); }
 }
 function frame(now: number) {
-  requestAnimationFrame(frame); step(Math.min(.1, (now - last) / 1000)); last = now;
+  requestAnimationFrame(frame); if (!byHand) step(Math.min(.1, (now - last) / 1000)); last = now;
 }
 function step(dt: number) {
   if (smaller) { smaller = false; resize(); }      // before drawing: resizing blanks the canvas
@@ -419,13 +434,35 @@ addEventListener('beforeunload', e => { if (!bridge() && !driver && current() &&
 // ---- for tests: `#drive` lets a script play the real game --------------------------------
 if (location.hash.includes('drive')) Object.assign(window, { half: {
   set, keepSettings, solo, get state() { const g = current(); return { mode, stop: stop.id, scene: scene && { id: scene.id, t: scene.t }, menu: menu.open, paused, first, room: g && { id: g.def.id, v: g.v, phase: g.s.phase, tick: g.s.tick }, save, connected: hs?.connected ?? gs?.connected ?? null, rtt: hs?.rtt ?? gs?.rtt, listed: listed.map(l => l.state) }; },
-  game: current, enter, sceneOver, begin, sound, view, saves, menu, ctl, pause: setPause, frameMs: () => light,
+  game: current, net: () => hs ?? gs, enter, sceneOver, begin, sound, view, saves, menu, ctl, pause: setPause, frameMs: () => light,
   speed(n: number) { fast = n; },
+  /** Stop the clock; from now on time passes only by `turn` (one tick) and `show` (a frame, for scenes and pictures). */
+  hold(on = true) { byHand = on; fast = on ? 0 : 1; }, turn() { const g = current(); if (!paused && g && !scene && g.s.phase !== 'done') tick(); }, show: (dt: number) => step(dt),
+  get playing() { return !!(hs ?? gs)?.playing; }, set hands(i: { pom: Input; wick: Input }) { driver = () => i; },
+  /** Play both sides of an online game from one script, each friend steered by what their own player sees. Call before every turn. */
+  duet(mate: any) {
+    let b: Bot | null = null, run: Generator, over = false; const still = () => ({ pom: { ...NO_INPUT }, wick: { ...NO_INPUT } });
+    const both = (): State => { const a = current()!, z = mate.game() as Game, fog = a.def.mode === 'fog', P = (first === 'pom') !== fog ? a : z, W = first === 'wick' ? a : z; return { ...a.s, pom: P.s.pom, wick: W.s.wick }; };
+    return () => {
+      const g = current(), z = mate.game() as Game | null; let i = still();
+      if (!g || !z || !(window as any).half.playing || !mate.playing || g.s.phase !== 'play' || z.s.phase !== 'play') b = null;
+      else {
+        if (!b) { let now: State | null = null, at = -1; const l = live(g, () => { if (at !== turns) { at = turns; now = both(); } return now!; }); b = new Bot(l, .4); run = g.def.bot(b, l); over = false; }
+        turns++; try { if (!over) over = !!run.next().done; i = b.take(); } catch (e) { (window as any).half.troubles.push((e as Error).message); b = null; g.home(); }
+      }
+      driver = () => i; mate.hands = i;
+    };
+  },
   /** Play every room with its own script. Online, each side drives only its own friend. */
   auto(on = true) {
     let g0: Game | null = null, b: Bot, run: Generator, over = false;
-    driver = on ? g => { if (g !== g0) { g0 = g; b = new Bot(g); run = g.def.bot(b, g); over = false; } if (g.s.phase === 'play' && !over) try { over = !!run.next().done; } catch (e) { (window as any).half.trouble = (e as Error).message; g.home(); g0 = null; } return b.take(); } : null;
-  }, trouble: '',
+    driver = on ? g => {
+      if (g.s.phase !== 'play' || online() && !(hs ?? gs)!.playing) { g0 = null; return { pom: { ...NO_INPUT }, wick: { ...NO_INPUT } }; }
+      if (g !== g0) { g0 = g; const l = live(g); b = new Bot(l, online() ? .4 : 0); run = g.def.bot(b, l); over = false; }
+      if (!over) try { over = !!run.next().done; } catch (e) { (window as any).half.trouble = (e as Error).message; (window as any).half.troubles.push((e as Error).message); if (gs) gs.home(); else g.home(); g0 = null; }
+      return b.take();
+    } : null;
+  }, trouble: '', troubles: [] as string[],
 } });
 
 // ---- begin ------------------------------------------------------------------------------

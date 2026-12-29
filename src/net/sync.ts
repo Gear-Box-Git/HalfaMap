@@ -93,9 +93,9 @@ export class HostSync extends Sync {
 
   /** Begin a room for both. `state` continues a saved or interrupted one. */
   start(s: RoomStart, state?: State) {
-    const game = new Game(this.rooms(s.roomId), s.variant, s.options);
+    const game = new Game(this.rooms(s.roomId), s.variant, { ...s.options, online: true });
     if (state) game.s = structuredClone(state);
-    this.room = { roomId: s.roomId, variant: { ...s.variant }, options: { ...s.options }, host: s.host };
+    this.room = { roomId: s.roomId, variant: { ...s.variant }, options: { ...s.options, online: true }, host: s.host };
     this.me = s.host; this.game = game; this.paused = false;
     this.invite();
   }
@@ -164,6 +164,10 @@ export class HostSync extends Sync {
 
 // ---- guest ----------------------------------------------------------------------------
 interface Sample { tick: number; a: { pom: Actor; wick: Actor }; anchor: { pom: string; wick: string }; at: { pom: [number, number]; wick: [number, number] }; beam: number[]; beamHit: string }
+/** Just put back at the start, perhaps still being moved to a later resting place. */
+const settling = (s: State) => s.phase === 'play' && s.tick > 9 && s.phaseT < .06;
+/** A correction smaller than this is eased into. The same for friends and things, so nobody slips off what they ride. */
+const FAR = 5;
 const DELAY = 6, AHEAD = 90;         // ticks: how far behind the friend is drawn; how far we run on unheard
 
 export class GuestSync extends Sync {
@@ -241,7 +245,7 @@ export class GuestSync extends Sync {
     const v = o.variant ?? {}, whole = (x: unknown, n: number) => Number.isInteger(x) && (x as number) >= 0 && (x as number) < n;
     if (!def || !whole(v.p, def.variants[0]) || !whole(v.w, def.variants[1])) return null;
     const variant = { p: v.p, w: v.w }; if (def.valid && !def.valid(variant)) return null;
-    return { roomId: o.roomId, variant, options: { solo: o.options?.solo === true, relaxed: o.options?.relaxed === true }, host: o.host };
+    return { roomId: o.roomId, variant, options: { solo: o.options?.solo === true, relaxed: o.options?.relaxed === true, online: o.options?.online === true }, host: o.host };
   }
 
   // Put our copy right, then live through what the host has not heard about yet.
@@ -254,13 +258,13 @@ export class GuestSync extends Sync {
     g.s = structuredClone(this.auth!); g.s.fx = [];
     for (const i of this.pending) this.step(i);
     for (const k of was.keys()) this.off.delete(k);
-    const fix = (id: string, x: number, y: number, most: number) => {
+    const fix = (id: string, x: number, y: number) => {
       const p = was.get(id); if (!p) return;
       const dx = p[0] - x, dy = p[1] - y, d = Math.abs(dx) + Math.abs(dy);
-      if (d > .002 && d < most) this.off.set(id, [dx, dy]);            // small: ease into it. large: they were moved, so jump
+      if (d > .002 && d < FAR) this.off.set(id, [dx, dy]);            // small: ease into it. large: they were moved, so jump
     };
-    for (const e of g.s.ents) fix(e.id, e.x, e.y, 3);
-    fix('@pom', g.s.pom.x, g.s.pom.y, 4); fix('@wick', g.s.wick.x, g.s.wick.y, 4);
+    for (const e of g.s.ents) fix(e.id, e.x, e.y);
+    fix('@pom', g.s.pom.x, g.s.pom.y); fix('@wick', g.s.wick.x, g.s.wick.y);
     for (const f of this.news) {
       const k = this.mineFx.findIndex(m => m.t === f.t && m.s === f.s && Math.abs(m.tick - f.tick) < 40);
       if (k >= 0) this.mineFx.splice(k, 1); else this.show(f, f.tick);
@@ -282,7 +286,8 @@ export class GuestSync extends Sync {
     return undefined;
   }
   private sample() {
-    const s = this.auth!, p = this.anchorOf(s, s.pom), w = this.anchorOf(s, s.wick);
+    const s = this.auth!; if (settling(s)) this.samples = [];             // carried back to the start: nothing before this leads up to it
+    const p = this.anchorOf(s, s.pom), w = this.anchorOf(s, s.wick);
     this.samples.push({ tick: s.tick, a: { pom: { ...s.pom }, wick: { ...s.wick } }, anchor: { pom: p?.id ?? '', wick: w?.id ?? '' }, at: { pom: [p?.x ?? 0, p?.y ?? 0], wick: [w?.x ?? 0, w?.y ?? 0] }, beam: s.beam.slice(), beamHit: s.beamHit });
     if (this.samples.length > 40) this.samples.shift();
   }
@@ -307,6 +312,7 @@ export class GuestSync extends Sync {
   }
   private near(): Sample { let b = this.samples[0]; for (const q of this.samples) if (q.tick <= this.rt + 1.5) b = q; return b; }
   private friend(w: Who, ents: Ent[], ease = true): Actor {
+    const auth = this.auth!, sim = this.sim!.s; if (sim.phase === 'play' && (auth.phase === 'caught' || settling(auth))) { this.off.delete('~' + w); this.seen = ''; return { ...sim[w] }; }
     const S = this.samples; let i = S.length - 1; while (i > 0 && S[i - 1].tick > this.rt) i--;
     const b = S[i], a = S[i - 1] ?? b, k = b.tick > a.tick ? Math.max(0, Math.min(1, (this.rt - a.tick) / (b.tick - a.tick))) : 1;
     const A = a.a[w], B = b.a[w], jump = Math.abs(A.x - B.x) + Math.abs(A.y - B.y) > 3;
@@ -318,7 +324,7 @@ export class GuestSync extends Sync {
     const r: Actor = { ...(k < .5 ? A : B), x, y };
     if (ease) {
       const key = '~' + w, now = this.game!.s[w], o = this.off.get(key);
-      if (anchor !== this.wasAnchor && this.seen === w && !jump) { const dx = now.x - x, dy = now.y - y; if (Math.abs(dx) + Math.abs(dy) < 3) this.off.set(key, [dx, dy]); }
+      if (anchor !== this.wasAnchor && this.seen === w && !jump) { const dx = now.x - x, dy = now.y - y; if (Math.abs(dx) + Math.abs(dy) < FAR) this.off.set(key, [dx, dy]); }
       else if (o && jump) this.off.delete(key);
       const f = this.off.get(key); if (f) { r.x += f[0]; r.y += f[1]; }
       this.wasAnchor = anchor; this.seen = w;
