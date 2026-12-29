@@ -165,6 +165,21 @@ defineArt({
       mirrorPlate(c, x, y, R - .06, v.ang + (v.shake && !r.calm ? Math.sin(r.t * 34) * .05 : 0), r);
     },
   },
+  waxLamp: {
+    z: 1, glow: v => v.burn > 0 || v.fill > 0 ? { x: v.x + v.w / 2, y: v.y + .8, r: 1 + 1.9 * Math.max(v.burn, v.fill * .6) } : null,
+    draw(c, v, r) {
+      const { x, y, w, h } = v, m = x + w / 2, cw = v.thin ? .22 : .7, full = h - .75, tall = full * (v.kept ? 1 : v.burn > 0 ? .22 + .78 * v.burn : .8), by = y + h - .22;
+      chain(c, m, 0, y - .1); c.beginPath(); c.arc(m, y - .02, .17, 0, 7); c.strokeStyle = BRASS; c.lineWidth = .08; c.stroke();
+      c.beginPath(); c.moveTo(x + .06, y + h - .15); c.lineTo(x - .04, y + .5); c.quadraticCurveTo(m, y - .3, x + w + .04, y + .5); c.lineTo(x + w - .06, y + h - .15); c.closePath(); c.globalAlpha = .3; c.fillStyle = v.burn > 0 ? '#ffe9b0' : '#9fc9d2'; c.fill(); c.globalAlpha = 1; c.strokeStyle = v.burn > 0 ? BRASS_LIT : BRASS; c.lineWidth = .1; c.stroke();
+      rr(c, m - cw / 2, by - tall, cw, tall, .07); c.fillStyle = v.thin ? HUE.coral : COL.cream; c.fill(); c.globalAlpha = .35; c.fillStyle = '#7a4a2a'; c.fillRect(m + cw * .18, by - tall + .05, cw * .3, tall - .05); c.globalAlpha = 1;
+      if (v.thin) { c.strokeStyle = COL.cream; c.lineWidth = .05; for (let k = 0; k < 4; k++) { const q = by - .1 - k * .28; if (q - .1 < by - tall) break; c.beginPath(); c.moveTo(m - cw / 2, q); c.lineTo(m + cw / 2, q - .1); c.stroke(); } }
+      else { c.fillStyle = '#fff'; c.beginPath(); c.ellipse(m - .2, by - tall + .12, .09, .16, 0, 0, 7); c.fill(); }
+      c.strokeStyle = COL.ink; c.lineWidth = .05; c.beginPath(); c.moveTo(m, by - tall); c.lineTo(m, by - tall - .12); c.stroke();
+      const s = v.burn > 0 ? .2 + .2 * v.burn : v.fill * .26; if (s > .03) flame(c, m, by - tall - .06, v.burn > 0 && v.burn < .3 && !r.calm ? s * (.8 + Math.sin(r.t * 15) * .25) : s, r);
+      rr(c, x - .06, y + h - .24, w + .12, .26, .09); c.fillStyle = BRASS_DARK; c.fill(); rr(c, x - .02, y + h - .24, w + .04, .12, .05); c.fillStyle = BRASS; c.fill();
+      if (v.kept) glint(c, m, y + .35, .5, .8, COL.yellow);
+    },
+  },
   roseWindow: {
     z: -1, glow: v => v.fill > .05 ? { x: v.x + 1, y: v.y + 1, r: 1.2 + v.fill * 2.6, c: HUE[v.hue] } : null,
     draw(c, v, r) {

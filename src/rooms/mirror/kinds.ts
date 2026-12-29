@@ -64,6 +64,9 @@ defineKinds({
   roseWindow: { echo: e => ({ lines: [ringLine(cx(e), cy(e), e.w / 2)] }), light: e => ({ hue: e.hue, fill: r3(e.fill), on: e.on, sneeze: r3(e.sneeze), floor: e.floor }) },
   dozyBird: { echo: e => ({ lines: [ringLine(cx(e), cy(e), .45), { p: [e.x, e.y + e.h, e.x + e.w, e.y + e.h] }] }), light: e => ({ up: r3(e.up) }) },
 
+  /** A hanging lamp. Glass rings the same whatever candle is in it. */
+  waxLamp: { echo: e => ({ lines: [archLine(e.x, e.y, e.w, e.h, { close: true }), { p: [cx(e), 0, cx(e), e.y] }] }), light: e => ({ thin: e.thin, burn: r3(e.burn), fill: r3(e.fill), kept: e.kept }) },
+
   /** Three. A picture of a mirror looks just like one, but nothing comes back when you call to it. */
   swingMirror: {
     echo: e => e.real ? { lines: [ringLine(cx(e), cy(e), e.w / 2 + .1), plate(e, e.ang), { p: [cx(e), e.y - .1, cx(e), 0], dash: true }], hot: !!e.held } : null,
