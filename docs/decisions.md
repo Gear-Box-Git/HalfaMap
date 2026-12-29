@@ -1,0 +1,18 @@
+# Decisions
+
+| # | Decision | Why |
+|---|---|---|
+| 1 | TypeScript, Canvas 2D, no game engine or runtime framework | Every picture is drawn from code, so the look is ours. The same build runs in a browser and on the desktop, and real screenshots and full playthroughs can be automated. |
+| 2 | Electron for the Windows and Linux downloads | Ships the exact browser engine we test with, and its main process can host LAN games. |
+| 3 | A deterministic 60 Hz simulation whose state is plain JSON | Proofs, replays, network snapshots and saves all use one thing. |
+| 4 | Each half is drawn only from `pomScene` or `wickScene`, never from game state | Clue leaks become a data problem that tests can catch: a half must be identical across variants that differ only in the other half's secret. |
+| 5 | A variant is a pair (Pom's secret, Wick's secret) | "Unsolvable from one half" becomes checkable: fixing either secret must leave more than one answer. |
+| 6 | Every room ships with a script that plays it using ordinary inputs | Proves each variant can be finished, and doubles as the full-playthrough driver in every mode. |
+| 7 | Rock never varies between variants (except in fog, which both players share) | Both halves draw the rock, so it must not carry a clue. |
+| 8 | Pom always gets a short faint reveal around the feet, and Wick's outline | Being unable to see your own footing was frustrating rather than tense. Neither gives away a clue. |
+| 9 | Singing is never loud | Puzzles ask for a lot of singing; only calls, shouts, crunches and crashes disturb sleepers. |
+| 10 | "Back to the start" in the pause menu moves both friends and keeps the puzzle | Guarantees nobody can be trapped, without a full restart. |
+| 11 | Solo mode latches held buttons when you switch, and stretches timing windows | One person can do every two-person job. |
+| 12 | Online play: the host simulates and sends snapshots; the guest predicts its own friend | No cross-machine determinism needed, and rejoining is just another snapshot. |
+| 13 | Join codes: direct address for the same network; a free public signalling service plus WebRTC for the internet, with copy-and-paste codes as the serverless fallback | No accounts and no paid server. |
+| 14 | All sound and music are synthesised in the game | Original by construction, tiny, and can react to play. |
