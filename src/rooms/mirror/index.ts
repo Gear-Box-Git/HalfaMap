@@ -5,5 +5,6 @@ import three from './three.ts';
 import falseOnes from './false.ts';
 import organ from './organ.ts';
 import lifts from './lifts.ts';
+import steady from './steady.ts';
 
-export const MIRROR: RoomDef[] = [clicking, three, falseOnes, organ, lifts];
+export const MIRROR: RoomDef[] = [clicking, three, falseOnes, organ, lifts, steady];

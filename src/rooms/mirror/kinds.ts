@@ -95,5 +95,29 @@ defineKinds({
   },
   dumbwaiter: { echo: e => ({ lines: [rectLine(e.x, e.y, e.w, e.h), { p: [cx(e), e.y - 1.4, cx(e), 5.5], dash: true }], sound: { x: cx(e), y: e.y + .2, k: 'creak', rate: .6, amp: .25 } }), light: () => ({}) },
   glassCrate: { echo: e => ({ lines: [rectLine(e.x, e.y, e.w, e.h), { p: [e.x, e.y, e.x + e.w, e.y + e.h] }, { p: [e.x + e.w, e.y, e.x, e.y + e.h] }] }), light: () => ({}) },
+
+  /** Six. */
+  glowMoth: { light: e => ({ hue: e.hue, warm: r3(e.warm) }) },
+  /** The rattle is only heard when a hum comes back from it. */
+  mothBridge: {
+    echo: (e, g) => {
+      const heard = e.loose && !e.kept && g.s.echoes.some(o => o.t > .15 && o.t < 2.6 && Math.hypot(Math.max(e.x, Math.min(e.x + e.w, o.x)) - o.x, e.y - o.y) < o.r), n = 7, q = e.w / n;
+      return { lines: Array.from({ length: n }, (_, i) => { const j = e.loose ? (i % 2 ? .12 : -.06) : 0; return rectLine(e.x + i * q + .08, e.y + j, q - .16, e.h, { dash: !e.solid }); }), ...(e.firm > 0 || e.kept ? { hot: !!e.solid && e.firm > 0 } : {}), ...(heard && { label: 'rattle', lx: e.x + 2.1, ly: e.y + .1 }) };
+    },
+    light: e => ({ hue: e.hue, firm: r3(e.kept ? 1.5 : e.firm), kept: e.kept, snap: r3(e.snap) }),
+  },
+  sungPlank: {
+    echo: e => ({ lines: [rectLine(e.x, e.y, e.w, e.h, { dash: !e.solid })], hot: e.ring > 0, always: e.firm > 0, ...(e.ring > 0 && { label: NOTE_NAME[e.note], lx: cx(e), ly: e.y - .3 }) }),
+    light: e => ({ cracked: e.cracked, firm: r3(e.kept ? 4.5 : e.firm), kept: e.kept, snap: r3(e.snap) }),
+  },
+  duetSpan: {
+    echo: e => ({ lines: Array.from({ length: 3 }, (_, i) => rectLine(e.x + i * e.w / 3 + .06, e.y, e.w / 3 - .12, e.h, { dash: !e.solid })), hot: e.song > 0, always: e.song > 0, ...(e.ring > 0 && { label: NOTE_NAME[e.note], lx: cx(e), ly: e.y - .35 }) }),
+    light: e => ({ hue: e.hue, firm: r3(e.kept ? 1.5 : e.firm), light: e.light > 0, kept: e.kept }),
+  },
+  snoreCue: {
+    echo: (e, g) => e.draw ? { label: 'sniiiiff…', lx: Math.max(g.s.pom.x - 5, Math.min(g.s.pom.x + 6, e.nose[0])), ly: 4.2, sound: { x: e.nose[0], y: e.nose[1], k: 'breath', rate: 1.4, amp: 1 } } : null,
+    light: (e, g) => e.blow > .05 ? { x: g.s.wick.x - 9, y: 2, w: 18, h: 8, blow: r3(e.blow), dir: g.s.wick.x < 29 ? -1 : 1 } : null,
+  },
+  kilnMouth: { echo: e => ({ lines: [archLine(e.x, e.y, e.w, e.h, { dash: true })] }), light: (_e, g) => ({ mood: g.ent('gr').mood }) },
 });
 export { cogLine, ringLine, plate, cx, cy, r3, NOTE_NAME };
