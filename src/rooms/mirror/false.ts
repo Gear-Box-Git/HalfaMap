@@ -90,7 +90,7 @@ const room: RoomDef = {
         yield* b.both(b.walk('pom', x), b.walk('wick', x + (x > H.x0 + H.cup ? -3 : 3)));
         b.latch('pom', { use: true });
         yield* b.shineAt(x, m.y + 1.05, .2, undefined, true);
-        yield* b.until(() => V.got[i] > had, 12, 'for the tulip');
+        yield* b.until(() => V.got[i] !== had, 12, 'for the tulip');
         b.release('pom'); b.release('wick'); yield* b.wait(.2);
       }
       yield* b.wait(1);
@@ -111,7 +111,12 @@ const room: RoomDef = {
 };
 const facing = (g: Game) => !g.ent('glass').done && g.s.pom.x > PANE - .5 && g.s.wick.x > PANE - .5;
 const pair = (g: Game, step: number) => step < 2 ? 1 : 3 * g.ease;
-function oops(g: Game) { const e = g.ent('glass'); e.laugh = 1.3; e.t = 1; e.sang = e.blinked = 0; e.step = Math.max(0, e.step - 1); g.fx('giggle', PANE + 5, 7, 'both'); }
+/** Caught out! The reflections fall about laughing and think of new moves, so a guess that failed teaches nothing. */
+function oops(g: Game) {
+  const e = g.ent('glass'), n = g.s.vars.oops = (g.s.vars.oops ?? 0) + 1, q = new Rng(g.v.w * 91 + 2 + n * 977), r = new Rng(g.v.p * 37 + 5 + n * 977);
+  e.laugh = 1.6; e.t = 1; e.sang = e.blinked = 0; e.step = Math.max(0, e.step - 1); g.fx('giggle', PANE + 5, 7, 'both');
+  e.note = e.note.map((x: number, i: number) => i < e.step ? x : 1 + q.int(3)); e.blink = e.blink.map((x: number, i: number) => i < e.step ? x : r.int(2));
+}
 function shine(g: Game, i: number) {
   const H = HALL[i], V = g.s.vars, t = g.ent('t' + i), done = g.ent('d' + i).open; let hue = '', which = -1;
   t.sneeze = cool(t.sneeze);
@@ -127,6 +132,9 @@ function shine(g: Game, i: number) {
   t.glow = hue; t.fill += DT / 1.2;
   if (V.want[i][V.got[i]] === which) {
     if (t.fill >= 1) { t.fill = 0; t.petals = [...t.petals, hue]; V.got[i]++; g.ent('s' + i).done = V.got[i]; g.progress(); g.fx('chime', t.x + 1.2, t.y, 'both'); if (V.got[i] === V.want[i].length) openDoor(g, 'd' + i); }
-  } else if (t.fill > .6) { t.fill = 0; t.sneeze = 1.3; g.fx('unsure', t.x + 1.2, t.y, 'both'); g.fx('pop', t.x + 1.2, t.y, 'both'); }
+  } else if (t.fill > .6) {                                       // atchoo! Off comes the last petal too
+    t.fill = 0; t.sneeze = 2.2; g.fx('unsure', t.x + 1.2, t.y, 'both'); g.fx('pop', t.x + 1.2, t.y, 'both');
+    if (V.got[i]) { V.got[i]--; t.petals = t.petals.slice(0, -1); g.ent('s' + i).done = V.got[i]; }
+  }
 }
 export default room;
