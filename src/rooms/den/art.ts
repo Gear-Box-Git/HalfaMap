@@ -108,6 +108,33 @@ defineArt({
     },
   },
 
+  denReach: {
+    z: -3, draw(c, v, r) {
+      const { x, y } = v, j = v.jolt && !r.calm ? Math.sin(r.t * 44) * v.jolt * .12 : 0, u = v.up * v.up * (3 - 2 * v.up), hx = x + 10.45, hy = y + 2.1 - u * 7;
+      // the forearm lies along the floor behind the friends and the hand stands up at the end of it, across the way out
+      fur(c, limb(hx, y + 8.8 - u * 10, hx + .1, y + 5.4 - u * 9, hx - .1, y + 4 - u * 8, hx + j, hy + .3, t => 1.02 - t * .12, 14), { base: '#6b2735', light: '#a14c5a', tuft: .24, hairs: 70, seed: 14 });
+      const P = [x - 2.4, y + 9.4, x - .9, y + 7.3, x + 1.4, y + 5.9, x + 5, y + 5.5, x + 8.6, y + 5.9, x + 10.8, y + 7.2, x + 11.3, y + 9.4].map((n, i) => i % 2 ? n - (i > 7 ? u * 1.2 : 0) : n + j);
+      fur(c, [...curve(P, 7)], { base: '#6b2735', light: '#a14c5a', tuft: .26, hairs: 260, seed: 13 });
+      // toes: shut like a bud, or spread as wide as they will go
+      c.save(); c.translate(hx + j, hy + .2); c.lineCap = 'round';
+      for (let i = 0; i < 4; i++) { const a = (i - 1.5) * (.2 + v.spread * .42), l = .95 + v.spread * .45; for (const [w, col] of [[.78, '#6b2735'], [.6, '#a8505f']] as const) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(Math.sin(a) * .3, -.1); c.lineTo(Math.sin(a) * (l + .4), -Math.cos(a) * (l + .1)); c.stroke(); } disc(c, Math.sin(a) * (l + .42), -Math.cos(a) * (l + .12), .2 + v.spread * .05, '#f3cdb6'); }
+      c.fillStyle = '#f3cdb6'; c.beginPath(); c.ellipse(0, .15, .62, .46, 0, 0, 7); c.fill();
+      if (v.spread > .3) { c.strokeStyle = '#ffdf8c'; c.globalAlpha = v.spread * .9; c.lineWidth = .08; for (let i = 0; i < 5; i++) { const a = (i - 2) * .5, q = 2.15 + (r.calm ? 0 : Math.sin(r.t * 7) * .1); c.beginPath(); c.moveTo(Math.sin(a) * q, -Math.cos(a) * q); c.lineTo(Math.sin(a) * (q + .35), -Math.cos(a) * (q + .35)); c.stroke(); } }
+      c.restore();
+    }, glow: v => v.spread > .1 ? { x: v.x + 10.4, y: v.y + 1.4, r: 1 + v.spread * 2, c: '#ffd9a8' } : null,
+  },
+  denItch: {
+    z: -2, draw(c, v, r) {
+      const x = v.x + .7, y = v.y + .7; c.lineCap = 'round'; const sh = v.goose && !r.calm ? Math.sin(r.t * 24) * .05 : 0;
+      if (v.goose) { const g = c.createRadialGradient(x, y, 0, x, y, 1.3); g.addColorStop(0, 'rgba(255,179,162,.75)'); g.addColorStop(1, 'rgba(255,179,162,0)'); c.fillStyle = g; c.fillRect(x - 1.4, y - 1.4, 2.8, 2.8); }
+      for (let i = 0; i < 19; i++) {
+        const a = i * 2.4, R = Math.sqrt(i / 19) * .72, px = x + Math.cos(a) * R, py = y + Math.sin(a) * R * .8, l = v.goose ? .42 : .26;
+        c.strokeStyle = v.goose ? '#ffd2c4' : i % 2 ? '#c9707a' : '#a14c5a'; c.lineWidth = v.goose ? .08 : .07; c.beginPath(); c.moveTo(px, py); if (v.goose) c.lineTo(px + sh + Math.cos(a) * .08, py - l); else c.quadraticCurveTo(px + .12, py + .02, px + l, py + .14); c.stroke();
+      }
+      if (v.rub > 0) { c.strokeStyle = '#ffdf8c'; c.lineWidth = .1; c.beginPath(); c.arc(x, y, .98, -1.571, -1.571 + 6.283 * v.rub); c.stroke(); }
+    }, glow: v => v.goose ? { x: v.x + .7, y: v.y + .7, r: 1.2, c: '#ffb3a2' } : null,
+  },
+
   // ---- den-2
   shellTile: {
     z: 1, draw(c, v, r) {

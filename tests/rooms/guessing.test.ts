@@ -113,3 +113,11 @@ test('mirror-2: one pass at an even pace is not enough if the thin candles come 
     assert.ok(!g.ent('d3').open); finish(g);
   }
 });
+test('den-1: scratching the wrong place, or at the wrong moment, moves the itch', () => {
+  for (const i of five) {
+    const g = setup('den-1', i), k = [0, 1, 2].find(k => k !== g.s.vars.itch[0][0])!, x = g.ent('i' + k).x + .7;
+    g.s.pom.x = g.s.pom.sx = x; g.s.wick.x = g.s.wick.sx = 64; g.s.vars.cp = 1;
+    after(g, function* (b) { b.latch('pom', { use: true }); yield* b.wait(1); b.release('pom'); yield* b.wait(1.5); });
+    assert.equal(g.s.vars.goes, 0); assert.equal(g.s.vars.again, 1); assert.ok(g.s.vars.itch[0].length === 3); finish(g);
+  }
+});

@@ -43,6 +43,17 @@ defineKinds({
   denTail: { light: e => ({ lift: e.lift, bx: e.bx, by: e.by }) },
   denPaw: { light: e => ({ lift: e.lift }) },
 
+  /** One arm across the way out. Its toes are Wick's; the prickling under the fur is Pom's. */
+  denReach: {
+    echo: e => ({ lines: [{ p: [e.x, e.y + 8.4, e.x + .5, e.y + 6.6, e.x + 3, e.y + 5.7, e.x + 7, e.y + 5.6, e.x + 9.4, e.y + 5.9 - e.up * 6], smooth: true }], ...(e.sigh > 0 && { always: true, hot: true, label: 'mmmm…', lx: e.x + 5, ly: e.y + 4.6 }), ...(e.jolt > 0 && { always: true, label: 'hnf!', lx: e.x + 5, ly: e.y + 4.6 }) }),
+    light: e => ({ spread: Math.round(e.spread * 50) / 50, jolt: e.jolt, sigh: e.sigh > 0 ? 1 : 0, up: Math.round(e.up * 50) / 50 }),
+  },
+  denWrist: { echo: e => ({ lines: [{ p: [e.x, e.y + 8.6, e.x, e.y + 1, e.x + .85, e.y, e.x + 1.7, e.y + 1, e.x + 1.7, e.y + 8.6], smooth: true }] }) },
+  denItch: {
+    echo: e => ({ hot: e.prick || e.rub > 0, always: e.prick || e.rub > 0, lines: [{ p: Array.from({ length: 11 }, (_, i) => [e.x + .1 + i * .12, e.y + (i % 2 ? .35 : .95)]).flat() }], ...(e.prick && { label: 'prickle', lx: e.x + .7, ly: e.y - .15, sound: { x: e.x + .7, y: e.y + .7, k: 'patter', rate: 3, amp: .5 } }) }),
+    light: e => ({ goose: e.goose && (e.lit ?? 0) > 0, seen: (e.lit ?? 0) > 0, rub: Math.round(e.rub * 50) / 50 }),
+  },
+
   // ---- den-2
   /** A big flat shell. Cracks ring; paint is only paint. */
   shellTile: {
