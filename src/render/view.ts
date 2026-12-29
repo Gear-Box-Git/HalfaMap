@@ -25,7 +25,7 @@ const VIEW_W = 14, FOG_TINT = ['#5f9d95', '#8aa97c', '#6f9db4', '#a5868c'];
 export class View {
   readonly canvas: HTMLCanvasElement; private c: C2;
   private ink: [HTMLCanvasElement, C2] = canvas(1, 1); private mask: [HTMLCanvasElement, C2] = canvas(1, 1); private lightmap: [HTMLCanvasElement, C2] = canvas(1, 1);
-  private back = new Backdrop();
+  private fogbank: [HTMLCanvasElement, C2] = canvas(1, 1); private back = new Backdrop();
   private level: Level | null = null; private loops: Loop[] = []; private path!: Path2D; private seed = 0; private place = 0; private glints: number[] = []; private turn = 0;
   private stone = new Tiles((c, a, b, d, e) => paintRock(c, this.level!, this.loops, this.path, PALETTES[this.place], this.seed, a, d, b, e), (a, b, d, e) => this.bare(a, b, d, e));
   private heard = new Tiles((c, a, b, d, e) => paintEcho(c, this.level!, this.path, a, d, b, e, this.lineWidth()), (a, b, d, e) => this.bare(a, b, d, e));
@@ -173,7 +173,7 @@ export class View {
     if (!over) this.shimmer(c, P, cam, vw, vh);
     for (const e of P.echoes) for (let k = 0; k < 4; k++) {
       const wake = k === 3, r = (e.t - (wake ? 0 : k * .11)) * RING_SPEED - (wake ? .5 : 0); if (r <= 0 || r > e.r * 1.02) continue;
-      const fade = (1 - r / (e.r * 1.04)) ** .7; c.strokeStyle = k ? COL.teal : '#b9fff2'; c.globalAlpha = wake ? .16 * fade : (.9 - k * .28) * fade; c.lineWidth = wake ? 1 : .1 - k * .025; c.beginPath();
+      const fade = (1 - r / (e.r * 1.04)) ** .7; c.strokeStyle = k ? COL.teal : '#b9fff2'; c.globalAlpha = wake ? .16 * fade : (.9 - k * .28) * fade; c.lineWidth = wake ? 1 : .1 - k * .025; c.lineCap = wake ? 'butt' : 'round'; c.beginPath();
       if (e.aim === undefined) c.arc(e.x, e.y, r, 0, 7); else c.arc(e.x, e.y, r, e.aim - FOG_CONE, e.aim + FOG_CONE); c.stroke();
     }
     c.globalAlpha = 1;
@@ -264,7 +264,11 @@ export class View {
   private fogView(g: Game, P: PomScene, W: number, H: number, dt: number) {
     const px = Math.min(H / 14, W / 20), vw = W / px, vh = H / px, cam = this.cam('all', P.pom.x + P.pom.face * 1.5, P.pom.y, vw, vh, g, dt), c = this.c;
     this.echoHalf(g, P, 0, 0, W, H, px, cam, false, true);
-    c.setTransform(px, 0, 0, px, 0, 0); if (!this.o.calm) for (let i = 0; i < 4; i++) mist(c, vw, vh, vh * (.2 + i * .25), this.t * (.4 + i * .15) + i * 3, FOG_TINT[g.def.place] ?? FOG_TINT[0], .24 + i * .05, 1.7);
+    c.setTransform(px, 0, 0, px, 0, 0); if (!this.o.calm) {                                            // fog is all softness: heaped up small, then copied once
+      const [fe, f] = this.fogbank, fw = Math.ceil(W / 5), fh = Math.ceil(H / 5); if (fe.width !== fw || fe.height !== fh) { fe.width = fw; fe.height = fh; } f.setTransform(1, 0, 0, 1, 0, 0); f.clearRect(0, 0, fw, fh); f.setTransform(fw / vw, 0, 0, fh / vh, 0, 0);
+      for (let i = 0; i < 4; i++) mist(f, vw, vh, vh * (.2 + i * .25), this.t * (.4 + i * .15) + i * 3, FOG_TINT[g.def.place] ?? FOG_TINT[0], .24 + i * .05, 1.7);
+      c.drawImage(fe, 0, 0, vw, vh);
+    }
     c.translate(-cam.x, -cam.y); c.strokeStyle = COL.yellow; c.globalAlpha = .8; c.lineWidth = .1; c.lineCap = 'round'; const a = P.pom.aim, R = 1.9; c.beginPath(); c.arc(P.pom.x, P.pom.y - 1.2, R, a - .22, a + .22); c.stroke(); disc(c, P.pom.x + Math.cos(a) * (R + .3), P.pom.y - 1.2 + Math.sin(a) * (R + .3), .1, COL.yellow); c.globalAlpha = 1;
     this.words(P.pom, P.wick, 0, 0, W, H, px, cam, 'both');
     if (g.s.phase === 'exit' || g.s.phase === 'done') { c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = COL.ink; c.globalAlpha = g.s.phase === 'done' ? 1 : clamp(g.s.phaseT / .8); c.fillRect(0, 0, W, H); c.globalAlpha = 1; } this.lift(g, W, H);

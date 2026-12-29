@@ -32,3 +32,4 @@ Soft light, paper-like brushwork, drifting fog, animated characters, hue shapes 
 | Build | Compared | Result |
 |---|---|---|
 | Foundation | Pipe Gate, Hum, Deep fog | Layout, palette and characters match. First pass of Pom's half was too empty between echoes; added faint canyon lines and drifting dust that cannot be mistaken for ground. |
+| 0.5, renderer pass | Contact sheets of every room (`node tools/look.mjs`) before and after, against screens 1, 2, 6, 7, 8, 9 and 14 | Characters, palette and layout still match. Worst gaps were ours: Pom's half looked the same everywhere and its wavy lines could pass for ground; Pom sank into the dark on Wick's half; The Rim's rock and far pillars were one value; fog was grey ovals. Now each place has its own soft teal weather and dust that lights as a call passes, stone glints and shows grain, friends carry a little fill light, and rock has a lit rim. |
