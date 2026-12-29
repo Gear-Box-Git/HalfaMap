@@ -1,7 +1,7 @@
 /** Pictures of this place's things, for Wick's half. */
 import { COL, HUE, HUE_DARK, brush, clamp, defineArt, disc, hash, hueMark, rr, type C2 } from '../../render/base.ts';
 import { dressPlace } from '../../render/backdrop.ts';
-import { DUSK, cloud, drawHouse, drawVillager, halo, lamp, lampLine, line, rope, village, windowGlow } from './paint.ts';
+import { DUSK, bellPath, cloud, drawHouse, drawVillager, halo, lamp, lampLine, line, rope, village, windowGlow } from './paint.ts';
 
 dressPlace(4, village);
 
@@ -101,7 +101,7 @@ defineArt({
       line(c, .08, b, x + w * .5, y, x + w * .5, y + h); line(c, .08, b, x, y + h * .42, x + w, y + h * .42); for (const s of [-1, 1]) { c.beginPath(); c.ellipse(x + w / 2 + s * .16, y - .06, .17, .1, s * .5, 0, 7); c.strokeStyle = b; c.lineWidth = .06; c.stroke(); }
     },
   },
-  pan: { z: 0, draw(c, v) { const { x, y, w, h } = v; for (const k of [.1, w - .1]) { line(c, .09, DUSK.bronzeLit, x + k, y, x + w / 2, y - 4.4); } line(c, .16, DUSK.bronzeDark, x + w / 2, y - 4.4, x + w / 2, y - 9); c.beginPath(); c.moveTo(x - .15, y); c.lineTo(x + w + .15, y); c.quadraticCurveTo(x + w / 2, y + h * 2.4, x - .15, y); c.fillStyle = v.ok ? DUSK.bronzeLit : DUSK.bronze; c.fill(); line(c, .14, DUSK.bronzeLit, x - .15, y, x + w + .15, y); if (v.ok) halo(c, x + w / 2, y - .5, 2, .5); } },
+  pan: { z: 0, draw(c, v) { const { x, y, w, h } = v; for (const k of [.1, w - .1]) { line(c, .09, DUSK.bronzeLit, x + k, y, x + w / 2, y - 4.4); } line(c, .16, DUSK.bronzeDark, x + w / 2, y - 4.4, x + w / 2, -1); c.beginPath(); c.moveTo(x - .15, y); c.lineTo(x + w + .15, y); c.quadraticCurveTo(x + w / 2, y + h * 2.4, x - .15, y); c.fillStyle = v.ok ? DUSK.bronzeLit : DUSK.bronze; c.fill(); line(c, .14, DUSK.bronzeLit, x - .15, y, x + w + .15, y); if (v.ok) halo(c, x + w / 2, y - .5, 2, .5); } },
   tally: {
     z: -1, glow: v => v.lit || v.ok ? { x: v.x + v.w / 2, y: v.y + .6, r: 1.8 } : null,
     draw(c, v) { const { x, y, w, h } = v; for (const k of [.3, w - .3]) line(c, .14, DUSK.beam, x + k, y + h, x + k, y + h + 1.7); rr(c, x, y, w, h, .2); c.fillStyle = '#3d2a14'; c.fill(); rr(c, x + .08, y + .08, w - .16, h - .16, .15); c.fillStyle = v.lit || v.ok ? DUSK.wall : '#6d5a3a'; c.fill(); if (v.lit || v.ok) for (let i = 0; i < v.n; i++) { const px = x + w * (i + 1) / (v.n + 1), py = y + h / 2; c.fillStyle = v.ok ? COL.coralDark : '#4a2a18'; c.beginPath(); c.moveTo(px, py - .3); c.quadraticCurveTo(px + .27, py + .05, px + .16, py + .3); c.lineTo(px - .16, py + .3); c.quadraticCurveTo(px - .27, py + .05, px, py - .3); c.fill(); } else for (let i = 0; i < 4; i++) line(c, .05, 'rgba(40,24,10,.4)', x + .3 + i * .5, y + .35 + (i % 2) * .2, x + .6 + i * .5, y + .4); },
@@ -118,7 +118,7 @@ defineArt({
     draw(c, v, r) { const x = v.x + v.w / 2, j = v.hit > 0 ? Math.sin(r.t * 22) * .2 * v.hit : Math.sin(r.t * .8 + v.seed) * .06; line(c, .07, DUSK.ropeDark, x, -1, x + j, v.y); c.save(); c.translate(x, v.y); c.rotate(j * .5); for (let i = 0; i < 7; i++) lamp(c, [-.36, .36, 0, -.42, .42, -.12, .2][i], [.1, .1, .45, .72, .78, 1.05, .5][i], .78, ['coral', 'yellow', 'cream', 'teal', 'coral', 'yellow', 'teal'][(i + v.seed) % 7], 1); c.restore(); },
   },
   bowLamp: { z: 6, glow: v => ({ x: v.x + v.w / 2, y: v.y + .4, r: 1.5 + v.warm * 2.5 }), draw(c, v, r) { const x = v.x + v.w / 2; c.strokeStyle = DUSK.beam; c.lineWidth = .13; c.beginPath(); c.moveTo(x + .45, v.y + v.h + 1.3); c.bezierCurveTo(x + 1.1, v.y + .9, x + .9, v.y - .5, x, v.y - .15); c.stroke(); lamp(c, x, v.y - .15, 1.05, 'coral', .35 + v.warm * .65, Math.sin(r.t * 2) * .06); } },
-  ballast: { z: 2, draw(c, v) { const x = v.x + v.w / 2; rope(c, [x, v.y - 1.2, x, v.y + v.h], .12); disc(c, x, v.y + v.h * .4, .17, DUSK.beamLit); } },
+  ballast: { z: 2, draw(c, v) { const x = v.x + v.w / 2; line(c, .13, DUSK.beam, x - .25, v.y + v.h, x - .25, v.y - .1); rope(c, [x - .25, v.y, x + .12, v.y + .25, x, v.y + .8, x + .1, v.y + v.h], .11); disc(c, x - .25, v.y - .1, .14, DUSK.bronzeLit); } },
   paperBoat: {
     z: 1, glow: v => ({ x: v.x + v.w / 2, y: v.y + .3, r: 2 + v.warm * 2 }),
     draw(c, v, r) {
@@ -127,4 +127,54 @@ defineArt({
       line(c, .13, DUSK.beamLit, x - .35, y - .3, x + .05, y, x + w + .1, y, x + w + .5, y - .45); c.restore();
     },
   },
+  // ---- bell-4
+  bellInside: {
+    z: -9, glow: v => ({ x: v.x + v.w / 2, y: v.y + v.h, r: 14 }),
+    draw(c, v, r) {
+      const cx = v.x + v.w / 2, B = new Path2D(); bellPath(B, cx, v.y, v.w, v.h); const g = c.createLinearGradient(cx - v.w / 2, 0, cx + v.w / 2, 0);
+      g.addColorStop(0, '#6b4a22'); g.addColorStop(.18, '#96662c'); g.addColorStop(.38, '#7a5126'); g.addColorStop(.5, '#4f3a22'); g.addColorStop(.62, '#7a5126'); g.addColorStop(.82, '#9c6b30'); g.addColorStop(1, '#6b4a22'); c.fillStyle = g; c.fill(B); c.save(); c.clip(B);
+      const d = c.createLinearGradient(0, 0, 0, 12.4); d.addColorStop(0, 'rgba(9,38,38,.86)'); d.addColorStop(.55, 'rgba(20,44,38,.35)'); d.addColorStop(1, `rgba(255,190,96,${.28 + v.warm * .3})`); c.fillStyle = d; c.fillRect(v.x, -2, v.w, 18);
+      for (const y of [1.4, 1.75, 10.2, 10.6]) { c.strokeStyle = 'rgba(255,220,150,.16)'; c.lineWidth = .1; c.beginPath(); c.moveTo(v.x, y - .5); c.quadraticCurveTo(cx, y + .7, v.x + v.w, y - .5); c.stroke(); }
+      c.lineCap = 'round'; for (let i = 0; i < 240; i++) { const x = v.x + hash(i * 1.9) * v.w, y = hash(i * 3.7) * 12; c.strokeStyle = i % 3 ? '#ffdc9a' : '#1c1408'; c.globalAlpha = .04 + hash(i * 7) * .07; c.lineWidth = .05 + hash(i) * .2; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + .6, y - .08, x + .5 + hash(i * 5), y + .05); c.stroke(); } c.globalAlpha = 1;
+      for (const s of [-1, 1]) { const x = cx + s * v.w * .47, q = c.createRadialGradient(x, 12, 0, x, 12, 9); q.addColorStop(0, 'rgba(255,214,130,.6)'); q.addColorStop(1, 'rgba(255,190,96,0)'); c.fillStyle = q; c.fillRect(x - 9, 2, 18, 12); }
+      if (v.warm > 0) for (let i = 0; i < 60; i++) { const x = v.x + 3 + hash(i * 4.1) * (v.w - 6), y = 1 + hash(i * 6.3) * 10; halo(c, x, y + Math.sin(r.t * .6 + i) * .3, .5, v.warm * (.4 + .4 * Math.sin(r.t * 1.4 + i * 2))); }
+      c.restore(); c.strokeStyle = '#ffd98a'; c.globalAlpha = .55; c.lineWidth = .16; c.stroke(B); c.globalAlpha = 1;
+    },
+  },
+  storyPlate: {
+    z: -2, glow: v => v.on || v.told || v.pull ? { x: v.x + v.w / 2, y: v.y + v.h / 2, r: 2.4 } : null,
+    draw(c, v, r) {
+      const x = v.x + v.w / 2, y = v.y + v.h / 2, R = v.w / 2, j = v.pull ? Math.sin(r.t * 18) * .04 : 0; c.save(); c.translate(x + j, y); if (v.told || v.pull) halo(c, 0, 0, R * 1.7, .55);
+      disc(c, 0, 0, R + .16, DUSK.bronzeDark); disc(c, -.03, -.05, R + .1, DUSK.bronzeLit); disc(c, 0, 0, R, '#8a5f2c'); c.beginPath(); c.arc(0, 0, R, 0, 7); c.save(); c.clip();
+      if (v.n >= 0) scene(c, R, v.n, v.note, r.t);
+      else for (let i = 0; i < 26; i++) { const a = hash(i * 3.1 + v.seed) * 6.28, q = Math.sqrt(hash(i * 5.7 + v.seed)) * R; c.fillStyle = i % 4 ? '#7a5226' : ['#4a8f86', '#c7866a', '#d9b070'][i % 3]; c.globalAlpha = i % 4 ? .5 : .55; c.beginPath(); c.ellipse(Math.cos(a) * q, Math.sin(a) * q, .1 + hash(i) * .16, .05 + hash(i * 2) * .08, a, 0, 7); c.fill(); }
+      c.globalAlpha = 1; c.restore();
+      if (v.told) { c.strokeStyle = COL.yellow; c.lineCap = 'round'; for (let i = 0; i < v.rings; i++) for (const s of [0, Math.PI]) { c.lineWidth = .055; c.globalAlpha = .9 - i * .1; c.beginPath(); c.arc(0, -.12, .42 + i * .14 + (r.calm ? 0 : Math.sin(r.t * 3 - i) * .015), s - .62, s + .62); c.stroke(); } c.globalAlpha = 1; }
+      if (v.on) { c.strokeStyle = COL.cream; c.lineWidth = .07; c.beginPath(); c.arc(0, 0, R + .24, 0, 7); c.stroke(); } c.restore();
+      if (v.fixed) for (const a of [.8, 2.34, 3.94, 5.48]) disc(c, x + Math.cos(a) * (R + .08), y + Math.sin(a) * (R + .08), .1, DUSK.bronzeDark);
+    },
+  },
+  plinth: { z: 1, draw(c, v) { const x = v.x + v.w / 2, y = v.y + v.h; c.beginPath(); c.moveTo(x - .5, y); c.lineTo(x - .3, y - .75); c.lineTo(x + .3, y - .75); c.lineTo(x + .5, y); c.closePath(); c.fillStyle = v.fixed ? DUSK.bronzeDark : DUSK.bronze; c.fill(); if (!v.fixed) { line(c, .13, DUSK.bronzeLit, x - .42, y - .8, x + .42, y - .8); disc(c, x - .42, y - .8, .12, COL.coral); disc(c, x + .42, y - .8, .12, COL.yellow); if (v.held) halo(c, x, y - .8, 1.1, .8); } } },
+  clapper: {
+    z: -1, glow: v => ({ x: v.x + v.w / 2, y: v.y + v.h - 1, r: 3.2 }),
+    draw(c, v, r) {
+      const x = v.x + v.w / 2; c.save(); c.translate(x, v.y); c.rotate(v.a); const h = v.h;
+      line(c, .5, '#4d3216', 0, -3, 0, h - 1.4); line(c, .16, '#86602f', -.08, -3, -.08, h - 1.6); const g = c.createLinearGradient(-.9, 0, .9, 0); g.addColorStop(0, '#5c3d1b'); g.addColorStop(.6, '#c08e46'); g.addColorStop(1, '#6e4a22'); c.fillStyle = g; c.beginPath(); c.moveTo(-.25, h - 2.6); c.bezierCurveTo(-.4, h - 1.8, -.95, h - 1.4, -.9, h - .8); c.bezierCurveTo(-.85, h - .1, .85, h - .1, .9, h - .8); c.bezierCurveTo(.95, h - 1.4, .4, h - 1.8, .25, h - 2.6); c.fill();
+      const q = 1 - v.free; if (q > 0) { c.globalAlpha = q; c.translate(0, v.free * 5); for (let i = 0; i < 9; i++) line(c, .16, i % 2 ? DUSK.rope : DUSK.ropeDark, -.85 + (i % 3) * .12, h - 2.7 + i * .27, .85 - (i % 2) * .15, h - 2.55 + i * .27 + (i % 2 ? .14 : -.1)); for (let i = 0; i < 6; i++) lamp(c, [-1.05, 1.05, -.6, .65, -.1, 1.2][i], h - 2.4 + [0, .2, .7, .9, 1.5, 1.1][i], .72, ['yellow', 'coral', 'cream', 'teal', 'yellow', 'cream'][i], 1, Math.sin(r.t * 1.3 + i) * .07); c.globalAlpha = 1; }
+      c.restore(); if (v.free <= 0) for (const s of [-1, 1]) lampLine(c, x + s * .7, v.y + h - 2, x + s * 13, .3, 1.6, 13, 5 + s, .32, r.calm ? 0 : r.t);
+    },
+  },
+  clapperRope: { z: 0, draw(c, v, r) { const x = v.x + v.w / 2; if (v.free > 0) return; const s = v.pull * Math.sin(r.t * 20) * .05; rope(c, [x, v.y - 3.8, x + s, v.y, x + .1 - s, v.y + v.h], .19); for (let k = 0; k < 3; k++) disc(c, x + s, v.y + .5 + k * .28, .2 - k * .03, k % 2 ? DUSK.ropeDark : DUSK.rope); if (v.ready) halo(c, x, v.y + .8, 1.5, .5 + .3 * Math.sin(r.t * 3)); } },
+  /** Sound, at last, as something both can see. */
+  goldRing: { z: 9, glow: v => v.t < 3 ? { x: v.x, y: v.y, r: 6 } : null, draw(c, v) { for (let k = 0; k < 4; k++) { const q = v.t - k * .28, R = q * v.speed; if (q <= 0 || R > v.max) continue; c.globalAlpha = (1 - R / v.max) * .9; c.strokeStyle = COL.yellow; c.lineWidth = .22 - k * .03; c.beginPath(); c.arc(v.x, v.y, R, 0, 7); c.stroke(); c.globalAlpha *= .25; c.lineWidth = .9; c.stroke(); } c.globalAlpha = 1; } },
 });
+/** One painted moment of the village's story: `n` lanterns hung so far, and a small neighbour with a lantern held low, middle or high. */
+function scene(c: C2, R: number, n: number, note: number, t: number) {
+  const k = n / 6, g = c.createLinearGradient(0, -R, 0, R); g.addColorStop(0, k > .5 ? '#d9a860' : '#2a5a66'); g.addColorStop(1, k > .5 ? '#5aa08c' : '#1c4248'); c.fillStyle = g; c.fillRect(-R, -R, R * 2, R * 2);
+  if (k < .5) for (let i = 0; i < 9; i++) disc(c, (hash(i * 2.1) - .5) * 2.2, -R + hash(i * 3) * .9, .02, '#cfe6da');
+  c.fillStyle = k > .5 ? '#2f7a6c' : '#143538'; c.beginPath(); c.moveTo(-R, .62); c.quadraticCurveTo(-.4, .32, .2, .6); c.quadraticCurveTo(.8, .8, R, .5); c.lineTo(R, R); c.lineTo(-R, R); c.fill();
+  c.strokeStyle = '#3f2a14'; c.lineWidth = .11; c.lineCap = 'round'; c.beginPath(); c.moveTo(-.86, .7); c.lineTo(-.62, -.72); c.moveTo(.56, .7); c.lineTo(.38, -.72); c.moveTo(-.86, -.72); c.lineTo(.64, -.72); c.stroke();
+  for (let i = 0; i < n; i++) { const x = -.52 + (i % 3) * .4, y = -.62 + Math.floor(i / 3) * .52; lamp(c, x, y, .36, ['yellow', 'coral', 'cream'][(i + Math.floor(i / 3)) % 3], .9 + Math.sin(t * 2 + i) * .1); }
+  for (let i = 0; i < 1 + Math.floor(n / 2); i++) drawVillager(c, { x: -.72 + i * .36, y: .98, h: .5, face: 1, n: i + 2 }, 0, true);
+  const x = .84, y = .98; line(c, .05, '#b98f4a', x - .06, y, x, y - .22); line(c, .05, '#b98f4a', x + .06, y, x, y - .22); line(c, .13, COL.cream, x, y - .24, x, y - .42); disc(c, x, y - .56, .1, COL.amber); const ly = [0, y - .28, y - .62, y - 1.06][note]; line(c, .045, '#b98f4a', x, y - .42, x + .2, (y - .42 + ly) / 2, x + .22, ly); halo(c, x + .22, ly + .08, .4, .9); disc(c, x + .22, ly + .07, .09, '#ffe7a8');
+}

@@ -47,12 +47,6 @@ export function bellPath(c: C2 | Path2D, cx: number, y: number, w: number, h: nu
   c.quadraticCurveTo(X(0), Y(-.01), X(.1), Y(.02)); c.bezierCurveTo(X(.29), Y(.06), X(.3), Y(.28), X(.32), Y(.5)); c.bezierCurveTo(X(.35), Y(.8), X(.47), Y(.86), X(.5), Y(1));
   c.quadraticCurveTo(X(0), Y(1.055), X(-.5), Y(1)); c.closePath();
 }
-/** Same outline as echo points. */
-export function bellPoints(cx: number, y: number, w: number, h: number): number[] {
-  const half = [[-.5, 1], [-.44, .87], [-.36, .72], [-.32, .5], [-.3, .28], [-.24, .1], [-.1, .02]], p: number[] = [];
-  for (const [a, b] of half) p.push(cx + a * w, y + b * h); for (const [a, b] of [...half].reverse()) p.push(cx - a * w, y + b * h);
-  return p;
-}
 /** The bell in full: bronze, engraved bands, a hundred years of weather. `warm` 0..1 is how much light it holds. */
 export function drawBell(c: C2, cx: number, y: number, w: number, h: number, warm: number, seed = 5) {
   c.beginPath(); bellPath(c, cx, y, w, h); const g = c.createLinearGradient(cx - w / 2, 0, cx + w / 2, 0);
@@ -162,7 +156,7 @@ export function village(c: C2, layer: 0 | 1 | 2, w: number, h: number, pal: Pale
   if (layer === 0 && room !== 4) {                               // the bell on its frame, far off
     const s = [2.9, 5, 7.6, 0, 11, 13][room - 1] ?? 5, bx = room >= 5 ? w * .5 : w * (.62 - near * .1), by = ground(bx) - s * .82, col = '#a98a4e';
     c.globalAlpha = .9; c.fillStyle = col;
-    for (const d of [-1, 1]) { c.beginPath(); c.moveTo(bx + d * s * .82, ground(bx) + 3); c.lineTo(bx + d * s * .56, by - s * .16); c.lineTo(bx + d * s * .46, by - s * .16); c.lineTo(bx + d * s * .62, ground(bx) + 3); c.fill(); }
+    for (const d of [-1, 1]) { c.beginPath(); c.moveTo(bx + d * s * (.7 + (h - by) / s * .16), h); c.lineTo(bx + d * s * .56, by - s * .16); c.lineTo(bx + d * s * .46, by - s * .16); c.lineTo(bx + d * s * (.52 + (h - by) / s * .16), h); c.fill(); }
     c.fillRect(bx - s * .7, by - s * .2, s * 1.4, s * .07);
     if (room < 5) {
       c.beginPath(); bellPath(c, bx, by - s * .1, s * .86, s * .84); const g = c.createLinearGradient(bx - s * .4, 0, bx + s * .4, 0); g.addColorStop(0, '#8f7a48'); g.addColorStop(.6, '#dcb765'); g.addColorStop(1, '#9a7f48'); c.fillStyle = g; c.fill();

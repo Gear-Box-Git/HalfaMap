@@ -1,9 +1,9 @@
 /** What each sense makes of this place's things. */
-import { NOTE_NAME, archLine, defineKinds, rectLine } from '../../core/kinds.ts';
+import { NOTE_NAME, defineKinds, rectLine } from '../../core/kinds.ts';
 import { cy, mid, person } from './common.ts';
+import { bellPoints } from './shape.ts';
 
 const ring = (x: number, y: number, r: number, o: object = {}, n = 12) => ({ p: Array.from({ length: n }, (_, i) => [x + Math.cos(i / n * Math.PI * 2) * r, y + Math.sin(i / n * Math.PI * 2) * r]).flat(), close: true, smooth: true, ...o });
-void NOTE_NAME; void archLine;
 
 defineKinds({
   // ---- neighbours: Pom feels a small person; what they say is all light
@@ -62,4 +62,22 @@ defineKinds({
   mistBank: { light: () => ({}) },
   /** Paper lanterns in a net: far too soft to echo. */
   garland: { light: e => ({ hit: e.hit, seed: e.seed }) },
+  // ---- bell-4
+  bellInside: { echo: e => ({ lines: [{ p: bellPoints(mid(e), e.y, e.w, e.h), smooth: true }] }), light: e => ({ warm: e.warm }) },
+  /** One moment of one story. The engraving is Pom's, the paint is Wick's, and each is worn away on some plates. */
+  storyPlate: {
+    echo: (e, g) => {
+      const x = mid(e), y = cy(e), R = e.w / 2, sh = e.shut, lines: any[] = [ring(x, y, R, { w: e.pull ? .12 : undefined }, 16)];
+      if (e.cut || sh) { lines.push({ p: bellPoints(x, y - .52, .66, .7), close: true, w: .055 }); for (let i = 0; i < 6 - e.stage; i++) for (const s of [0, Math.PI]) lines.push({ p: [-.6, -.3, 0, .3, .6].flatMap(a => [x + Math.cos(s + a) * (.46 + i * .14), y - .12 + Math.sin(s + a) * (.46 + i * .14)]), smooth: true, w: .05 }); }
+      else for (let i = 0; i < 4; i++) lines.push({ p: [x - .7 + i * .3, y - .4 + (i % 2) * .5, x - .4 + i * .3, y - .2 + (i % 2) * .5], dash: true, w: .04 });
+      if (sh) for (let i = 0; i < e.stage; i++) lines.push(ring(x - .75 + i * .3, y + .82 - Math.abs(i - 2.5) * .06, .1, { w: .05 }, 8));
+      const near = e.cut && Math.abs(g.s.pom.x - x) < 1.5;
+      return { lines, always: sh || e.pull, hot: sh, ...(near && !sh && { label: NOTE_NAME[e.note], lx: x, ly: e.y - .35 }) };
+    },
+    light: e => ({ n: e.paint || e.shut ? e.stage : -1, note: e.paint ? e.note : 0, rings: e.shut ? 6 - e.stage : 0, told: !!e.shut, on: !!e.on, pull: !!e.pull, fixed: !!e.fixed, seed: e.seed }),
+  },
+  plinth: { echo: e => ({ lines: [{ p: [e.x, e.y + e.h, e.x + .2, e.y + .2, e.x + e.w - .2, e.y + .2, e.x + e.w, e.y + e.h] }], hot: !!e.held }), light: e => ({ held: !!e.held, fixed: !!e.fixed }) },
+  clapper: { echo: e => { const x = mid(e), y = e.y + e.h, t = (px: number, py: number) => [x + px * Math.cos(e.a) - (py - e.y) * Math.sin(e.a), e.y + px * Math.sin(e.a) + (py - e.y) * Math.cos(e.a)]; return { lines: [{ p: [[-.2, e.y - 3], [-.25, y - 2.6], [-.7, y - 1.6], [-.9, y - .8], [0, y - .2], [.9, y - .8], [.7, y - 1.6], [.25, y - 2.6], [.2, e.y - 3]].flatMap(([a, b]) => t(a, b)), smooth: true }], always: e.free > 0, hot: e.free > 0 }; }, light: e => ({ a: e.a, free: e.free }) },
+  clapperRope: { echo: e => ({ lines: [{ p: [mid(e), e.y, mid(e), e.y + e.h] }] }), light: e => ({ free: e.free, pull: e.pull, ready: !!e.ready }) },
+  goldRing: { echo: e => { const lines = []; for (let k = 0; k < 4; k++) { const q = e.t - k * .28, R = q * e.speed; if (q > 0 && R < e.max) lines.push(ring(e.x, e.y, R, { w: .14 * (1 - R / e.max) + .03 }, 28)); } return { lines, always: true, hot: true }; }, light: e => ({ t: e.t, speed: e.speed, max: e.max }) },
 });
