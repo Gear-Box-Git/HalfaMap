@@ -1,6 +1,6 @@
 /** Things every Reed Beds room shares: water that sends you back, and plants that answer an echo. */
 import type { Build } from '../../core/build.ts';
-import type { Ent } from '../../core/types.ts';
+import type { Ent, Variant } from '../../core/types.ts';
 import { DT, RING_SPEED, type Game } from '../../core/game.ts';
 
 /** Open water from x to x+w with its surface at y. Falling in is a splash and a trip back to the bank. */
@@ -25,3 +25,18 @@ export function answerEchoes(g: Game, kind: string, secs: number, min = 0, on?: 
 }
 export const round2 = (v: number) => Math.round(v * 100) / 100;
 export const between = (x: number, a: number, b: number) => x > a && x < b;
+/** Keeps only pairs of secrets that make a fair room, and only secrets that leave the other player guessing. */
+export function pairing<P, W>(np: number, nw: number, p: (i: number) => P, w: (i: number) => W, fits: (p: P, w: W) => boolean) {
+  let ok: Set<number> | null = null;
+  const make = () => {
+    ok = new Set(); const Ps = Array.from({ length: np }, (_, i) => p(i)), Ws = Array.from({ length: nw }, (_, i) => w(i));
+    for (let i = 0; i < np; i++) for (let j = 0; j < nw; j++) if (fits(Ps[i], Ws[j])) ok.add(i * nw + j);
+    for (let pass = 0; pass < 4; pass++) for (const all of [[...ok]]) {
+      const cp = new Array(np).fill(0), cw = new Array(nw).fill(0);
+      for (const k of all) { cp[Math.floor(k / nw)]++; cw[k % nw]++; }
+      for (const k of all) if (cp[Math.floor(k / nw)] < 3 || cw[k % nw] < 3) ok.delete(k);
+    }
+    return ok;
+  };
+  return (v: Variant) => (ok ?? make()).has(v.p * nw + v.w);
+}

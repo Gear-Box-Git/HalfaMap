@@ -29,5 +29,13 @@ defineKinds({
     },
     light: e => ({ rx: e.rx, ry: e.ry, dir: e.dir, len: e.len, bend: r3(e.bend), seed: e.seed, wake: e.sung > 0, lit: e.lit! > 0, coral: e.lit! > 0 || e.sting ? !!e.coral : undefined, spring: !!e.spring }),
   },
+  /** A little stream. Wick sees petals riding it; Pom hears only that it is wet. */
+  brook: { echo: e => ({ lines: [{ p: wave(e.x + .1, e.y + .08, e.w - .2), smooth: true, w: .045 }] }), light: e => ({ flow: e.flow, seed: e.seed }) },
+  spill: { echo: e => ({ lines: [.3, .65, 1].map(k => ({ p: [e.x, e.y, e.x + e.w * k * .8, e.y + .5, e.x + e.w * k, e.y + e.h], smooth: true, w: .04 })) }), light: () => ({}) },
+  /** Hidden under dark water: only an echo finds it. */
+  sunkStone: { echo: e => ({ lines: [{ p: [e.x - .12, e.y + e.deep, e.x - .02, e.y + .3, e.x + .18, e.y, e.x + e.w - .18, e.y, e.x + e.w + .02, e.y + .3, e.x + e.w + .12, e.y + e.deep], smooth: true, w: .11 }], hot: e.bump > 0, always: e.bump > 0 }) },
+  /** Petals going round and round. Silent, and too dark to see without light. */
+  whirl: { light: e => ({ lit: e.lit! > 0 || e.bump > 0 }) },
+  leafBoat: { echo: e => ({ lines: [{ p: [e.x, e.y - .1, e.x + e.w * .12, e.y + .28, e.x + e.w * .5, e.y + .42, e.x + e.w * .88, e.y + .28, e.x + e.w, e.y - .1], smooth: true }, { p: [e.x + .1, e.y, e.x + e.w - .1, e.y] }] }), light: e => ({ big: e.big, wob: r3(e.wob) }) },
 });
 export type { Ent };
