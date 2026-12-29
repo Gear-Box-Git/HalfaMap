@@ -143,14 +143,14 @@ function hostNet(key: number, admit: (l: Link) => void, undo: (() => void)[], cl
     undo.push(stop); fresh();
     import('peerjs').then(({ Peer }) => {
       // The service forgets us whenever its socket drops. Come back to the same meeting place so the friend can rejoin.
-      const again = () => { if (closed() || !peer) return; clearTimeout(timer); timer = setTimeout(() => { if (!peer || closed()) return; if (peer.destroyed) start(); else if (peer.disconnected) peer.reconnect(); }, wait); wait = Math.min(30000, wait * 2); };
+      const again = () => { if (closed() || !peer || timer) return; timer = setTimeout(() => { timer = 0; if (!peer || closed()) return; if (peer.destroyed) start(); else if (peer.disconnected) peer.reconnect(); }, wait); wait = Math.min(10000, wait * 2); };
       const start = () => {
         const p = peer = new Peer(place, { ...MEETING });
         p.on('open', () => { wait = 1000; clearTimeout(give); if (!ready) { ready = true; done(code); } });
         p.on('connection', c => { if (c.serialization !== 'raw') return c.close(); c.on('open', () => admit(channelLink(c.dataChannel, () => c.close(), c.peerConnection))); c.on('error', () => {}); });
         p.on('disconnected', again); p.on('close', again);
         p.on('error', e => {
-          if (ready) return again();
+          if (ready) return;                              // a lost socket also says 'disconnected', above
           if (e.type === 'unavailable-id' && tries++ < 3) { peer = null; p.destroy(); fresh(); return start(); }
           if (['network', 'server-error', 'socket-error', 'socket-closed', 'unavailable-id'].includes(e.type)) { stop(); bad(new JoinError(NO_SERVICE)); }
           else if (e.type === 'browser-incompatible') { stop(); bad(new JoinError(NO_RTC)); }
