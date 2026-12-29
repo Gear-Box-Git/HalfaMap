@@ -195,8 +195,9 @@ export class Game {
       if (n.solid !== 1 || n.gone || !(n.dx || n.dy || n.fresh)) continue;
       const l = a.x + a.w / 2 - n.x, r = n.x + n.w - (a.x - a.w / 2), t = a.y - n.y, b = n.y + n.h - (a.y - a.h);
       if (l <= 0 || r <= 0 || t <= 0 || b <= 0) continue;
-      if (t < .6) a.y = n.y;
-      else a.x += l < r ? -l : r;
+      if (t < .6 && this.free(a, a.x, n.y, n.id)) { a.y = n.y; continue; }
+      const out = (l < r ? [-l, r] : [r, -l]).find(d => this.free(a, a.x + d, a.y, n.id));     // the near side, or the far one if rock is in the way
+      if (out !== undefined) a.x += out; else this.poof(a);                                    // nowhere left to stand
     }
   }
   private crates() {
@@ -290,7 +291,7 @@ export class Game {
       for (let i = Math.floor(l * 2); i <= Math.floor(r * 2) && !hit; i++) hit = this.cell(i, j) > 0;
       if (hit) { best = { y: ty, id: '' }; break; }
     }
-    for (const n of this.s.ents) if (n.solid && !n.gone && r > n.x && l < n.x + n.w && y0 <= n.y + .16 && y1 >= n.y - .02 && (!best || n.y < best.y)) best = { y: n.y, id: n.id };
+    for (const n of this.s.ents) if (n.solid && !n.gone && r > n.x && l < n.x + n.w && y0 <= n.y + .16 && y1 >= n.y - .02 && (!best || n.y < best.y) && (n.y >= y0 || this.free(a, a.x, n.y, n.id))) best = { y: n.y, id: n.id };
     return best;
   }
   climbable(a: Actor): boolean {
