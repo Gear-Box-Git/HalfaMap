@@ -72,6 +72,10 @@ sudo chown root:root chrome-sandbox && sudo chmod 4755 chrome-sandbox"
   if command -v zenity >/dev/null; then zenity --error --no-markup --title="Half a Map" --text="$say"; elif command -v kdialog >/dev/null; then kdialog --title "Half a Map" --error "$say"; fi
   exit 1
 fi
+# The engine cannot start its sandbox helper from a folder with a space in its name, so give it another road there.
+if [ -u chrome-sandbox ]; then case "$(pwd)" in *" "*)
+  road="\${XDG_RUNTIME_DIR:-$HOME/.cache}/half-a-map-here"; mkdir -p "$(dirname "$road")" && ln -sfn "$(pwd)" "$road" && export CHROME_DEVEL_SANDBOX="$road/chrome-sandbox";;
+esac; fi
 exec ./half-a-map "$@"
 `;
 

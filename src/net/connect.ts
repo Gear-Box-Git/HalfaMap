@@ -218,15 +218,15 @@ async function joinNet(place: string): Promise<Link> {
 }
 
 // ---- by hand --------------------------------------------------------------------------
-export interface Offer { /** Send this to your friend. */ text: string; pc: RTCPeerConnection; dc: RTCDataChannel; key: number; cancel(): void }
+export interface Offer { /** Send this to your friend. */ text: string; pc: RTCPeerConnection; key: number; /** Listening from the moment it opens: the friend speaks first, and at once. */ opened: Promise<Link>; cancel(): void }
 export interface Answer { /** Send this back. */ text: string; /** Resolves once the friend has pasted it. */ link: Promise<Link>; cancel(): void }
 
 /** Host, step 1. */
 export async function manualOffer(): Promise<Offer> {
   if (!hasRtc()) fail(NO_RTC);
-  const pc = new RTCPeerConnection({ iceServers: ICE }), dc = pc.createDataChannel('half-a-map'), key = randomBits(KEY_BITS);
+  const pc = new RTCPeerConnection({ iceServers: ICE }), dc = pc.createDataChannel('half-a-map'), key = randomBits(KEY_BITS), opened = new Promise<Link>(done => { dc.onopen = () => done(channelLink(dc, () => pc.close(), pc)); });
   await pc.setLocalDescription(await pc.createOffer());
-  return { text: await packSdp('A', await gathered(pc), key), pc, dc, key, cancel: () => pc.close() };
+  return { text: await packSdp('A', await gathered(pc), key), pc, key, opened, cancel: () => pc.close() };
 }
 /** Guest: paste the host's text, get one to send back, then wait on `link`. */
 export async function manualAnswer(text: string): Promise<Answer> {
@@ -245,17 +245,16 @@ export async function manualAnswer(text: string): Promise<Answer> {
 }
 /** Host, step 2: paste the guest's reply. */
 export async function manualAccept(offer: Offer, text: string): Promise<Link> {
-  const { sdp, key } = await unpackSdp('B', text), { pc, dc } = offer;
+  const { sdp, key } = await unpackSdp('B', text), { pc } = offer;
   if (key !== offer.key) fail('That reply belongs to an earlier invitation. Send your friend the new text.');
-  const open = new Promise<void>((done, bad) => {
+  const open = new Promise<Link>((done, bad) => {
     const t = setTimeout(() => bad(new JoinError(NO_DIRECT)), 30000);
-    if (dc.readyState === 'open') done(); dc.onopen = () => { clearTimeout(t); done(); };
+    offer.opened.then(l => { clearTimeout(t); done(l); });
     pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') { clearTimeout(t); bad(new JoinError(NO_DIRECT)); } };
   });
   open.catch(() => {});
   try { await pc.setRemoteDescription({ type: 'answer', sdp }); } catch { fail('That text is damaged. Copy all of it and try again.'); }
-  await open;
-  const link = channelLink(dc, () => pc.close(), pc);
+  const link = await open;
   if (!await greetGuest(link, offer.key, () => true)) fail('Your friend\'s game could not join. Check you both have the same version.');
   return link;
 }

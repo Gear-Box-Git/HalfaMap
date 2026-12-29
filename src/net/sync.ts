@@ -163,7 +163,8 @@ export class HostSync extends Sync {
 }
 
 // ---- guest ----------------------------------------------------------------------------
-interface Sample { tick: number; a: { pom: Actor; wick: Actor }; anchor: { pom: string; wick: string }; at: { pom: [number, number]; wick: [number, number] }; beam: number[]; beamHit: string }
+type At = [x: number, y: number, w: number, h: number];
+interface Sample { tick: number; a: { pom: Actor; wick: Actor }; anchor: { pom: string; wick: string }; at: { pom: At; wick: At }; beam: number[]; beamHit: string }
 /** Just put back at the start, perhaps still being moved to a later resting place. */
 const settling = (s: State) => s.phase === 'play' && s.tick > 9 && s.phaseT < .06;
 /** A correction smaller than this is eased into. The same for friends and things, so nobody slips off what they ride. */
@@ -290,7 +291,7 @@ export class GuestSync extends Sync {
   private sample() {
     const s = this.auth!; if (settling(s)) this.samples = [];             // carried back to the start: nothing before this leads up to it
     const p = this.anchorOf(s, s.pom), w = this.anchorOf(s, s.wick);
-    this.samples.push({ tick: s.tick, a: { pom: { ...s.pom }, wick: { ...s.wick } }, anchor: { pom: p?.id ?? '', wick: w?.id ?? '' }, at: { pom: [p?.x ?? 0, p?.y ?? 0], wick: [w?.x ?? 0, w?.y ?? 0] }, beam: s.beam.slice(), beamHit: s.beamHit });
+    this.samples.push({ tick: s.tick, a: { pom: { ...s.pom }, wick: { ...s.wick } }, anchor: { pom: p?.id ?? '', wick: w?.id ?? '' }, at: { pom: [p?.x ?? 0, p?.y ?? 0, p?.w ?? 0, p?.h ?? 0], wick: [w?.x ?? 0, w?.y ?? 0, w?.w ?? 0, w?.h ?? 0] }, beam: s.beam.slice(), beamHit: s.beamHit });
     if (this.samples.length > 40) this.samples.shift();
   }
   /** Build what the page draws: our friend ahead of the host, theirs a tenth of a second behind it, everything eased. */
@@ -321,7 +322,8 @@ export class GuestSync extends Sync {
     let x = jump ? B.x : A.x + (B.x - A.x) * k, y = jump ? B.y : A.y + (B.y - A.y) * k, anchor = '';
     if (!jump && b.anchor[w] && a.anchor[w] === b.anchor[w]) {
       const e = ents.find(e => e.id === b.anchor[w]);
-      if (e) { anchor = e.id; const p = a.at[w], q = b.at[w]; x += e.x - (p[0] + (q[0] - p[0]) * k); y += e.y - (p[1] + (q[1] - p[1]) * k); }
+      const p = a.at[w], q = b.at[w], same = (r: At) => Math.abs(r[2] - e!.w) + Math.abs(r[3] - e!.h) < .05;        // a reed that stands up is suddenly tall and thin: its corner says nothing about its rider
+      if (e && same(p) && same(q)) { anchor = e.id; x += e.x - (p[0] + (q[0] - p[0]) * k); y += e.y - (p[1] + (q[1] - p[1]) * k); }
     }
     const r: Actor = { ...(k < .5 ? A : B), x, y };
     if (ease) {
