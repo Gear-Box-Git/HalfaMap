@@ -86,6 +86,13 @@ test('rim-1: a snail that is only looking tucks itself in when bothered, and a t
     g.home(); after(g, function* (b) { yield* b.wait(3); }); finish(g);
   }
 });
+test('reed-2, reed-3: after the crossing, a trip back to the start brings the boat back too', () => {
+  for (const [id, over] of [['reed-2', 'ride'], ['reed-3', 'fly']]) for (const i of five) {
+    const g = setup(id, i), b = new Bot(g), s = g.def.bot(b, g);
+    while (g.s.vars[over] !== 2) { assert.ok(!s.next().done); const k = b.take(); g.step(k.pom, k.wick); }
+    after(g, function* (b) { yield* b.wait(1); g.home(); yield* b.wait(3); }); assert.ok(g.s.pom.x < 20 && g.s.vars[over] === 0); finish(g);
+  }
+});
 test('rim-4: letting go of the wheel at the wrong door only jams it for a moment', () => {
   for (const i of five) {
     const g = setup('rim-4', i), V = g.s.vars, d = g.ent('door'), bad = [1, 2, 3].find(k => k !== V.way)!, on = (who: 'pom' | 'wick', id: string) => { const l = g.ent(id); Object.assign(g.s[who], { x: l.x + .5, y: l.y + l.h, sx: l.x + .5, sy: l.y + l.h }); };

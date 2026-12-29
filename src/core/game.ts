@@ -96,7 +96,7 @@ export class Game {
   /** The Grumble carries both friends back to the start. Puzzle progress is kept. */
   caught() { if (this.s.phase === 'play') { this.s.phase = 'caught'; this.s.phaseT = 0; this.fx('caught', this.s.pom.x, this.s.pom.y); } }
   /** The same trip, asked for from the pause menu when someone has lost their way. */
-  home() { this.caught(); }
+  home() { if (this.s.phase === 'play') { this.s.phase = 'caught'; this.s.phaseT = 0; this.fx('home', this.s.pom.x, this.s.pom.y); } }
   /** Make a noise that sleepers may hear. */
   noise(x: number, y: number, loud: Loud) { if (!this.hush) grumbleHears(this, x, y, loud); }
 

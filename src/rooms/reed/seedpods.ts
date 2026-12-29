@@ -89,7 +89,7 @@ const room: RoomDef = {
       const x = Math.max(DOCK + .1, Math.min(end, f.x + vx * DT)), goal = x + FLY / 2 > BANK - 3 ? 9 : BAND[V.band], y = f.y + Math.max(-3 * DT, Math.min(3 * DT, goal - f.y));
       ferry(g, f, x, y);
       if (x >= end && Math.abs(y - 9) < .01) { V.fly = 2; g.solve(); g.fx('solved', x + 1, y - 2); }
-    }
+    } else if (BOTH.every(w => s[w].x < DOCK && s[w].poof <= 0)) { V.fly = V.wait = V.back = 0; f.wob = 0; g.move(f, DOCK + .1, 8); g.fx('whoosh', f.x + 1.4, f.y); }   // they went back to the start: it drifts back for them
     wetFeet(g);
   },
   answer: v => { const p = pom(v.p), w = wick(v.w); return `${p.notes[w.ripe]} pod ${lift(p, w)[0]} fly ${way(p, w).join('')}`; },
