@@ -1,7 +1,7 @@
 /** Pictures of this place's things, for Wick's half. */
 import { COL, HUE, HUE_DARK, brush, clamp, defineArt, disc, hash, hueMark, rr, type C2 } from '../../render/base.ts';
 import { dressPlace } from '../../render/backdrop.ts';
-import { DUSK, bellPath, cloud, drawBell, drawHouse, drawVillager, halo, lamp, lampLine, line, rope, village, windowGlow } from './paint.ts';
+import { DUSK, bellPath, cloud, drawBell, drawFolk, drawHouse, drawVillager, halo, lamp, lampLine, line, rope, village, windowGlow } from './paint.ts';
 
 dressPlace(4, village);
 
@@ -19,7 +19,7 @@ defineArt({
       if (v.say.length) cloud(c, x, v.y - .45, v.say, r.t);
     },
   },
-  festoon: { z: -6, draw(c, v, r) { lampLine(c, v.x, v.y, v.x + v.w, v.y, v.h, v.n, v.x, .34, r.calm ? 0 : r.t, .35 + .65 * v.on); } },
+  festoon: { z: -6, draw(c, v, r) { lampLine(c, v.x, v.y, v.x + v.w, v.y, v.h, v.n, v.x, .34 + .12 * v.on, r.calm ? 0 : r.t, .4 + .75 * v.on); } },
   house: { z: -4, glow: v => ({ x: v.x + v.w / 2, y: v.y + v.h * .6, r: 4 + v.on * 2 }), draw(c, v, r) { drawHouse(c, v.x, v.y, v.w, v.h, v.style, .4 + .6 * v.on, r.t); const g = v.y + v.h; lamp(c, v.x + v.w * .04 - .1, v.y + v.h * .36, .8, 'yellow', 1, Math.sin(r.t + v.x) * .06); lamp(c, v.x + v.w * .96 + .1, v.y + v.h * .36, .8, 'coral', 1, Math.sin(r.t + 1 + v.x) * .06); if (v.style === 1) { for (const k of [.17, .5, .83]) { const x = v.x + v.w * k; rr(c, x - .3, g - 4.6, .6, .5, .15); c.fillStyle = DUSK.bronzeDark; c.fill(); windowGlow(c, x, g - 3, .5, .5 + v.on * .5, 1); } } } },
   burrow: {
     z: -2,
@@ -63,7 +63,7 @@ defineArt({
     },
   },
   /** Evening haze over the top edge, where open sky meets the picture's frame. */
-  haze: { z: 1, draw(c, v, r) { const g = c.createLinearGradient(0, v.y, 0, v.y + v.h); g.addColorStop(0, r.pal.sky[0]); g.addColorStop(.5, r.pal.sky[0]); g.addColorStop(1, r.pal.sky[0] + '00'); c.fillStyle = g; c.fillRect(v.x, v.y, v.w, v.h); } },
+haze: { z: 1, draw(c, v, r) { for (const [col, a] of [[r.pal.sky[0], 1], ['#7f6568', v.dusk]] as [string, number][]) { if (!a) continue; c.globalAlpha = a; const g = c.createLinearGradient(0, v.y, 0, v.y + v.h); g.addColorStop(0, col); g.addColorStop(.6, col); g.addColorStop(1, col + '00'); c.fillStyle = g; c.fillRect(v.x, v.y, v.w, v.h); } } },
   // ---- bell-2
   timbers: {
     z: -6,
@@ -166,7 +166,7 @@ defineArt({
   },
   clapperRope: { z: 0, draw(c, v, r) { const x = v.x + v.w / 2; if (v.free > 0) return; const s = v.pull * Math.sin(r.t * 20) * .05; rope(c, [x, v.y - 3.8, x + s, v.y, x + .1 - s, v.y + v.h], .19); for (let k = 0; k < 3; k++) disc(c, x + s, v.y + .5 + k * .28, .2 - k * .03, k % 2 ? DUSK.ropeDark : DUSK.rope); if (v.ready) halo(c, x, v.y + .8, 1.5, .5 + .3 * Math.sin(r.t * 3)); } },
   /** Sound, at last, as something both can see. */
-  goldRing: { z: 9, glow: v => v.t < 3 ? { x: v.x, y: v.y, r: 6 } : null, draw(c, v) { for (let k = 0; k < 4; k++) { const q = v.t - k * .28, R = q * v.speed; if (q <= 0 || R > v.max) continue; c.globalAlpha = (1 - R / v.max) * .9; c.strokeStyle = COL.yellow; c.lineWidth = .22 - k * .03; c.beginPath(); c.arc(v.x, v.y, R, 0, 7); c.stroke(); c.globalAlpha *= .25; c.lineWidth = .9; c.stroke(); } c.globalAlpha = 1; } },
+  goldRing: { z: 9, glow: v => v.t < 3 ? { x: v.x, y: v.y, r: 6 } : null, draw(c, v) { for (let k = 0; k < 3; k++) { const q = v.t - k * .3, R = q * v.speed; if (q <= 0 || R > v.max) continue; c.globalAlpha = (1 - R / v.max) * .9; c.strokeStyle = COL.yellow; c.lineWidth = .22 - k * .03; c.beginPath(); c.arc(v.x, v.y, R, 0, 7); c.stroke(); c.globalAlpha *= .25; c.lineWidth = .9; c.stroke(); } c.globalAlpha = 1; } },
   // ---- bell-5
   greatBell: {
     z: -5, glow: v => ({ x: v.x + v.w / 2, y: v.y + v.h, r: 6 + v.warm * 8 }),
@@ -215,7 +215,18 @@ defineArt({
     },
   },
   /** The whole valley floor below the bell: a path of lights for every lantern hung. */
-  valley: { z: -6, draw(c, v, r) { for (let k = 0; k < 5; k++) { const on = k < v.n, x0 = v.x + v.w * (.08 + k * .21); for (let i = 0; i < 26; i++) { const f = i / 26, x = x0 + Math.sin(f * 5 + k) * 1.8 + (v.x + v.w / 2 - x0) * f * .35, y = 12.2 - f * 5.2; if (on) halo(c, x, y, .55 - f * .3, .75 + (r.calm ? 0 : .25 * Math.sin(r.t * 2 + i))); disc(c, x, y, .055 - f * .025, on ? '#fff3cf' : 'rgba(16,46,44,.55)'); } } } },
+  valley: { z: -6, draw(c, v, r) { for (let k = 0; k < 5; k++) { const on = k < v.n, x0 = v.x + v.w * (.08 + k * .21); for (let i = 0; i < 26; i++) { const f = i / 26, x = x0 + Math.sin(f * 5 + k) * 1.8 + (v.x + v.w / 2 - x0) * f * .35, y = 12.2 - f * 5.2; if (on) halo(c, x, y, .55 - f * .3, .75 + (r.calm ? 0 : .25 * Math.sin(r.t * 2 + i))); disc(c, x, y, .05 - f * .025, on ? '#fff3cf' : 'rgba(150,190,160,.28)'); } } } },
+  // ---- bell-6
+  pomfolk: { z: 4, draw(c, v, r) { drawFolk(c, v.x + v.w / 2, v.y + v.h, v.h, v.face, v.n, r.t, v.walk, v.joy); } },
+  pathLamp: { z: 2, glow: v => v.on > 0 ? { x: v.x + v.w / 2, y: v.y + .4, r: 1.6 + v.on * 1.4 } : null, draw(c, v, r) { const x = v.x + v.w / 2, g = v.y + v.h; c.strokeStyle = DUSK.beam; c.lineWidth = .11; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - .3, g); c.quadraticCurveTo(x - .4, v.y - .3, x, v.y); c.stroke(); lamp(c, x, v.y, .85 + v.on * .12, v.hue, v.on, Math.sin(r.t * 1.6 + x) * .06, v.on > .5); } },
+  /** Sunset pouring into the valley once the bell has rung, with the road that brings the travellers home. */
+  homecoming: {
+    z: -7,
+    draw(c, v, r) {
+      if (v.glow <= 0) return; const n = c.createLinearGradient(0, 0, 0, 12); n.addColorStop(0, `rgba(58,40,84,${.62 * v.glow})`); n.addColorStop(.55, `rgba(150,78,84,${.34 * v.glow})`); n.addColorStop(1, 'rgba(150,90,80,0)'); c.fillStyle = n; c.fillRect(v.x, -1, v.w, 14); const g = c.createRadialGradient(17, 6, 0, 17, 6, 30); g.addColorStop(0, `rgba(255,214,130,${.5 * v.glow})`); g.addColorStop(1, 'rgba(255,190,110,0)'); c.fillStyle = g; c.fillRect(v.x, 0, v.w, 16);
+      for (let i = 0; i < 150; i++) { const d = hash(i * 2.3) * 44, x = 17 + (i % 2 ? 1 : -1) * d, y = 1.5 + hash(i * 4.9) * 9.5 - ((r.calm ? 0 : r.t) * .18 + hash(i)) % 1.4, a = clamp(v.glow * 5 - d / 12); if (a > 0) { halo(c, x, y, .42, a * (.55 + .45 * Math.sin(r.t * 1.6 + i))); disc(c, x, y, .05, '#fff6dc'); } }
+    },
+  },
 });
 /** One painted moment of the village's story: `n` lanterns hung so far, and a small neighbour with a lantern held low, middle or high. */
 function scene(c: C2, R: number, n: number, note: number, t: number) {

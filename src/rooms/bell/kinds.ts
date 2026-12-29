@@ -20,7 +20,7 @@ defineKinds({
   },
   burr: { echo: e => ({ lines: [ring(mid(e), cy(e), .36)] }), light: () => ({}) },
   mat: { echo: e => ({ lines: [rectLine(e.x, e.y, e.w, e.h)], ...(e.drip && { sound: { x: mid(e), y: e.y - .5, k: 'drip', rate: .7, amp: .55 }, label: 'plip', lx: mid(e), ly: e.y - 1.7 }) }), light: () => ({}) },
-  haze: { light: () => ({}) },
+  haze: { light: e => ({ dusk: e.dusk ?? 0 }) },
   pail: { echo: e => ({ always: !!e.held, lines: [{ p: [e.x, e.y, e.x + e.w, e.y, e.x + e.w * .84, e.y + e.h, e.x + e.w * .16, e.y + e.h], close: true }] }), light: e => ({ hue: e.hue, full: e.full }) },
   plank: { echo: e => ({ lines: [rectLine(e.x, e.y, e.w, e.h)] }), light: () => ({}) },
   ladder: { light: () => ({}) },
@@ -63,7 +63,7 @@ defineKinds({
   /** Paper lanterns in a net: far too soft to echo. */
   garland: { light: e => ({ hit: e.hit, seed: e.seed }) },
   // ---- bell-4
-  bellInside: { echo: e => ({ lines: [{ p: bellPoints(mid(e), e.y, e.w, e.h), smooth: true }] }), light: e => ({ warm: e.warm }) },
+  bellInside: { echo: e => ({ lines: [{ p: bellPoints(mid(e), e.y, e.w, e.h) }] }), light: e => ({ warm: e.warm }) },
   /** One moment of one story. The engraving is Pom's, the paint is Wick's, and each is worn away on some plates. */
   storyPlate: {
     echo: (e, g) => {
@@ -79,9 +79,9 @@ defineKinds({
   plinth: { echo: e => ({ lines: [{ p: [e.x, e.y + e.h, e.x + .2, e.y + .2, e.x + e.w - .2, e.y + .2, e.x + e.w, e.y + e.h] }], hot: !!e.held }), light: e => ({ held: !!e.held, fixed: !!e.fixed }) },
   clapper: { echo: e => { const x = mid(e), y = e.y + e.h, t = (px: number, py: number) => [x + px * Math.cos(e.a) - (py - e.y) * Math.sin(e.a), e.y + px * Math.sin(e.a) + (py - e.y) * Math.cos(e.a)]; return { lines: [{ p: [[-.2, e.y - 3], [-.25, y - 2.6], [-.7, y - 1.6], [-.9, y - .8], [0, y - .2], [.9, y - .8], [.7, y - 1.6], [.25, y - 2.6], [.2, e.y - 3]].flatMap(([a, b]) => t(a, b)), smooth: true }], always: e.free > 0, hot: e.free > 0 }; }, light: e => ({ a: e.a, free: e.free }) },
   clapperRope: { echo: e => ({ lines: [{ p: [mid(e), e.y, mid(e), e.y + e.h] }] }), light: e => ({ free: e.free, pull: e.pull, ready: !!e.ready }) },
-  goldRing: { echo: e => { const lines = []; for (let k = 0; k < 4; k++) { const q = e.t - k * .28, R = q * e.speed; if (q > 0 && R < e.max) lines.push(ring(e.x, e.y, R, { w: .14 * (1 - R / e.max) + .03 }, 28)); } return { lines, always: true, hot: true }; }, light: e => ({ t: e.t, speed: e.speed, max: e.max }) },
+  goldRing: { echo: e => { const lines = []; for (let k = 0; k < 3; k++) { const q = e.t - k * .3, R = q * e.speed; if (q > 0 && R < e.max) lines.push(ring(e.x, e.y, R, { w: .14 * (1 - R / e.max) + .03 }, 28)); } return { lines, always: true, hot: true }; }, light: e => ({ t: e.t, speed: e.speed, max: e.max }) },
   // ---- bell-5
-  greatBell: { echo: e => ({ lines: [{ p: turned(bellPoints(0, 0, e.w, e.h), mid(e), e.y, e.a), close: true, smooth: true }] }), light: e => ({ a: e.a, warm: e.warm, ropes: e.ropes, t: e.t ?? 0 }) },
+  greatBell: { echo: e => ({ always: !!e.rung, hot: !!e.rung, lines: [{ p: turned(bellPoints(0, 0, e.w, e.h), mid(e), e.y, e.a), close: true }] }), light: e => ({ a: e.a, warm: e.warm, ropes: e.ropes, t: e.t ?? 0 }) },
   /** A lantern on the move. Paper, so Pom hears nothing of it but its bronze cap. */
   hangLantern: { echo: e => ({ lines: [rectLine(e.x + e.w * .25, e.y, e.w * .5, .2)] }), light: e => ({ hue: e.hue, on: e.on, tilt: e.tilt ?? 0 }) },
   /** Hook that may creak: Pom's fact. */
@@ -99,6 +99,13 @@ defineKinds({
     light: e => ({ peek: e.peek > 0, woke: e.woke, ok: !!e.ok, on: e.on }),
   },
   valley: { light: e => ({ n: e.n }) },
+  // ---- bell-6
+  /** Where the bell keeps its voice. Only Pom can hear it. */
+  bellHeart: { echo: e => e.asleep ? { sound: { x: e.x, y: e.y, k: 'hum', rate: .5, amp: 1 }, label: 'hmmm', lx: e.x, ly: e.y - 1.1 } : null },
+  /** Pom's people, coming home. */
+  pomfolk: { echo: e => ({ lines: [{ p: [e.x + e.w * .1, e.y + e.h, e.x, e.y + e.h * .55, e.x + e.w * .4, e.y + e.h * .25, e.x + e.w * (e.face > 0 ? .9 : .1), e.y - e.h * .1, e.x + e.w * (e.face > 0 ? 1.1 : -.1), e.y + e.h * .2, e.x + e.w * .95, e.y + e.h * .6, e.x + e.w * .85, e.y + e.h], smooth: true }] }), light: e => ({ n: e.n, face: e.face, walk: e.walk, joy: e.joy }) },
+  pathLamp: { echo: e => e.on > 0 ? { lines: [ring(mid(e), e.y + .45, .3)], hot: true, always: true } : null, light: e => ({ hue: e.hue, on: e.on }) },
+  homecoming: { light: e => ({ glow: e.glow }) },
 });
 /** Points turned about (0, 0) then moved to (x, y). */
 function turned(p: number[], x: number, y: number, a: number) { const o: number[] = [], C = Math.cos(a), S = Math.sin(a); for (let i = 0; i < p.length; i += 2) o.push(x + p[i] * C - p[i + 1] * S, y + p[i] * S + p[i + 1] * C); return o; }

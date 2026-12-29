@@ -154,15 +154,13 @@ export function cloud(c: C2, x: number, y: number, items: string[], t: number, d
 /** Scenery behind every room of the Bell: Wick's village at golden dusk, and the bell coming nearer. */
 export function village(c: C2, layer: 0 | 1 | 2, w: number, h: number, pal: Palette, ground: (x: number) => number, room: number) {
   const near = clamp((room - 1) / 5), tiny = (x: number, y: number, r: number, k: number) => { halo(c, x, y, r * 4.5, .75); disc(c, x, y, r, ['#ffe7a8', '#ffcf8a', '#fff6dc'][k % 3]); };
-  if (layer === 0 && room !== 4) {                               // the bell on its frame, far off
-    const s = [2.9, 5, 7.6, 0, 11, 13][room - 1] ?? 5, bx = room >= 5 ? w * .5 : w * (.62 - near * .1), by = ground(bx) - s * .82, col = '#a98a4e';
+  if (layer === 0 && room < 4) {                               // the bell on its frame, far off
+    const s = [2.9, 5, 7.6][room - 1] ?? 5, bx = w * (.62 - near * .1), by = ground(bx) - s * .82, col = '#a98a4e';
     c.globalAlpha = .9; c.fillStyle = col;
     for (const d of [-1, 1]) { c.beginPath(); c.moveTo(bx + d * s * (.7 + (h - by) / s * .16), h); c.lineTo(bx + d * s * .56, by - s * .16); c.lineTo(bx + d * s * .46, by - s * .16); c.lineTo(bx + d * s * (.52 + (h - by) / s * .16), h); c.fill(); }
     c.fillRect(bx - s * .7, by - s * .2, s * 1.4, s * .07);
-    if (room < 5) {
-      c.beginPath(); bellPath(c, bx, by - s * .1, s * .86, s * .84); const g = c.createLinearGradient(bx - s * .4, 0, bx + s * .4, 0); g.addColorStop(0, '#8f7a48'); g.addColorStop(.6, '#dcb765'); g.addColorStop(1, '#9a7f48'); c.fillStyle = g; c.fill();
-      for (let k = 0; k < 7; k++) { const a = (k / 6 - .5) * 2; lampLine(c, bx + a * s * .6, by - s * .15, bx + a * s * (.36 + (k % 2) * .5), by + s * (.45 + (k % 3) * .22), s * .06, 5 + room * 2, k * 9, .1 + near * .09); }
-    }
+    c.beginPath(); bellPath(c, bx, by - s * .1, s * .86, s * .84); const g = c.createLinearGradient(bx - s * .4, 0, bx + s * .4, 0); g.addColorStop(0, '#8f7a48'); g.addColorStop(.6, '#dcb765'); g.addColorStop(1, '#9a7f48'); c.fillStyle = g; c.fill();
+    for (let k = 0; k < 7; k++) { const a = (k / 6 - .5) * 2; lampLine(c, bx + a * s * .6, by - s * .15, bx + a * s * (.36 + (k % 2) * .5), by + s * (.45 + (k % 3) * .22), s * .06, 5 + room * 2, k * 9, .1 + near * .09); }
     c.globalAlpha = 1;
   }
   const n = [w / 1.7, w / 2.4, w / 5][layer];

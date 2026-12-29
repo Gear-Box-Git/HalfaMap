@@ -135,5 +135,5 @@ const room: RoomDef = {
   },
 };
 const load = (g: Game): Ent[] => g.all('parcel').filter(c => c.at === 'pan' && !c.back);
-function hung(g: Game, i: number) { const V = g.s.vars; if (V.done[i]) return; V.done[i] = 1; g.progress(); const x = [AX, 25, POSTS[V.post], 48, BX][i]; g.fx('chime', x, 6); g.fx('open', x, 6); for (const k of ['a', 'b', 'c']) g.ent(k).joy = Math.max(g.ent(k).joy, 2.5); }
+function hung(g: Game, i: number) { const V = g.s.vars; if (V.done[i]) return; V.done[i] = 1; g.progress(); if (!i) for (const h of g.all('oldHook')) h.creaky = false; const x = [AX, 25, POSTS[V.post], 48, BX][i]; g.fx('chime', x, 6); g.fx('open', x, 6); for (const k of ['a', 'b', 'c']) g.ent(k).joy = Math.max(g.ent(k).joy, 2.5); }
 export default room;

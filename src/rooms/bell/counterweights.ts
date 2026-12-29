@@ -111,7 +111,7 @@ function sail(g: Game) {
   let x = e.x, y = e.y; const docked = x >= DOCK[1] - .001;
   if (V.far && docked) { y += Math.max(-2 * DT, Math.min(2 * DT, 9 - y)); if (!pom && !wick && (s.pom.x < 44 || s.wick.x < 44)) V.far = false; }
   else if (pom && wick) {
-    x = Math.min(DOCK[1], x + (e.bump > 0 ? -2.6 * e.bump : .95) * DT); x = Math.max(DOCK[0] + .1, x);
+    x = Math.min(DOCK[1], x + (e.bump > 0 ? -2.6 * e.bump : .95 / Math.sqrt(g.ease)) * DT); x = Math.max(DOCK[0] + .1, x);
     if (x > 60) y += Math.max(-2 * DT, Math.min(2 * DT, 9 - y)); else if (x > DOCK[0] + .8) y += ((bow.warm > .8 ? -2.3 : 0) + (e.sink ? 2.3 : 0)) * DT; else y += Math.max(-2 * DT, Math.min(2 * DT, 6 - y));
     y = Math.max(5.1, Math.min(12.2, y));
     for (const o of [...g.all('mistIron'), ...g.all('garland')]) {
