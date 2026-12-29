@@ -57,7 +57,11 @@ function stepRide(g: Game) {
     if (V.wait > .6) { V.ride = 1; g.progress(); g.fx('whoosh', e.x, e.y); }
     return;
   }
-  if (V.ride === 2) { if (s.pom.x > 66.4 && s.wick.x > 66.4) g.solve(); return; }
+  if (V.ride === 2) {
+    if (s.pom.x > 66.4 && s.wick.x > 66.4) g.solve();
+    if (both.some(w => s[w].x < RIDE0) && both.every(w => s[w].poof <= 0) && !aboard(g, e).length && g.slide(e, RIDE0 + .55, RIVER, 9)) { V.ride = V.wait = V.k = V.hop = V.back = 0; }      // back at the start? The leaf comes to fetch them
+    return;
+  }
   let nx = e.x, ny = RIVER;
   if (V.back > 0) { V.back -= DT; nx = Math.max(RIDE0 + .55, nx - 4 * DT); }
   else nx += SPEED * (V.hop > 0 ? 1.5 : 1) * (g.o.relaxed ? .75 : 1) * DT * (nx + e.w / 2 > FALL ? 2.4 : 1);
