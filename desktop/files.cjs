@@ -9,7 +9,7 @@ function createFiles(dir) {
   let line = Promise.resolve();
   const turn = f => { const p = line.then(f, f); line = p.catch(() => {}); return p; };
   return {
-    read: name => { const p = at(name); return turn(async () => { try { return (await fs.stat(p)).size > MAX ? '' : await fs.readFile(p, 'utf8'); } catch (e) { if (e.code === 'ENOENT') return null; return ''; } }); },
+    read: name => { const p = at(name); return turn(async () => { for (let n = 0; ; n++) try { return (await fs.stat(p)).size > MAX ? '' : await fs.readFile(p, 'utf8'); } catch (e) { if (e.code === 'ENOENT') return null; if (n > 5) return ''; await new Promise(r => setTimeout(r, 40 << n)); } }); },     // busy is not damaged
     write: (name, text) => {
       const p = at(name), tmp = p + '.tmp';
       if (typeof text !== 'string' || text.length > MAX) return Promise.resolve(false);
