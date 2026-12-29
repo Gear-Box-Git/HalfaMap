@@ -2,7 +2,7 @@ import type { Ent, RoomDef, Variant, Who } from '../../core/types.ts';
 import { DT, type Game } from '../../core/game.ts';
 import type { Bot } from '../../core/bot.ts';
 import { Rng } from '../../core/rng.ts';
-import { fringe, pairing, pool, wetFeet } from './common.ts';
+import { ferry, fringe, pairing, pool, wetFeet } from './common.ts';
 
 const SPOTS = 6, SX = 8.7, SD = 1.7, SW = 1.25;                       // stepping spots across the first water
 const DECK = [4.4, 7.7, 11], DOCK = 24.5, LAND = 35;                    // three little streams, one above another
@@ -48,7 +48,7 @@ function stepRide(g: Game) {
     return;
   }
   if (V.ride === 2) { if (s.pom.x > 66.4 && s.wick.x > 66.4) g.solve(); return; }
-  const y0 = e.y, x0 = e.x; let nx = e.x, ny = RIVER;
+  let nx = e.x, ny = RIVER;
   if (V.back > 0) { V.back -= DT; nx -= 4 * DT; }
   else nx += SPEED * (V.hop > 0 ? 1.5 : 1) * (g.o.relaxed ? .75 : 1) * DT * (nx + e.w / 2 > FALL ? 2.4 : 1);
   const next = V.obs[V.k];
@@ -61,12 +61,7 @@ function stepRide(g: Game) {
   const mid = nx + e.w / 2 - FALL;                                     // over the little waterfall at the end
   if (mid > 0) ny = Math.min(11.5, RIVER + mid * mid * .55);
   if (nx >= 66.2 - e.w) { nx = 66.2 - e.w; ny = 11.5; V.ride = 2; g.fx('splash', nx + 2, 11.6); g.progress(); }
-  g.move(e, nx, ny);
-  for (const w of both) {                                               // the leaf waits for nobody, so take hoppers along, and fish out anyone who tumbles
-    const a = s[w]; a.sx = nx + e.w * (w === 'pom' ? .6 : .35); a.sy = ny;
-    if (!a.ground && a.poof <= 0) { a.x = Math.max(nx + .3, Math.min(nx + e.w - .3, a.x + nx - x0)); a.y += Math.max(0, ny - y0); }
-    if (a.poof <= 0 && a.y > ny + 1.2) g.poof(a);
-  }
+  ferry(g, e, nx, ny);
 }
 
 const room: RoomDef = {

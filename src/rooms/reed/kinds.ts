@@ -37,5 +37,32 @@ defineKinds({
   /** Petals going round and round. Silent, and too dark to see without light. */
   whirl: { light: e => ({ lit: e.lit! > 0 || e.bump > 0 }) },
   leafBoat: { echo: e => ({ lines: [{ p: [e.x, e.y - .1, e.x + e.w * .12, e.y + .28, e.x + e.w * .5, e.y + .42, e.x + e.w * .88, e.y + .28, e.x + e.w, e.y - .1], smooth: true }, { p: [e.x + .1, e.y, e.x + e.w - .1, e.y] }] }), light: e => ({ big: e.big, wob: r3(e.wob) }) },
+  /** Round pods that rise when their note is sung. Ripeness is Wick's. */
+  songPod: {
+    echo: e => e.popT > 0 ? null : { lines: podLines(e, 1.35), hot: e.sung > 0, always: e.sung > 0, ...(e.ring > 0 && { label: NOTE_NAME[e.note], lx: e.x + e.w / 2, ly: r3(e.y - .4) }) },
+    light: e => ({ ripe: e.lit! > 0 ? e.ripe : undefined, gone: r3(e.popT), swell: e.sung > 0, squash: r3(e.squash) }),
+  },
+  /** Pods that rise in warm light. Air or seeds inside is Pom's; the painted sun or moon is Wick's. */
+  sunPod: {
+    echo: e => ({ lines: [...podLines(e, 1.4), ...(e.airy ? [] : [.3, .5, .7].map(k => ({ p: ringPts(e.x + e.w * k, e.y + .75 + (k === .5 ? .22 : 0), .16), close: true, w: .06 })))], ...(e.ring > 0 && { label: e.airy ? 'airy' : 'full', lx: e.x + e.w / 2, ly: r3(e.y - .4) }) }),
+    light: e => ({ sunny: e.lit! > 0 ? e.sunny : undefined, warm: r3(e.warm), tired: r3(e.tired) }),
+  },
+  boardwalk: { echo: e => ({ lines: [{ p: [e.x, e.y, e.x + e.w, e.y, e.x + e.w, e.y + e.h, e.x, e.y + e.h], close: true }] }), light: () => ({}) },
+  /** The great thistledown boat. */
+  puffBoat: {
+    echo: e => ({ lines: [{ p: [e.x, e.y - .15, e.x + .4, e.y + .4, e.x + e.w - .4, e.y + .4, e.x + e.w, e.y - .15], smooth: true }, { p: [e.x + .1, e.y, e.x + e.w - .1, e.y] }, { p: [e.x + e.w / 2, e.y, e.x + e.w / 2, e.y - 2.4], w: .05 }], hot: e.sung > 0, always: e.sung > 0, ...(e.ring > 0 && { label: NOTE_NAME[e.note], lx: e.x + e.w / 2, ly: r3(e.y + 1.15) }) }),
+    light: e => ({ wob: r3(e.wob), swell: e.sung > 0 }),
+  },
+  windBand: { light: e => ({ dir: e.dir, seed: e.seed }) },
+  /** Bees with bodies like clear glass. You hear them long before you meet them. */
+  glassBees: {
+    echo: e => ({ sound: { x: e.x + .7, y: e.y + .7, k: 'buzz', rate: 1.6, amp: .9 }, label: 'bzz', lx: e.x + .7, ly: e.y + .9, hot: true }),
+    light: e => e.bump > 0 ? { bump: r3(e.bump) } : null,
+  },
 });
+const ringPts = (x: number, y: number, r: number) => { const p: number[] = []; for (let i = 0; i < 10; i++) p.push(r3(x + Math.cos(i * .628) * r), r3(y + Math.sin(i * .628) * r)); return p; };
+function podLines(e: Ent, h: number) {
+  const m = e.x + e.w / 2, w = e.w / 2;
+  return [{ p: [m - w, e.y, m + w, e.y] }, { p: [m - w * .9, e.y, m - w * 1.02, e.y + h * .4, m - w * .6, e.y + h * .85, m, e.y + h, m + w * .6, e.y + h * .85, m + w * 1.02, e.y + h * .4, m + w * .9, e.y].map(r3), smooth: true }];
+}
 export type { Ent };

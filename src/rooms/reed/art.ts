@@ -135,4 +135,68 @@ defineArt({
       c.restore();
     },
   },
+  songPod: {
+    z: 3, glow: v => v.ripe ? { x: v.x + v.w / 2, y: v.y + .7, r: 2 } : null,
+    draw(c, v, r) {
+      if (v.gone > 0) { c.save(); c.globalAlpha = Math.min(1, v.gone); for (let i = 0; i < 7; i++) { const k = 2.4 - v.gone, a = i * .9; petal(c, v.x + .9 + Math.cos(a) * k * .9, 8.4 + Math.sin(a) * k * .5 + k * k * .5, .2, a + k * 3, i); } c.restore(); stem(c, v.x + v.w / 2, v.y + 1.3, .3 + (2.4 - v.gone) * .3); return; }
+      lantern(c, v, r, v.ripe === undefined ? '#7d9a55' : v.ripe ? '#f0a45c' : '#8cbf5a', v.ripe === undefined ? '#55713f' : v.ripe ? '#c96f4a' : '#4f8447', 1.35, v.swell ? .1 : 0, v.squash);
+      if (v.ripe !== undefined) { const x = v.x + v.w / 2, y = v.y + .68; c.fillStyle = c.strokeStyle = 'rgba(7,48,47,.75)'; if (v.ripe) disc(c, x, y, .2, 'rgba(120,40,30,.75)'); else { c.lineWidth = .08; c.lineCap = 'round'; for (const k of [-1, 1]) { c.beginPath(); c.moveTo(x - .2, y - .2 * k); c.lineTo(x + .2, y + .2 * k); c.stroke(); } } }
+    },
+  },
+  sunPod: {
+    z: 3, glow: v => v.warm > 0 ? { x: v.x + v.w / 2, y: v.y + .7, r: 1.5 + v.warm * 1.6 } : null,
+    draw(c, v, r) {
+      const s = v.sunny, k = v.warm;
+      lantern(c, v, r, s === undefined ? '#8b9c6c' : s ? '#ffd676' : '#7fc9b4', s === undefined ? '#5b6f50' : s ? '#d99a45' : '#3f8c7c', 1.4, k * .14, v.tired * .3);
+      const x = v.x + v.w / 2, y = v.y + .7; if (s !== undefined) hueMark(c, s ? 'yellow' : 'teal', x, y, .38, s ? 'rgba(110,60,20,.85)' : 'rgba(7,48,47,.8)');
+      if (k > .2 && !r.calm) for (let i = 0; i < 5; i++) { const f = (r.t * .7 + i / 5) % 1; c.globalAlpha = (1 - f) * k * .7; disc(c, x + Math.sin(i * 2.4) * .9, y + 1 + f * 1.2, .06 + .05 * (1 - f), HUE.yellow); } c.globalAlpha = 1;
+    },
+  },
+  boardwalk: {
+    z: 2,
+    draw(c, v) {
+      const { x, y, w, h } = v; c.lineCap = 'round'; c.strokeStyle = '#6b5a2c'; c.lineWidth = .14; for (let k = 1; k < w; k += 3.1) { c.beginPath(); c.moveTo(x + k, y + .2); c.lineTo(x + k + .25, y - .9); c.stroke(); c.beginPath(); c.moveTo(x + k - .5, y + .3); c.quadraticCurveTo(x + k, y + 1.1, x + k + .6, y + .3); c.stroke(); }
+      for (let i = 0; i < w * 2.6; i++) { const px = x + i / 2.6; c.fillStyle = ['#a9a34e', '#bdb65c', '#97924a'][i % 3]; c.beginPath(); c.roundRect(px + .02, y + hash(i) * .03, .35, h + hash(i * 3) * .1, .08); c.fill(); }
+      c.strokeStyle = '#e9e79a'; c.lineWidth = .06; c.beginPath(); c.moveTo(x + .05, y + .02); c.lineTo(x + w - .05, y + .02); c.stroke();
+      c.strokeStyle = '#7b6a34'; c.lineWidth = .06; for (const o of [.13, .26]) { c.beginPath(); c.moveTo(x, y + o); c.lineTo(x + w, y + o); c.stroke(); }
+    },
+  },
+  puffBoat: {
+    z: 2, glow: v => ({ x: v.x + v.w / 2, y: v.y - 2.4, r: 3 }),
+    draw(c, v, r) {
+      const t = r.calm ? 0 : r.t, m = v.w / 2, sw = Math.sin(t * .9) * .05 + (v.wob ? Math.sin(v.wob * 15) * .08 * v.wob : 0), R = 1.75 + (v.swell ? .16 : 0) + Math.sin(t * 1.6) * .04;
+      c.save(); c.translate(v.x + m, v.y); c.rotate(sw); c.lineCap = 'round'; const top = -3.1;
+      c.strokeStyle = '#8f8a4a'; c.lineWidth = .06; for (const k of [-1, 1]) { c.beginPath(); c.moveTo(k * (m - .1), -.1); c.quadraticCurveTo(k * m * .8, -1.6, 0, top); c.stroke(); } c.lineWidth = .13; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(.12, -1.6, 0, top); c.stroke();
+      disc(c, 0, top, R, 'rgba(255,248,214,.16)'); disc(c, 0, top, R * .7, 'rgba(255,248,214,.16)');
+      for (let i = 0; i < 46; i++) { const a = i * 2.4, q = R * (.55 + .45 * Math.sqrt((i + 1) / 46)), x = Math.cos(a) * q, y = top + Math.sin(a) * q; c.strokeStyle = 'rgba(255,250,224,.5)'; c.lineWidth = .03; c.beginPath(); c.moveTo(Math.cos(a) * .2, top + Math.sin(a) * .2); c.lineTo(x, y); c.stroke(); c.strokeStyle = 'rgba(255,250,224,.9)'; c.lineWidth = .035; for (const d of [-.5, 0, .5]) { c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a + d) * .24, y + Math.sin(a + d) * .24); c.stroke(); } }
+      disc(c, 0, top, .24, '#a98a45');
+      c.beginPath(); c.moveTo(-m - .2, -.3); c.quadraticCurveTo(-m * .7, 0, 0, 0); c.quadraticCurveTo(m * .7, 0, m + .2, -.3); c.quadraticCurveTo(m * .8, .62, 0, .66); c.quadraticCurveTo(-m * .8, .62, -m - .2, -.3); c.fillStyle = '#c49a52'; c.fill(); c.save(); c.clip(); c.strokeStyle = '#8a6630'; c.lineWidth = .05; for (let i = -9; i < 10; i++) for (const d of [-1, 1]) { c.beginPath(); c.moveTo(i * .28, -.4); c.lineTo(i * .28 + d * .7, .8); c.stroke(); } c.restore();
+      c.strokeStyle = '#f0d596'; c.lineWidth = .08; c.beginPath(); c.moveTo(-m - .2, -.3); c.quadraticCurveTo(-m * .7, 0, 0, 0); c.quadraticCurveTo(m * .7, 0, m + .2, -.3); c.stroke();
+      c.restore();
+    },
+  },
+  windBand: {
+    z: -2,
+    draw(c, v, r) {
+      const t = r.calm ? .6 : r.t, d = v.dir; c.lineCap = 'round'; c.beginPath(); c.rect(v.x - .5, v.y - .4, v.w + 1, v.h + .8); c.clip();
+      for (let i = 0; i < 4; i++) {                                    // curling strokes that end in a hook, pointing downwind
+        const f = (((hash(v.seed * 5 + i) + t * .16 * d) % 1) + 1) % 1, x = v.x + f * v.w, y = v.y + .45 + i * .62, L = 1.5, a = Math.sin(f * Math.PI);
+        c.globalAlpha = a * .8; c.strokeStyle = d > 0 ? '#fbf8d6' : '#ffb29c'; c.lineWidth = .1; c.beginPath(); c.moveTo(x - d * L, y + .1); c.quadraticCurveTo(x - d * L * .4, y - .18, x, y); c.bezierCurveTo(x + d * .45, y + .1, x + d * .4, y - .42, x + d * .06, y - .26); c.stroke();
+      }
+      for (let i = 0; i < 5; i++) { const f = (((hash(v.seed * 9 + i * 3) + t * .2 * d) % 1) + 1) % 1; c.globalAlpha = Math.sin(f * Math.PI) * .9; petal(c, v.x + f * v.w, v.y + .3 + hash(i * 7 + v.seed) * 2.1 + Math.sin(t * 2 + i) * .15, .15, t * 2 + i, i); }
+      c.globalAlpha = 1;
+    },
+  },
+  glassBees: { z: 11, draw(c, v, r) { for (let i = 0; i < 9; i++) { const a = r.t * 7 + i * 1.4, x = v.x + .7 + Math.cos(a) * (.4 + hash(i) * .5), y = v.y + .7 + Math.sin(a * 1.3) * .5; c.globalAlpha = Math.min(1, v.bump) * .8; c.strokeStyle = '#f6fff4'; c.lineWidth = .045; c.beginPath(); c.ellipse(x, y, .15, .1, a, 0, 7); c.stroke(); c.beginPath(); c.ellipse(x - .02, y - .13, .1, .05, .6, 0, 7); c.stroke(); } } },
 });
+function stem(c: C2, x: number, y: number, h: number) { c.strokeStyle = '#4f7a3e'; c.lineWidth = .1; c.lineCap = 'round'; c.beginPath(); c.moveTo(x, y + .1); c.quadraticCurveTo(x + .1, y - h * .5, x, y - h); c.stroke(); disc(c, x, y - h, .14, '#8cbf5a'); }
+/** A papery ribbed pod you can stand on, with its string trailing beneath. */
+function lantern(c: C2, v: any, r: RC, col: string, dark: string, h: number, swell: number, squash: number) {
+  const m = v.x + v.w / 2, w = v.w / 2 * (1 + swell + squash * .16), H = h * (1 - squash * .22), y = v.y + (squash ? .12 : 0), sw = r.calm ? 0 : Math.sin(r.t * 1.5 + v.x) * .05;
+  c.lineCap = 'round'; c.strokeStyle = '#6d8a45'; c.lineWidth = .05; c.beginPath(); c.moveTo(m, y + H); c.quadraticCurveTo(m + .25 + sw * 3, y + H + .5, m + sw * 5, y + H + 1); c.stroke();
+  const body = () => { c.beginPath(); c.moveTo(m - w * .8, y + .05); c.bezierCurveTo(m - w * 1.25, y + H * .5, m - w * .6, y + H * .95, m, y + H + .06); c.bezierCurveTo(m + w * .6, y + H * .95, m + w * 1.25, y + H * .5, m + w * .8, y + .05); c.closePath(); };
+  body(); c.fillStyle = col; c.fill(); c.save(); c.clip(); c.fillStyle = dark; c.globalAlpha = .55; c.beginPath(); c.ellipse(m - w * .75, y + H * .5, w * .5, H * .8, 0, 0, 7); c.fill(); c.globalAlpha = .7; c.strokeStyle = dark; c.lineWidth = .05; for (const k of [-.75, -.4, 0, .4, .75]) { c.beginPath(); c.moveTo(m + k * w * .85, y); c.quadraticCurveTo(m + k * w * 1.5, y + H * .55, m, y + H + .05); c.stroke(); }
+  c.fillStyle = 'rgba(255,255,240,.3)'; c.globalAlpha = 1; c.beginPath(); c.ellipse(m + w * .45, y + H * .35, w * .13, H * .2, -.3, 0, 7); c.fill(); c.restore();
+  c.fillStyle = '#7f9c4c'; c.beginPath(); c.moveTo(m - w * 1.1, y + .02); for (let i = 0; i < 5; i++) { const a = m - w * 1.1 + w * 2.2 * i / 5; c.quadraticCurveTo(a + w * .22, y + .5, a + w * .44, y + .06); } c.lineTo(m + w * 1.1, y - .02); c.closePath(); c.fill();
+  c.strokeStyle = '#d3d977'; c.lineWidth = .08; c.beginPath(); c.moveTo(m - w * 1.05, y + .02); c.lineTo(m + w * 1.05, y + .02); c.stroke();
+}
