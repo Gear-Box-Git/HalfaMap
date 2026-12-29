@@ -19,7 +19,7 @@ const room: RoomDef = {
   build(b, v) {
     const f = facts(v); b.walls().floor([[0, 12]]); b.spawn(3, 12, 1.8, 12).exit(67.4, 12);
     b.add('haze', 0, -.5, 70, 1.6); b.add('valley', 0, 6, 70, 6, { id: 'val', n: 0 });
-    b.add('greatBell', 23.5, -7.4, 23, 13.6, { id: 'bell', a: 0, warm: 0, ropes: [[AX, 3, -.44], [24.2, 5, -.36], [35, 9, -.05], [48, 4.4, .36], [BX, 6, .44]].map(([x, y, f]) => ({ x, y, f, on: 1 })) });
+    b.add('greatBell', 29.6, .35, 10.8, 6.2, { id: 'bell', rail: 6.95, a: 0, warm: 0, ropes: [[AX, 3, -.44], [24.2, 5, -.3], [35, 9, -.05], [48, 4.4, .3], [BX, 6, .44]].map(([x, y, f]) => ({ x, y, f, on: 1 })) });
     // 1: crank it up, sing it round
     b.add('threeWays', 6.4, 8.4, 6.4, 3.6, { id: 'ways', dark: f.way }); b.add('swingArm', AX - .2, 2.4, .4, 9.6, { id: 'arm', ly: LOW, dir: 0 });
     ROWS.forEach((y, i) => b.add('oldHook', AX, y - .1, .9, .6, { id: 'h' + i, creaky: i !== f.row })); b.add('winch', 4.6, 10.8, 1.1, 1.2, { id: 'win', use: 'wick', turn: 0 }); b.add('hangLantern', AX - .5, LOW, 1, 1.6, { id: 'L0', hue: 'coral', on: 0 });

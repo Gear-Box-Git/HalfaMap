@@ -44,3 +44,10 @@ Keepsakes (index): rim-1 0, rim-3 1, rim-6 2, reed-2 3, reed-3 4, reed-5 5, mirr
 4. **Inside the Bell** (10). Murals on the inside show both peoples. P: engraved shapes and tones by echo. W: painted halves. Put the two halves of one story in order: this is where they understand.
 5. **Hang the Lanterns** (12). Re-hang each lantern where the bell can still swing. P: which hooks are clear of the swing. W: which paths of the village each lantern lights. All earlier ideas return.
 6. **Ring It Together** (4). A simple, big, joined ending. Pom sings, Wick shines, both pull; the split screen joins for good.
+
+## Fog passages: one dark, one body
+Pom's player aims the horn and hums: three puffs of breath, which come back slowly. Wick's player steers. Both see the same echoes.
+1. **Someone Enormous** (4). Vast feet tread the canyon. Each landing lights the fog. Ride one, change feet in the middle, then hum straight up: a sleepy face comes down and lifts you.
+2. **Islands That Wander** (4). Drifting sleepers. An echo draws where one *was* and which way it was going, so aim ahead. Then ride their mother: hop the stumps, stand still under the hanging roots.
+3. **The Path Shown Once** (5). Two reflections cross false and true panes. One player remembers the way, the other hums each pane solid just in time. Humming at a liar silences them all.
+4. **Someone Behind Us** (5). Small feet follow. It is shy: it only comes while nobody looks, then makes itself a step and a very long bridge. Later the dark frightens it, and it only comes while they do look, so Pom lights the way behind and Wick walks on from memory. At the end the great bell answers a hum.

@@ -1,6 +1,7 @@
 import type { Ent, RoomDef, Variant } from '../../core/types.ts';
 import { DT } from '../../core/game.ts';
 import { Rng } from '../../core/rng.ts';
+import { VISION, visionAt } from './kinds.ts';
 import { beamPick, cy, mid, villager, villagers } from './common.ts';
 
 /**
@@ -32,6 +33,7 @@ const room: RoomDef = {
       b.add('storyPlate', X(i) - R, Y - R, R * 2, R * 2, { id: 'q' + i, stage: s, slot: i, cut: end || f.cut.includes(s), paint: end || f.paint.includes(s), note: f.note[s], fixed: end, seed: i, m: 1, from: X(i), pull: false, shut: false });
       b.add('plinth', X(i) - .5, 11, 1, 1, { id: 'p' + i, use: 'both', fixed: i === 0 || i === 6, i });
     }
+    b.add('storyVision', 0, 0, 44, 10, { id: 'vis', t: -1, cp: 7, cw: 7 });
     villager(b, 38.2, 12, 7, 1.1, { id: 'a' }); villager(b, 1.4, 12, 5, 2.1, { id: 'b' });
     b.add('ladder', 36.4, 7.2, .8, 4.8, { climb: true }); b.add('plank', 35.8, 7.2, 2.6, .3, { solid: 2 }); b.keepsake(37.9, 7.2, 'wick', 14);
     b.vars = { hold: 0, wait: false, sorted: false, told: 0, free: 0, notes: f.note, locked: true };
@@ -58,7 +60,9 @@ const room: RoomDef = {
     }
     for (const e of P) { if (e.m < 1) { e.m = Math.min(1, e.m + DT / .9); if (e.m === 1) g.fx('thud', X(e.slot), Y); } const k = e.m * e.m * (3 - 2 * e.m); e.x = e.from + (X(e.slot) - e.from) * k - R; e.y = Y - R + Math.sin(k * Math.PI) * (e.up ? -2.2 : 1.7); }
     // the last knot
-    const clap = g.ent('clap'), rope = g.ent('rope'), inside = g.ent('in'); rope.ready = V.told === N && !V.free; rope.pull = (g.holding('pom', rope) ? .5 : 0) + (g.holding('wick', rope) ? .5 : 0);
+    // both halves at last: every lantern hung with love, and the bell a little quieter each time
+    const vis = g.ent('vis'), look = (a: typeof s.pom) => Math.max(7, Math.min(37, a.x + a.face * 1.2)), near = vis.t < 0 ? 1 : DT * 6; vis.cp += (look(s.pom) - vis.cp) * near; vis.cw += (look(s.wick) - vis.cw) * near; if (V.told === N && !V.seen) { V.after = (V.after ?? 0) + DT; if (V.after > 1.6) { const o = visionAt(vis.t); vis.t = Math.max(0, vis.t) + DT; const n = visionAt(vis.t); if (n.rings !== o.rings && vis.t > .1) { g.fx(n.rings > o.rings ? 'ring' : 'chime', 21, 4, 'both', n.rings > o.rings ? 0 : n.lamps % 5); g.progress(); } if (vis.t > VISION) { vis.t = -1; V.seen = true; for (const n of ['a', 'b']) { g.ent(n).ask = ['heart']; g.ent(n).talk = 6; } } } }
+    const clap = g.ent('clap'), rope = g.ent('rope'), inside = g.ent('in'); rope.ready = V.told === N && !!V.seen && !V.free; rope.pull = (g.holding('pom', rope) ? .5 : 0) + (g.holding('wick', rope) ? .5 : 0);
     if (rope.ready && rope.pull === 1) { V.tug = (V.tug ?? 0) + DT; if (V.tug > 1.1) { V.free = DT; g.progress(); g.fx('rustle', 21, 4); } } else V.tug = 0;
     if (V.free) {
       V.free += DT; clap.free = Math.min(1, V.free / 1.2); rope.free = clap.free; clap.a = V.free > 1 ? Math.sin((V.free - 1) * 2.1) * .42 * Math.min(1, (V.free - 1) / 1.5) * (V.free > 7 ? Math.exp(-(V.free - 7) * .5) : 1) : 0;
@@ -87,7 +91,7 @@ const room: RoomDef = {
       yield* b.both(b.walk('wick', X(i) + (left ? 2.4 : -2.4)), b.walk('pom', X(i) + .4)); yield* b.face('wick', left ? -1 : 1);
       yield* b.shineAt(mid(e), cy(e), .25, undefined, true); yield* b.sing(e.note); b.release('wick'); yield* b.wait(.35);
     }
-    if (!V.free) { yield* b.both(b.walk('pom', 21.6), b.walk('wick', 22.4)); b.latch('pom', { use: true }); b.latch('wick', { use: true }); yield* b.until(() => V.free > 0, 5, 'knot'); b.release('pom'); b.release('wick'); }
+    if (!V.free) { yield* b.both(b.walk('pom', 21.6), b.walk('wick', 22.4)); b.latch('pom', { use: true }); b.latch('wick', { use: true }); yield* b.until(() => V.free > 0, 30, 'knot'); b.release('pom'); b.release('wick'); }
     yield* b.until(() => g.s.solved, 10, 'ring'); yield* b.leave();
   },
 };

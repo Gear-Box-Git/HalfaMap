@@ -67,6 +67,7 @@ defineKinds({
   /** One moment of one story. The engraving is Pom's, the paint is Wick's, and each is worn away on some plates. */
   storyPlate: {
     echo: (e, g) => {
+      if (g.ent('vis').t >= 0) return null;                    // the big picture is up
       const x = mid(e), y = cy(e), R = e.w / 2, sh = e.shut, lines: any[] = [ring(x, y, R, { w: e.pull ? .12 : undefined }, 16)];
       if (e.cut || sh) { lines.push({ p: bellPoints(x, y - .52, .66, .7), close: true, w: .055 }); for (let i = 0; i < 6 - e.stage; i++) for (const s of [0, Math.PI]) lines.push({ p: [-.6, -.3, 0, .3, .6].flatMap(a => [x + Math.cos(s + a) * (.46 + i * .14), y - .12 + Math.sin(s + a) * (.46 + i * .14)]), smooth: true, w: .05 }); }
       else for (let i = 0; i < 4; i++) lines.push({ p: [x - .7 + i * .3, y - .4 + (i % 2) * .5, x - .4 + i * .3, y - .2 + (i % 2) * .5], dash: true, w: .04 });
@@ -79,9 +80,17 @@ defineKinds({
   plinth: { echo: e => ({ lines: [{ p: [e.x, e.y + e.h, e.x + .2, e.y + .2, e.x + e.w - .2, e.y + .2, e.x + e.w, e.y + e.h] }], hot: !!e.held }), light: e => ({ held: !!e.held, fixed: !!e.fixed }) },
   clapper: { echo: e => { const x = mid(e), y = e.y + e.h, t = (px: number, py: number) => [x + px * Math.cos(e.a) - (py - e.y) * Math.sin(e.a), e.y + px * Math.sin(e.a) + (py - e.y) * Math.cos(e.a)]; return { lines: [{ p: [[-.2, e.y - 3], [-.25, y - 2.6], [-.7, y - 1.6], [-.9, y - .8], [0, y - .2], [.9, y - .8], [.7, y - 1.6], [.25, y - 2.6], [.2, e.y - 3]].flatMap(([a, b]) => t(a, b)), smooth: true }], always: e.free > 0, hot: e.free > 0 }; }, light: e => ({ a: e.a, free: e.free }) },
   clapperRope: { echo: e => ({ lines: [{ p: [mid(e), e.y, mid(e), e.y + e.h] }] }), light: e => ({ free: e.free, pull: e.pull, ready: !!e.ready }) },
+  /** What the two halves of the story add up to, played through for both at once. */
+  storyVision: { echo: e => {
+    if (e.t < 0) return null; const S = visionAt(e.t), c = e.cp, y = 1.7, a = Math.sin(e.t * 2.4) * .2 * (S.rings / 6), ease = Math.min(1, e.t), lines: any[] = [{ p: turned(bellPoints(0, 0, 4.2, 3.9), c, y, a), close: true, w: .05 + .06 * ease }];
+    for (let i = 0; i < S.rings; i++) { const q = 1.9 + i * .42 + (e.t * .9 % .42); for (const s of [0, Math.PI]) lines.push({ p: [-.5, -.25, 0, .25, .5].flatMap(k => [c + Math.cos(s + k) * q, y + 2.6 + Math.sin(s + k) * q]), smooth: true, w: .08 }); }
+    for (let i = 0; i < S.lamps; i++) { const [lx, ly] = visionLamp(i); lines.push(ring(c + lx, y + ly + .3, .17, { w: .05 }, 8)); }
+    const fx = c - 4.9 - S.lost * .6, f = S.lost > .5 ? -1 : 1, fy = 9.2; lines.push({ p: [fx - .35 * f, fy, fx - .5 * f, fy - .6, fx - .1 * f, fy - .95, fx + .4 * f, fy - (S.lost > .5 ? 1.05 : 1.5), fx + .7 * f, fy - (S.lost > .5 ? .75 : 1.1), fx + .4 * f, fy - .6, fx + .35 * f, fy], smooth: true, close: true, w: .07 }, { p: [c - 6.6, 9.25, c + 6.6, 9.25], w: .05 });
+    return { lines, always: true, hot: true, ...(S.lost > .5 && { label: '?', lx: fx, ly: fy - 1.9 }) };
+  }, light: e => e.t < 0 ? null : { t: e.t, c: e.cw, ...visionAt(e.t) } },
   goldRing: { echo: e => { const lines = []; for (let k = 0; k < 3; k++) { const q = e.t - k * .3, R = q * e.speed; if (q > 0 && R < e.max) lines.push(ring(e.x, e.y, R, { w: .14 * (1 - R / e.max) + .03 }, 28)); } return { lines, always: true, hot: true }; }, light: e => ({ t: e.t, speed: e.speed, max: e.max }) },
   // ---- bell-5
-  greatBell: { echo: e => ({ always: !!e.rung, hot: !!e.rung, lines: [{ p: turned(bellPoints(0, 0, e.w, e.h), mid(e), e.y, e.a), close: true }] }), light: e => ({ a: e.a, warm: e.warm, ropes: e.ropes, t: e.t ?? 0 }) },
+  greatBell: { echo: e => ({ always: !!e.rung, hot: !!e.rung, lines: [{ p: turned(bellPoints(0, 0, e.w, e.h), mid(e), e.y, e.a), close: true }] }), light: e => ({ a: e.a, warm: e.warm, ropes: e.ropes, rail: e.rail ?? 0, t: e.t ?? 0 }) },
   /** A lantern on the move. Paper, so Pom hears nothing of it but its bronze cap. */
   hangLantern: { echo: e => ({ lines: [rectLine(e.x + e.w * .25, e.y, e.w * .5, .2)] }), light: e => ({ hue: e.hue, on: e.on, tilt: e.tilt ?? 0 }) },
   /** Hook that may creak: Pom's fact. */
@@ -105,7 +114,12 @@ defineKinds({
   /** Pom's people, coming home. */
   pomfolk: { echo: e => ({ lines: [{ p: [e.x + e.w * .1, e.y + e.h, e.x, e.y + e.h * .55, e.x + e.w * .4, e.y + e.h * .25, e.x + e.w * (e.face > 0 ? .9 : .1), e.y - e.h * .1, e.x + e.w * (e.face > 0 ? 1.1 : -.1), e.y + e.h * .2, e.x + e.w * .95, e.y + e.h * .6, e.x + e.w * .85, e.y + e.h], smooth: true }] }), light: e => ({ n: e.n, face: e.face, walk: e.walk, joy: e.joy }) },
   pathLamp: { echo: e => e.on > 0 ? { lines: [ring(mid(e), e.y + .45, .3)], hot: true, always: true } : null, light: e => ({ hue: e.hue, on: e.on }) },
+  gallery: { echo: e => ({ lines: [{ p: [e.x, e.y, e.x + e.w, e.y], w: .05 }] }), light: () => ({}) },
   homecoming: { light: e => ({ glow: e.glow }) },
 });
+/** Seconds into the vision → lanterns up, rings left, how lost Pom's people are, and whether the neighbours have understood. */
+export const VISION = 16.5;
+export function visionAt(t: number) { const up = Math.max(0, Math.min(6, Math.floor((t - 1.6) / 1.15) + 1)), down = t > 12.4 ? Math.min(3, Math.floor((t - 12.4) / .8) + 1) : 0, lamps = up - down; return { lamps, rings: 6 - lamps, lost: Math.max(0, Math.min(1, (t - 6.5) / 2.5)) * (1 - Math.max(0, Math.min(1, (t - 12.8) / 1.2))), oh: t > 9.8 && t < 12.4, glad: t > 13.6 }; }
+export const visionLamp = (i: number): [number, number] => [[-1.5, 3.3], [1.5, 3.3], [-.55, 4], [.6, 4], [-1.15, 1.6], [1.2, 1.6]][i] as [number, number];
 /** Points turned about (0, 0) then moved to (x, y). */
 function turned(p: number[], x: number, y: number, a: number) { const o: number[] = [], C = Math.cos(a), S = Math.sin(a); for (let i = 0; i < p.length; i += 2) o.push(x + p[i] * C - p[i + 1] * S, y + p[i] * S + p[i + 1] * C); return o; }

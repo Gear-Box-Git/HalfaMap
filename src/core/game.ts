@@ -386,8 +386,12 @@ export class Game {
     // Pom's player turns the horn and hums; breath comes back slowly, so where to listen matters.
     if (p.ax || p.ay) a.aim = Math.atan2(p.ay, p.ax);
     else if (p.mx || p.my) { const want = Math.atan2(p.my, p.mx), d = Math.atan2(Math.sin(want - a.aim), Math.cos(want - a.aim)); a.aim += Math.max(-4 * DT, Math.min(4 * DT, d)); }
-    if (p.sense && !(s.vars.fogPrev) && a.cool <= 0 && a.poof <= 0) {
-      a.cool = 1.6; s.echoes.push({ x: a.x, y: a.y - 1.2, r: 11, t: 0, loud: 0, aim: a.aim });
+    const V = s.vars, puffs = V.breath !== undefined;
+    if (puffs) { V.breath = Math.min(3, V.breath + DT * this.ease / V.refill); V.pff = Math.max(0, (V.pff ?? 0) - DT); }
+    if (p.sense && !V.fogPrev && a.cool <= 0 && a.poof <= 0 && puffs && V.breath < 1) V.pff = .7;
+    else if (p.sense && !V.fogPrev && a.cool <= 0 && a.poof <= 0) {
+      if (puffs) V.breath--;
+      a.cool = puffs ? .5 : 1.6; s.echoes.push({ x: a.x, y: a.y - 1.2, r: 11, t: 0, loud: 0, aim: a.aim });
       this.fx('voice', a.x, a.y - 1.2, 'both', 0);
     }
     s.vars.fogPrev = p.sense;

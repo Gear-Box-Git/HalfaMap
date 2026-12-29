@@ -78,6 +78,7 @@ const room: RoomDef = {
     const V = g.s.vars, s = g.s;
     carryStep(g, 'pail'); villagers(g); V.shy = Math.max(0, V.shy - DT);
     const on = beamPick(g, g.all('burrow')); for (const b of g.all('burrow')) { b.on = b === on; b.rattle = Math.max(0, b.rattle - DT); }
+    for (const [i, id] of ['v0', 'v1'].entries()) { const e = g.ent(id); if (!V.k[i] && !e.met && Math.abs(s.wick.x - mid(e)) < 3.6 && Math.abs(s.wick.y - e.y - e.h) < 3) { e.met = true; e.talk = 9 * g.ease; } }     // in trouble, they speak first
     const burr = g.ent('burr');
     if (burr.hop) { const d = 7.3 - burr.x; burr.x += Math.sign(d) * Math.min(Math.abs(d), 4 * DT); burr.y = Math.min(11.3, burr.y + 5 * DT); if (Math.abs(d) < .02 && burr.y >= 11.3) burr.hop = 0; }
     if (V.tried) {                                           // a pail is under something: wait for the plink

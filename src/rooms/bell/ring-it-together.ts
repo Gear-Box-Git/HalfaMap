@@ -4,7 +4,7 @@ import { HUES } from '../../core/kinds.ts';
 import { mid, villager, villagers } from './common.ts';
 
 /** Two ropes, two voices, one bell. Then the line down the middle goes away. */
-const BX = 17, TOP = .3, W = 12.6, H = 8.9, SPOTS = [-3, 0, 3], SY = 6.2;
+const BX = 17, TOP = .3, W = 12.6, H = 8.9, SPOTS = [-3, 0, 3], SY = 6.2, DECK = 9.1;
 const heart = (g: Game) => { const a = g.ent('bell').a, x = SPOTS[g.s.vars.spot]; return [BX + x * Math.cos(a) - SY * Math.sin(a), TOP + x * Math.sin(a) + SY * Math.cos(a)]; };
 const facts = (v: Variant) => ({ spot: v.p, note: v.w + 1 });
 
@@ -17,9 +17,10 @@ const room: RoomDef = {
     b.add('festoon', -2, 1.8, 11, 1.8, { n: 9 }); b.add('festoon', 25, 1.8, 13, 2, { n: 10 }); b.add('festoon', 38, 1.8, 13, 2.2, { n: 10 }); b.add('festoon', 51, 1.8, 12, 2, { n: 9 });
     b.add('pullRope', 9, 9.3, .4, 1.5, { id: 'ra', use: 'both' }); b.add('pullRope', 24.6, 9.3, .4, 1.5, { id: 'rb', use: 'both' });
     b.add('bellHeart', BX + SPOTS[f.spot], TOP + SY, 0, 0, { id: 'heart', asleep: true });
+    b.add('gallery', 28.6, DECK, 33.4, 12 - DECK);                                          // the crowd looks on from up here, and the way below stays clear
     villager(b, 27.4, 12, 2, 2, { id: 'elder', hold: f.note });
-    [[29.6, 7], [32.2, 3], [35.4, 4], [38.6, 1], [41.4, 6], [45, 5], [48.6, 9], [52, 8]].forEach(([x, n], i) => villager(b, x, 12, n, [1.05, 1.7, 1.9, 1.3, 2.1, 1.6, 1.4, 1.85][i], { id: 'v' + i }));
-    [31, 33.8, 37, 40.2, 43.2, 46.8, 50.4, 53.6].forEach((x, i) => b.add('pomfolk', 63 + i * 1.7 + (i % 3), 12 - [1.15, .8, 1.3, 1, .7, 1.2, .95, 1.35][i], 1, [1.15, .8, 1.3, 1, .7, 1.2, .95, 1.35][i], { id: 'f' + i, n: i * 3 + 1, face: -1, walk: 0, joy: 0, tx: x }));
+    [[29.6, 7], [32.2, 3], [35.4, 4], [38.6, 1], [41.4, 6], [45, 5], [48.6, 9], [52, 8]].forEach(([x, n], i) => villager(b, x, DECK, n, [1.05, 1.7, 1.9, 1.3, 2.1, 1.6, 1.4, 1.85][i], { id: 'v' + i }));
+    [31, 33.8, 37, 40.2, 43.2, 46.8, 50.4, 53.6].forEach((x, i) => b.add('pomfolk', 63 + i * 1.7 + (i % 3), DECK - [1.15, .8, 1.3, 1, .7, 1.2, .95, 1.35][i], 1, [1.15, .8, 1.3, 1, .7, 1.2, .95, 1.35][i], { id: 'f' + i, n: i * 3 + 1, face: -1, walk: 0, joy: 0, tx: x }));
     for (let i = 0; i < 11; i++) b.add('pathLamp', 26 + i * 3 - .3, 10.5, .6, 1.5, { id: 'l' + i, on: 0, hue: HUES[i % 3], i });
     for (let i = 0; i < 6; i++) b.add('goldRing', BX, 9, 0, 0, { id: 'r' + i, t: 9, speed: 8, max: 46, gone: true });
     b.vars = { ...f, pull: 0, ph: 0, rung: 0, strikes: 0, locked: true, nextRing: 0 };
