@@ -55,7 +55,7 @@ const room: RoomDef = {
     for (const p of g.all('pipe')) p.ring = Math.max(0, p.ring - DT);
     for (const q of g.all('puffer')) { q.puff = Math.max(0, q.puff - DT); q.bad = Math.max(0, q.bad - DT); }
     V.cough = Math.max(0, V.cough - DT);
-    if (V.got.length && (V.gotT -= DT) <= 0) V.got = [];                                   // a long pause starts the tune again
+    if (V.got.length && (V.gotT = Math.max(0, V.gotT - DT)) === 0) V.got = [];                                   // a long pause starts the tune again
     for (let i = 0; i < 3; i++) {
       const e = g.ent('g' + i), past = s.pom.x > e.x + 1.9 && s.wick.x > e.x + 1.8;
       const mural = g.ent('m' + i); mural.done = i < V.stage ? 9 : i === V.stage ? V.got.length : 0;

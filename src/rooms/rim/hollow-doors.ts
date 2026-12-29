@@ -56,7 +56,7 @@ const room: RoomDef = {
   update(g) {
     const s = g.s, V = s.vars, doors = g.all('odoor');
     for (const e of s.echoes) if (e.t < .5) for (const d of doors) if (Math.hypot(d.x + 1 - e.x, d.y + 1.5 - e.y) < Math.min(e.r, e.t * 26) + .6) d.heard = Math.max(d.heard, 4 * g.ease);
-    if (V.turn > 0) V.turn -= DT;
+    V.turn = Math.max(0, V.turn - DT);
     if (!V.shy && !V.busy && V.wall === 2 && [s.pom, s.wick].some(a => a.poof <= 0 && a.ground && a.x > SPOTS[2][0][0] - .8)) {
       V.shy = true; g.fx('giggle', SPOTS[2][1][0], 8); shuffle(g, doors.find(d => d.wall === 2)!);
     }
