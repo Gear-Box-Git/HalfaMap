@@ -3,52 +3,66 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', ...ki
   const e = document.createElement(tag); if (cls) e.className = cls; for (const k of kids) if (k) e.append(k); return e;
 }
 export interface Item {
-  label: string; note?: string; on?: () => void; primary?: boolean; disabled?: boolean; danger?: boolean;
-  /** A row that changes with left and right. */
+  label: string; note?: string; on?: () => void | Promise<void>; primary?: boolean; disabled?: boolean; danger?: boolean;
+  /** Shown at the end of the row. With `step`, left and right change it. */
   value?: () => string; step?: (d: 1 | -1) => void;
-  el?: HTMLElement;
 }
-export interface Page { title?: string; body?: (Node | string)[]; items: Item[]; back?: () => void; cls?: string; wide?: boolean }
+export interface Page { title?: string; body?: (Node | string)[]; items: Item[]; back?: () => void; cls?: string; wide?: boolean; /** Items side by side where there is room. */ two?: boolean }
+const KEYPAD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+
+const steps = new WeakMap<Element, (d: 1 | -1) => void>();
 
 export class Menus {
-  private root: HTMLElement; private stack: (() => Page)[] = []; onSound: (k: 'move' | 'ok' | 'back') => void = () => {};
+  private root: HTMLElement; private page: Page | null = null; private stack: { p: () => Page; at: number }[] = []; onSound: (k: 'move' | 'ok' | 'back') => void = () => {};
   constructor(root: HTMLElement) { this.root = root; }
   get open() { return this.stack.length > 0; }
-  show(p: () => Page) { this.stack = [p]; this.render(); }
-  push(p: () => Page) { this.stack.push(p); this.render(); }
+  show(p: () => Page) { this.stack = [{ p, at: -1 }]; this.render(); }
+  push(p: () => Page) { this.mark(); this.stack.push({ p, at: -1 }); this.render(); }
   /** One step back, or whatever this page says back means. */
-  back() { const p = this.stack.at(-1)?.(); if (!p) return; this.onSound('back'); if (p.back) p.back(); else if (this.stack.length > 1) { this.stack.pop(); this.render(); } }
+  back() { const p = this.page; if (!p) return; this.onSound('back'); if (p.back) p.back(); else if (this.stack.length > 1) this.pop(); }
   pop() { this.stack.pop(); this.render(); }
   close() { this.stack = []; this.render(); }
+  /** Remember where we were, so coming back lands there. */
+  private mark() { const s = this.stack.at(-1); if (s) s.at = this.items().indexOf(document.activeElement as HTMLElement); }
   render(keep = false) {
-    const at = keep ? this.items().indexOf(document.activeElement as HTMLElement) : -1, page = this.stack.at(-1)?.();
+    if (keep) this.mark(); const top = this.stack.at(-1), at = top?.at ?? -1, page = this.page = top?.p() ?? null;
     this.root.replaceChildren(); this.root.classList.toggle('open', !!page); if (!page) { (document.activeElement as HTMLElement)?.blur?.(); return; }
-    const box = h('section', `page ${page.cls ?? ''} ${page.wide ? 'wide' : ''}`); box.setAttribute('role', 'dialog'); if (page.title) { box.append(h('h2', '', page.title)); box.setAttribute('aria-label', page.title); }
+    const box = h('section', `page ${page.cls ?? ''} ${page.wide ? 'wide' : ''} ${page.two ? 'two' : ''}`); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.tabIndex = -1; if (page.title) { box.append(h('h2', '', page.title)); box.setAttribute('aria-label', page.title); }
     for (const b of page.body ?? []) box.append(typeof b === 'string' ? h('p', '', b) : b);
     const list = h('div', 'items');
     for (const it of page.items) {
-      if (it.el) { list.append(it.el); continue; }
       const b = h('button', `item ${it.primary ? 'primary' : ''} ${it.danger ? 'danger' : ''} ${it.step ? 'row' : ''}`); b.type = 'button'; b.disabled = !!it.disabled;
       const tx = h('span', 'label', it.label); if (it.note) tx.append(h('small', '', it.note)); b.append(tx);
       if (it.step) {
-        const v = h('span', 'value', it.value?.() ?? ''), go = (d: 1 | -1) => { it.step!(d); v.textContent = it.value?.() ?? ''; this.onSound('move'); }; (b as any).step = go;
-        const l = h('i', 'arrow', '‹'), r = h('i', 'arrow', '›'); l.onclick = e => { e.stopPropagation(); go(-1); }; r.onclick = e => { e.stopPropagation(); go(1); }; b.append(h('span', 'pick', l, v, r)); b.onclick = () => go(1);
-      } else b.onclick = () => { this.onSound('ok'); it.on?.(); };
+        const v = h('span', 'value', it.value?.() ?? ''); v.setAttribute('aria-live', 'polite'); const go = (d: 1 | -1) => { it.step!(d); v.textContent = it.value?.() ?? ''; this.onSound('move'); }; steps.set(b, go);
+        const l = h('i', 'arrow', '‹'), r = h('i', 'arrow', '›'); l.ariaHidden = r.ariaHidden = 'true'; l.onclick = e => { e.stopPropagation(); go(-1); }; r.onclick = e => { e.stopPropagation(); go(1); }; b.append(h('span', 'pick', l, v, r)); b.onclick = () => go(1);
+      } else { if (it.value) b.append(h('span', 'value', it.value())); b.onclick = () => { this.onSound('ok'); Promise.resolve(it.on?.()).catch(e => console.error(e)); }; }
       list.append(b);
     }
     box.append(list); this.root.append(box);
-    const all = this.items(); (all[at] ?? all.find(e => e.classList.contains('primary')) ?? all[0])?.focus({ preventScroll: at < 0 });
+    const all = this.items(); (all[Math.min(at, all.length - 1)] ?? all.find(e => e.classList.contains('primary')) ?? all[0] ?? box).focus({ preventScroll: at < 0 });
   }
   private items(): HTMLElement[] { return [...this.root.querySelectorAll<HTMLElement>('button:not(:disabled),input,textarea')]; }
   nav(m: 'left' | 'right' | 'up' | 'down' | 'ok' | 'back') {
-    if (!this.open) return; if (m === 'back') return this.back();
-    const all = this.items(), cur = document.activeElement as HTMLElement, i = all.indexOf(cur); if (m === 'ok') { cur?.click(); return; }
+    if (!this.open) return; if (m === 'back') { const k = this.root.querySelector('.keypad'); if (k) { k.remove(); this.root.querySelector('input')?.focus(); return; } return this.back(); }
+    const all = this.items(), cur = document.activeElement as HTMLElement, i = all.indexOf(cur);
     if (i < 0) { all[0]?.focus(); return; }
-    if ((m === 'left' || m === 'right') && (cur as any).step) { (cur as any).step(m === 'left' ? -1 : 1); return; }
-    // nearest thing in that direction
+    if (m === 'ok') { if (cur instanceof HTMLInputElement) this.keypad(cur); else cur.click(); return; }      // "ok" only comes from a controller
+    const step = steps.get(cur); if (step && (m === 'left' || m === 'right')) { step(m === 'left' ? -1 : 1); return; }
+    const go = (e?: HTMLElement | null) => { if (e) { e.focus(); e.scrollIntoView({ block: 'nearest' }); this.onSound('move'); } };
+    // rows that change with left and right cannot be left sideways, so there up and down visit everything in order
+    if ((m === 'up' || m === 'down') && cur.classList.contains('item') && this.root.querySelector('.two .row')) return go(all[(i + (m === 'down' ? 1 : -1) + all.length) % all.length]);
+    // otherwise the nearest thing in that direction
     const a = cur.getBoundingClientRect(), cx = a.x + a.width / 2, cy = a.y + a.height / 2; let best: HTMLElement | null = null, bd = 1e9;
-    for (const e of all) { if (e === cur) continue; const r = e.getBoundingClientRect(), dx = r.x + r.width / 2 - cx, dy = r.y + r.height / 2 - cy, along = m === 'left' ? -dx : m === 'right' ? dx : m === 'up' ? -dy : dy, off = Math.abs(m === 'left' || m === 'right' ? dy : dx); if (along < 4) continue; const d = along + off * 2; if (d < bd) { bd = d; best = e; } }
+    for (const e of all) { if (e === cur) continue; const r = e.getBoundingClientRect(), dx = r.x + r.width / 2 - cx, dy = r.y + r.height / 2 - cy, along = m === 'left' ? -dx : m === 'right' ? dx : m === 'up' ? -dy : dy, off = Math.abs(m === 'left' || m === 'right' ? dy : dx); if (along < 4 || (m === 'left' || m === 'right') && off > (a.height + r.height) / 2) continue; const d = along + off * 2; if (d < bd) { bd = d; best = e; } }
     if (!best && (m === 'up' || m === 'down')) best = m === 'down' ? all[0] : all.at(-1)!;
-    if (best) { best.focus(); best.scrollIntoView({ block: 'nearest' }); this.onSound('move'); }
+    go(best);
+  }
+  /** Letters to pick from, so a code can be typed with a controller. */
+  private keypad(i: HTMLInputElement) {
+    if (this.root.querySelector('.keypad')) return;
+    const key = (t: string, name: string, f: () => void) => { const b = h('button', 'tile', t); b.type = 'button'; b.setAttribute('aria-label', name); b.onclick = f; return b; };
+    const pad = h('div', 'keypad', ...[...KEYPAD].map(c => key(c, c, () => { i.value += c; })), key('⌫', 'Rub out', () => { i.value = i.value.replace(/.-?$/, ''); }), key('✓', 'Done', () => { pad.remove(); (this.items().find(e => e.classList.contains('primary')) ?? i).focus(); }));
+    i.after(pad); pad.querySelector('button')!.focus();
   }
 }

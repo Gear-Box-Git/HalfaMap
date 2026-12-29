@@ -291,7 +291,7 @@ export class Game {
     for (const n of this.s.ents) if (n.solid && !n.gone && r > n.x && l < n.x + n.w && y0 <= n.y + .16 && y1 >= n.y - .02 && (!best || n.y < best.y)) best = { y: n.y, id: n.id };
     return best;
   }
-  private climbable(a: Actor): boolean {
+  climbable(a: Actor): boolean {
     for (let j = Math.floor((a.y - a.h * .7) * 2); j <= Math.floor((a.y - .1) * 2); j++)
       for (const x of [a.x - a.w / 2 - .12, a.x + a.w / 2 + .12]) if (this.cell(Math.floor(x * 2), j) === 2) return true;
     return this.s.ents.some(e => e.climb && !e.gone && a.x > e.x - .15 && a.x < e.x + e.w + .15 && a.y > e.y + .05 && a.y - a.h * .7 < e.y + e.h);
@@ -302,6 +302,7 @@ export class Game {
     const s = this.s, a = s.pom;
     a.cool = Math.max(0, a.cool - DT);
     if (a.poof > 0) { a.charge = a.acting = 0; return; }
+    if (i.sense && i.my > .7 && a.charge > 0) { a.charge = 0; a.cool = .15; }        // down swallows a shout before it gets out
     if (i.sense && a.cool <= 0) a.charge += DT;
     else if (a.charge > 0) { this.voice(loudness(a.charge)); a.charge = 0; }
     if (i.act) { a.acting += DT; a.charge = 0; }
