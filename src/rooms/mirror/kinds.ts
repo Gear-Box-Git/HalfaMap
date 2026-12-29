@@ -112,7 +112,10 @@ defineKinds({
     light: e => ({ cracked: e.cracked, firm: r3(e.kept ? 4.5 : e.firm), kept: e.kept, snap: r3(e.snap) }),
   },
   duetSpan: {
-    echo: e => ({ lines: Array.from({ length: 3 }, (_, i) => rectLine(e.x + i * e.w / 3 + .06, e.y, e.w / 3 - .12, e.h, { dash: !e.solid })), hot: e.song > 0, always: e.song > 0, ...(e.ring > 0 && { label: NOTE_NAME[e.note], lx: cx(e), ly: e.y - .35 }) }),
+    echo: (e, g) => {
+      const heard = !e.kept && g.s.echoes.some(o => o.t > .1 && o.t < 2.6 && Math.hypot(Math.max(e.x, Math.min(e.x + e.w, o.x)) - o.x, e.y - o.y) < o.r), j = e.buzz > 0 ? .1 : 0;
+      return { lines: Array.from({ length: 3 }, (_, i) => rectLine(e.x + i * e.w / 3 + .06, e.y + (i % 2 ? j : -j), e.w / 3 - .12, e.h, { dash: !e.solid })), hot: e.song > 0, always: e.song > 0 || e.buzz > 0, ...((e.ring > 0 || e.buzz > 0 || heard) && { label: e.buzz > 0 ? 'bzzzzt!' : NOTE_NAME[e.note], lx: cx(e), ly: e.y - .35 }) };
+    },
     light: e => ({ hue: e.hue, firm: r3(e.kept ? 1.5 : e.firm), light: e.light > 0, kept: e.kept }),
   },
   snoreCue: {

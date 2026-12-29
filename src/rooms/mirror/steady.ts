@@ -8,7 +8,8 @@ import { cool, star } from './kit.ts';
 /**
  * A Grumble sleeps in the old kiln. Gap one: bridges hold only while Wick keeps light on the moth of their colour, and
  * Pom hears which one rattles. Gap two: planks hold while Pom sings to them, and Wick sees which are cracked.
- * Gap three: each span needs its moth lit and its note sung.
+ * Gap three: a span only takes its note while its moth is glowing, which Pom cannot see, so Wick has to say when. Glass
+ * sung to too soon buzzes, and somebody large opens an eye.
  */
 const TOPS = [8.5, 10, 11.5], COLS = [24.4, 28.2, 32], ROWS = [9.4, 11], SPANS = [41, 47, 53], SPAN = 4.5, ISLE = 10.5;
 function facts(v: Variant) {
@@ -30,7 +31,7 @@ const room: RoomDef = {
     b.add('snoreCue', 0, 0, 0, 0, { id: 'snore', nose: [29.4, 11], draw: 0, blow: 0 });
     TOPS.forEach((y, k) => b.add('mothBridge', 9, y, 7, .3, { id: 'br' + k, solid: 0, hue: HUES[f.hues[k]], loose: k !== f.quiet, firm: 0, kept: false, snap: 0 }));
     COLS.forEach((x, i) => ROWS.forEach((y, k) => b.add('sungPlank', x, y, 2.4, .35, { id: `pl${i}${k}`, solid: 0, note: f.notes[i][k], cracked: k !== f.good[i], ring: 0, firm: 0, kept: false, snap: 0 })));
-    SPANS.forEach((x, i) => b.add('duetSpan', x, ISLE, SPAN, .35, { id: 'sp' + i, solid: 0, note: f.tune[i], hue: HUES[f.spans[i]], ring: 0, song: 0, light: 0, firm: 0, kept: false }));
+    SPANS.forEach((x, i) => b.add('duetSpan', x, ISLE, SPAN, .35, { id: 'sp' + i, solid: 0, note: f.tune[i], hue: HUES[f.spans[i]], ring: 0, song: 0, light: 0, firm: 0, buzz: 0, kept: false }));
     for (const [n, x] of [[0, 11.9], [1, 45]]) HUES.forEach((hue, k) => b.add('glowMoth', x, 5, 1.4, 1.4, { id: `mo${n}${k}`, hue, home: x, n, lane: k, warm: 0, bx: x }));
     star(b);
     b.vars = { quiet: f.quiet, good: f.good, stage: 0, crept: 0 };
@@ -38,9 +39,13 @@ const room: RoomDef = {
   onNote(g, n) {
     // glass remembers one song at a time, though it will not forget somebody standing on it
     for (const e of g.all('sungPlank')) if (e.note !== n && g.s.pom.on !== e.id && g.s.wick.on !== e.id) e.firm = Math.min(e.firm, .15);
-    for (const e of g.s.ents) if ((e.k === 'sungPlank' || e.k === 'duetSpan') && e.note === n && Math.abs(e.x + e.w / 2 - g.s.pom.x) < 15) {
+    for (const e of g.s.ents) if (e.k === 'duetSpan') {
+      if (e.kept || g.s.vars.stage < 1 || Math.abs(e.x + e.w / 2 - g.s.pom.x) > 7 || e.buzz > 0) continue;
+      if (e.note === n && e.light > 0) { e.song = 6 * g.ease; e.ring = 1.6; g.fx('ring', e.x + 1, e.y, 'pom', n); }
+      else if (e.song <= 0) { e.buzz = 1.6; g.fx('rustle', e.x + 2, e.y, 'both'); g.fx('unsure', e.x + 2, e.y, 'pom'); g.noise(38, e.y, 1); }
+    } else if (e.k === 'sungPlank' && e.note === n && Math.abs(e.x + e.w / 2 - g.s.pom.x) < 15) {
       e.ring = 1.6; g.fx('ring', e.x + 1, e.y, 'pom', n);
-      if (e.k === 'duetSpan') e.song = 6 * g.ease; else if (e.snap <= 0) e.firm = 4.5 * g.ease;
+      if (e.snap <= 0) e.firm = 4.5 * g.ease;
     }
   },
   update(g) {
@@ -60,7 +65,7 @@ const room: RoomDef = {
     for (const e of g.all('mothBridge')) hold(g, e, e.loose);
     for (const e of g.all('sungPlank')) { e.ring = cool(e.ring); hold(g, e, e.cracked); }
     for (const e of g.all('duetSpan')) {
-      e.ring = cool(e.ring); e.song = cool(e.song); e.light = cool(e.light); const was = e.firm; e.firm = Math.min(e.song, e.light);
+      e.ring = cool(e.ring); e.buzz = cool(e.buzz); e.song = cool(e.song); e.light = cool(e.light); const was = e.firm; e.firm = Math.min(e.song, e.light);
       if (e.firm > 0 && was <= 0) g.fx('glow', e.x + 2, e.y, 'both'); e.solid = e.kept || e.firm > 0 ? 2 : 0;
     }
     // what has been crossed stays crossed
@@ -74,7 +79,7 @@ const room: RoomDef = {
   hints: [
     { pom: 'Shh. Only hum. Listen for bridges that rattle.', wick: 'The moths love your light. Watch what happens to the bridges while one is lit.' },
     { pom: 'Tell Wick which bridge is quiet: top, middle or bottom. When you hear a long sniff, warn Wick.', wick: 'Each bridge holds while the moth of its colour is lit. Follow the moth until Pom is over. Then hop and glide.' },
-    { pom: 'Your song holds planks up for a few moments. Wick can see which are cracked. The last spans need a song and a light.', wick: 'Tell Pom upper or lower for each plank. At the end, light the moth that matches the span while Pom sings.' },
+    { pom: 'Your song holds planks up for a few moments. Wick can see which are cracked. Hum to hear what the last spans want, but only sing when Wick says the moth is lit.', wick: 'Tell Pom upper or lower for each plank. At the end, light the moth that matches the span, then tell Pom to sing.' },
   ],
   *bot(b, g) {
     const V = g.s.vars, q = g.ent('br' + V.quiet), y = TOPS[V.quiet];
@@ -96,7 +101,7 @@ const room: RoomDef = {
     for (let i = 0; i < 3; i++) {
       const e = g.ent('sp' + i), x = SPANS[i];
       yield* b.walk('wick', x - (i ? 1 : 1.6)); yield* b.walk('pom', x - .6); yield* b.voice(0);
-      const go = function* () { yield* b.sing(e.note); yield* b.until(() => e.solid === 2, 10, 'for the span'); yield* b.walk('pom', x + SPAN + .8, { hop: false }); };
+      const go = function* () { yield* b.until(() => e.kept || e.light > 0 && e.buzz <= 0, 12, 'for the moth'); yield* b.sing(e.note); yield* b.until(() => e.solid === 2, 10, 'for the span'); yield* b.walk('pom', x + SPAN + .8, { hop: false }); };
       if (e.solid !== 2) yield* steady(b, g, g.ent('mo1' + HUES.indexOf(e.hue)), go()); else yield* go();
       yield* b.walk('wick', x - .4, { eps: .08 }); yield* b.leap('wick', x + SPAN + .6);
     }

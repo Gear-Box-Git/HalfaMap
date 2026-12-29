@@ -10,7 +10,7 @@ import { centred, cool, doorAt, doors, focus, openDoor, star, struck, sub } from
  */
 const S4 = sub([0, 1, 2, 3], 2), S6 = sub([0, 1, 2, 3, 4, 5], 3);
 const HALL = [{ x0: 9, at: [[2, 4.1], [5.3, 5.3], [8.6, 4.7], [11.9, 4.1]], cup: 7, end: 14.6 }, { x0: 26, at: [[1.6, 4.2], [4.5, 5.4], [7.4, 4.2], [10.3, 5.3], [13.2, 4.3], [16.1, 5.3]], cup: 8.9, end: 18.2 }];
-const FLOOR = 12, PANE = 49, STEPS = 4;
+const FLOOR = 12, PANE = 49, STEPS = 5;
 function facts(v: Variant) {
   const r = new Rng(v.p * 37 + 5), q = new Rng(v.w * 91 + 2);
   const real = [S4[v.p % 6], S6[v.p]], hues = [q.shuffle([0, 0, 1, 1]), q.shuffle([0, 0, 1, 1, 2, 2])];
