@@ -32,7 +32,7 @@ const room: RoomDef = {
     b.spawn(3, 12, 1.7, 12).exit(65.2, 11);
     HALL.forEach((H, i) => {
       for (const [x, w] of i ? [[1, 3.6], [6.6, 4.6], [13.4, 3.6]] : [[.6, 4], [8.6, 4.6]]) b.add('tallPane', H.x0 + x, 2, w, FLOOR - 2.2, {});
-      centred(b, 'glassTulip', 't' + i, H.x0 + H.cup, FLOOR - 1.25, 2.4, 2.5, { petals: [], n: f.want[i].length, fill: 0, sneeze: 0, glow: 'cream' });
+      centred(b, 'glassTulip', 't' + i, H.x0 + H.cup, FLOOR - 1.25, 2.4, 2.5, { petals: [], n: f.want[i].length, fed: -1, fill: 0, sneeze: 0, glow: 'cream' });
       H.at.forEach(([x, y], k) => {
         const real = f.real[i].includes(k), hue = HUES[i ? f.hues[1][k] : f.two[f.hues[0][k]]];
         centred(b, 'swingMirror', `m${i}${k}`, H.x0 + x, y, 2.1, 2.1, { ...(real && { mirror: 0 }), ang: 0, real, hue, ripple: 0, tug: 0, phase: k * 1.7 + i });
@@ -128,10 +128,12 @@ function shine(g: Game, i: number) {
     if (held) { r.tug = .3; if (focus(g, m, t.x + 1.2, t.y + .6, { speed: 5 }) && struck(g, m)) { hue = m.hue; which = k; } m.ang = m.mirror; }
     else { const a = Math.sin(g.time * 1.5 + m.phase) * .42, d = a - m.ang; m.ang += Math.max(-.05, Math.min(.05, d)); if (m.real) m.mirror = m.ang; }
   });
-  if (done || which < 0 || t.sneeze > 0) { t.fill = cool(t.fill, 1.5); return; }
+  // A light that has just done its work does no harm by staying a while.
+  if (t.fed >= 0 && !g.ent(`m${i}${t.fed}`).held) t.fed = -1;
+  if (done || which < 0 || which === t.fed || t.sneeze > 0) { t.fill = cool(t.fill, 1.5); return; }
   t.glow = hue; t.fill += DT / 1.2;
   if (V.want[i][V.got[i]] === which) {
-    if (t.fill >= 1) { t.fill = 0; t.petals = [...t.petals, hue]; V.got[i]++; g.ent('s' + i).done = V.got[i]; g.progress(); g.fx('chime', t.x + 1.2, t.y, 'both'); if (V.got[i] === V.want[i].length) openDoor(g, 'd' + i); }
+    if (t.fill >= 1) { t.fill = 0; t.fed = which; t.petals = [...t.petals, hue]; V.got[i]++; g.ent('s' + i).done = V.got[i]; g.progress(); g.fx('chime', t.x + 1.2, t.y, 'both'); if (V.got[i] === V.want[i].length) openDoor(g, 'd' + i); }
   } else if (t.fill > .6) {                                       // atchoo! Off comes the last petal too
     t.fill = 0; t.sneeze = 2.2; g.fx('unsure', t.x + 1.2, t.y, 'both'); g.fx('pop', t.x + 1.2, t.y, 'both');
     if (V.got[i]) { V.got[i]--; t.petals = t.petals.slice(0, -1); g.ent('s' + i).done = V.got[i]; }

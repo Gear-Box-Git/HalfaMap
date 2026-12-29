@@ -128,6 +128,17 @@ test('den-2: a wrong shell starts the hiding again', () => {
     assert.equal(g.s.vars.rd, 0); assert.equal(g.s.vars.again, 1); assert.equal(g.s.vars.st, 'hide'); finish(g);
   }
 });
+test('mirror-3: a light that lingers after its colour is taken does not undo it', () => {
+  for (const i of five) {
+    const g = setup('mirror-3', i), V = g.s.vars, k = V.want[1][0], m = g.ent('m1' + k), x = m.x + 1.05, t = g.ent('t1');
+    g.ent('d0').open = true; g.s.pom.x = g.s.pom.sx = x; g.s.wick.x = g.s.wick.sx = x + (x > t.x + 1.2 ? -3 : 3);
+    after(g, function* (b) {
+      b.latch('pom', { use: true }); yield* b.shineAt(x, m.y + 1.05, .2, undefined, true); yield* b.until(() => V.got[1] === 1, 12);
+      yield* b.wait(3); assert.equal(V.got[1], 1, 'the petal stays'); b.release('pom'); b.release('wick'); yield* b.wait(.3);
+    });
+    finish(g);
+  }
+});
 test('mirror-1: grabbing at thin air teaches the beetle a new round', () => {
   for (const i of five) {
     const g = setup('mirror-1', i), bug = g.ent('bug'), was = bug.path.join(); for (const k of [0, 1, 2]) { const d = g.ent('d' + k); d.open = true; }
