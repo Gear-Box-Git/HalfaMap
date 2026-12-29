@@ -20,13 +20,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 22, cache: npm }
       - name: The tag, package.json and CHANGELOG.md agree
-        run: |
-          node --input-type=module <<'JS'
-          import { readFileSync } from 'node:fs';
-          const v = JSON.parse(readFileSync('package.json', 'utf8')).version;
-          if (process.env.TAG !== 'v' + v) throw new Error(`the tag does not match package.json, which says ${v}`);
-          if (!readFileSync('CHANGELOG.md', 'utf8').split('\n').some(l => l.startsWith('## ') && l.slice(3).replace(/^\[|\].*$|\s.*$/g, '') === v)) throw new Error(`CHANGELOG.md has no section for ${v}`);
-          JS
+        run: node tools/release.mjs check "$TAG"
       - run: npm ci
       - run: npm run check
       - name: Every variant of every room
@@ -44,7 +38,7 @@ jobs:
       - run: npm ci
       - run: node tools/package.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: zips, path: out/, if-no-files-found: error, compression-level: 0, retention-days: 7 }
+        with: { name: zips, path: out/, if-no-files-found: error, compression-level: 0, retention-days: 7, overwrite: true }
 
   try-windows:
     needs: build
@@ -57,10 +51,10 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $zip = (Get-ChildItem zips/*-windows-x64.zip | Select-Object -First 1)
+          $zip = Get-ChildItem zips/*-windows-x64.zip | Select-Object -First 1
           $want = ((Get-Content zips/SHA256SUMS.txt | Where-Object { $_.EndsWith($zip.Name) }) -split ' ')[0]
-          if ((Get-FileHash $zip -Algorithm SHA256).Hash.ToLower() -ne $want) { throw 'checksum mismatch' }
-          $clean = Join-Path $env:RUNNER_TEMP 'clean'; Expand-Archive $zip -DestinationPath $clean
+          if ((Get-FileHash $zip.FullName -Algorithm SHA256).Hash.ToLower() -ne $want) { throw 'checksum mismatch' }
+          $clean = Join-Path $env:RUNNER_TEMP 'Zoës games 遊び'; Expand-Archive $zip.FullName -DestinationPath $clean
           $out = Join-Path $env:RUNNER_TEMP 'smoke.json'
           $p = Start-Process -FilePath (Join-Path $clean 'Half a Map/Half a Map.exe') -ArgumentList '--smoke', "--smoke-out=$out" -PassThru
           $null = $p.Handle
@@ -78,10 +72,10 @@ jobs:
       - name: Unzip into a clean folder and play
         run: |
           (cd zips && sha256sum --check SHA256SUMS.txt)
-          clean="$RUNNER_TEMP/clean"; mkdir "$clean"; unzip -q zips/*-linux-x64.zip -d "$clean"; cd "$clean/Half a Map"
+          clean="$RUNNER_TEMP/Zoës games 遊び"; mkdir "$clean"; unzip -q zips/*-linux-x64.zip -d "$clean"; cd "$clean/Half a Map"
           sudo chown root:root chrome-sandbox; sudo chmod 4755 chrome-sandbox      # what README.txt tells players on this system
           code=0; timeout 150 xvfb-run -a ./start.sh --smoke --smoke-out="$RUNNER_TEMP/smoke.json" || code=$?
-          cat "$RUNNER_TEMP/smoke.json"; exit $code
+          cat "$RUNNER_TEMP/smoke.json" || true; exit $code
 
   # Depends on someone else's free service, so it informs and does not block.
   internet:
@@ -94,7 +88,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - run: npm install --no-save playwright@1
+      - run: npm install --no-save playwright@1.63.0
       - run: npx playwright install --with-deps chromium
       - name: Two browsers meet through the public service
         run: node tests/browser/webrtc.mjs --internet --out internet.json
@@ -117,17 +111,20 @@ jobs:
       - name: Release notes from CHANGELOG.md
         run: |
           (cd zips && sha256sum --check SHA256SUMS.txt)
-          node --input-type=module <<'JS'
-          import { readFileSync, writeFileSync } from 'node:fs';
-          const v = process.env.TAG.slice(1), lines = readFileSync('CHANGELOG.md', 'utf8').split('\n');
-          const from = lines.findIndex(l => l.startsWith('## ') && l.slice(3).replace(/^\[|\].*$|\s.*$/g, '') === v);
-          if (from < 0) throw new Error('no such section');
-          const to = lines.findIndex((l, i) => i > from && l.startsWith('## '));
-          writeFileSync('notes.md', lines.slice(from + 1, to < 0 ? undefined : to).join('\n').trim() + '\n');
-          JS
+          node tools/release.mjs notes "$TAG" zips > notes.md
+          cat notes.md >> "$GITHUB_STEP_SUMMARY"
       - name: Publish the files that were tested
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # Run again after a failure? A draft left half filled is thrown away. A release people may already have is never replaced.
+          published=$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq '.[] | select(.tag_name == env.TAG) | "\(.draft) \(.id)"')
+          while read -r draft id; do
+            [ -n "$id" ] || continue
+            if [ "$draft" = true ]; then gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/$id"; continue; fi
+            gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS.txt --dir there
+            if cmp there/SHA256SUMS.txt zips/SHA256SUMS.txt; then echo 'These very files are already published.'; exit 0; fi
+            echo "::error::$TAG is already published with other files. Give the new build a new version."; exit 1
+          done <<< "$published"
           extra=(); case "$TAG" in *-*) extra+=(--prerelease);; esac
           gh release create "$TAG" zips/*.zip zips/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag --title "Half a Map $TAG" --notes-file notes.md "${extra[@]}"

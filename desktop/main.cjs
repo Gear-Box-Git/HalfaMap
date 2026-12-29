@@ -28,6 +28,7 @@ app.enableSandbox();
 // The engine's own errands (component updates, dictionaries, reports) are switched off: the game talks to your friend and nobody else.
 for (const s of ['disable-component-update', 'disable-background-networking', 'disable-domain-reliability', 'no-pings']) app.commandLine.appendSwitch(s);
 
+const ALLOWED = new Set(['fullscreen', 'pointerLock', 'clipboard-sanitized-write']);
 let win = null, lan = null, files = null, awake = 0;
 const problems = [];
 
@@ -36,6 +37,13 @@ function serve(request) {
   const type = TYPES[path.extname(file)];
   if (url.host !== 'game' || !type || !(file.startsWith(WEB + path.sep)) || !fs.existsSync(file)) return new Response('Not here', { status: 404 });
   return net.fetch(pathToFileURL(file).toString()).then(r => new Response(r.body, { headers: { 'content-type': type, 'content-security-policy': CSP, 'x-content-type-options': 'nosniff', 'cache-control': 'no-store' } }));
+}
+
+/** A computer set to go through a proxy still reaches the friend next to it directly; the meeting service goes the way the computer says. */
+const NEARBY = '<local>;127.0.0.0/8;10.0.0.0/8;172.16.0.0/12;192.168.0.0/16;169.254.0.0/16;100.64.0.0/10;25.0.0.0/8;26.0.0.0/8';
+async function nearbyIsDirect(s) {
+  const [, kind, at] = /^(PROXY|HTTPS|SOCKS5?|SOCKS4) ([^;\s]+)/.exec(await s.resolveProxy('https://0.peerjs.com/')) ?? [];
+  await s.setProxy(kind ? { mode: 'fixed_servers', proxyRules: { PROXY: 'http', HTTPS: 'https', SOCKS: 'socks4', SOCKS4: 'socks4', SOCKS5: 'socks5' }[kind] + '://' + at, proxyBypassRules: NEARBY } : { mode: 'direct' });
 }
 
 function open() {
@@ -52,7 +60,7 @@ function open() {
   for (const e of ['will-navigate', 'will-redirect', 'will-frame-navigate']) wc.on(e, ev => ev.preventDefault());
   wc.on('will-attach-webview', ev => ev.preventDefault());
   wc.on('before-input-event', (ev, i) => { if (i.type === 'keyDown' && !i.isAutoRepeat && (i.key === 'F11' || i.key === 'Enter' && i.alt)) { win.setFullScreen(!win.isFullScreen()); ev.preventDefault(); } });
-  wc.on('console-message', e => { if (e.level === 'error') problems.push(String(e.message).slice(0, 500)); });
+  wc.on('console-message', e => { if (e.level === 'error' && problems.length < 200) problems.push(String(e.message).slice(0, 500)); });
   wc.on('preload-error', (_, p, e) => problems.push('preload: ' + e.message));
   wc.on('render-process-gone', (_, d) => { problems.push('page gone: ' + d.reason); if (!SMOKE && d.reason !== 'clean-exit') { lan.stop(); wc.reload(); } });
   win.on('closed', () => { win = null; });
@@ -82,11 +90,14 @@ else {
   let settled = false;
   app.on('will-quit', e => { if (settled || !files) return; e.preventDefault(); Promise.race([Promise.all([files.idle(), lan.stop()]), new Promise(r => setTimeout(r, 3000))]).finally(() => { settled = true; app.quit(); }); });
   app.on('window-all-closed', () => { if (!SMOKE) app.quit(); });
-  app.whenReady().then(() => {
+  app.whenReady().then(async () => {
+    // Before anything else touches the session: switched on, even for a moment, the spelling checker fetches a dictionary from Google.
+    session.defaultSession.setSpellCheckerDictionaryDownloadURL(HOME + 'none/'); session.defaultSession.setSpellCheckerLanguages([]); session.defaultSession.setSpellCheckerEnabled(false);
+    await nearbyIsDirect(session.defaultSession).catch(() => {});
     protocol.handle('app', serve);
-    session.defaultSession.setPermissionRequestHandler((_, what, ok) => ok(what === 'fullscreen' || what === 'pointerLock' || what === 'clipboard-sanitized-write'));
+    session.defaultSession.setPermissionCheckHandler((_, what) => ALLOWED.has(what));
+    session.defaultSession.setPermissionRequestHandler((_, what, ok) => ok(ALLOWED.has(what)));
     session.defaultSession.on('will-download', e => e.preventDefault());
-    session.defaultSession.setSpellCheckerEnabled(false);
     answer(); open();
     if (SMOKE) require('./smoke.cjs')({ app, win, problems, out: OUT });
   }).catch(e => { console.error(e); app.exit(1); });

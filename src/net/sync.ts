@@ -205,6 +205,8 @@ export class GuestSync extends Sync {
     } catch (e) { this.rude(e); return false; }
     return true;
   }
+  /** The page could not draw what the host sent. Better a closed line, which the page explains, than a frozen picture. */
+  broken(e: unknown) { this.game = this.sim = this.auth = null; this.room = null; this.rude(e); }
   private flush() { if (this.out.length) this.link?.send({ t: 'i', r: this.run, q: this.seq, a: this.out }); this.seq += this.out.length; this.out = []; }
   private step(i: Input) { const t = { ...this.theirs, say: 0 }; if (this.me === 'pom') this.sim!.step(i, t); else this.sim!.step(t, i); }
 
@@ -338,6 +340,11 @@ function readFx(f: any): Fx {
   if (!f || typeof f !== 'object' || typeof f.t !== 'string' || f.t.length > 40) throw new Error('bad fx');
   return { n: 0, tick: num(f.tick, 0, 1e9), t: f.t, x: num(f.x, -1000, 1000), y: num(f.y, -1000, 1000), to: f.to === 'pom' || f.to === 'wick' ? f.to : 'both', ...(typeof f.v === 'number' && { v: num(f.v, -1e6, 1e6) }), ...(typeof f.s === 'string' && { s: f.s.slice(0, 200) }) };
 }
+/** Numbers and lists that anyone may count up to without the game standing still. No room comes near these. */
+function modest(v: any) {
+  if (typeof v === 'number' || typeof v === 'string') { if (Math.abs(Number(v)) > 1e7) throw new Error('bad state: huge'); }
+  else if (v && typeof v === 'object') { const k = Object.keys(v); if (k.length > 500) throw new Error('bad state: long'); for (const x of k) modest(v[x]); }
+}
 /** Make sure a state from outside is one the simulation and the pictures can live with. Returns it, tightened, or throws. */
 export function checkState(s: any, ref: State): State {
   const bad = (m: string): never => { throw new Error('bad state: ' + m); };
@@ -362,6 +369,7 @@ export function checkState(s: any, ref: State): State {
   if (!Array.isArray(s.echoes) || s.echoes.length > 200 || !s.echoes.every((e: any) => e && [e.x, e.y, e.r, e.t].every(v => typeof v === 'number' && Math.abs(v) < 1000) && [0, 1, 2].includes(e.loud))) bad('echoes');
   if (!Array.isArray(s.beam) || s.beam.length > 64 || !s.beam.every((v: any) => typeof v === 'number' && Math.abs(v) < 2000)) bad('beam');
   if (!s.vars || typeof s.vars !== 'object' || Array.isArray(s.vars)) bad('vars');
+  modest(s.vars); s.ents.forEach((e: any) => modest(e));
   s.fx = [];
   return s;
 }

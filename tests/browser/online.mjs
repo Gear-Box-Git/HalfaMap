@@ -14,7 +14,7 @@ const url = `http://localhost:${srv.address().port}/#drive`, b = await chromium.
 
 async function open(name, ctx, lan) {
   const c = ctx ?? await b.newContext({ viewport: { width: 640, height: 360 } }), p = await c.newPage(); p.name = name;
-  await p.routeWebSocket(/peerjs/, ws => ws.close());                        // no strangers' servers in tests
+  await p.routeWebSocket(/peerjs/, ws => p.meeting ? p.meeting(ws) : ws.close());      // no strangers' servers in tests
   p.on('pageerror', e => errors.push(name + ': ' + e.message)); p.on('console', m => { if (m.type() === 'error' && !/WebSocket/.test(m.text())) errors.push(name + ': ' + m.text()); });
   if (lan) {
     const server = p.lan = createLan(e => { if (e.id === p.shut) return; if (e.t === 'open') { if (Date.now() < p.outage) { p.shut = e.id; return server.drop(e.id); } p.guestId = e.id; } p.evaluate(e => window.__lanOn?.(e), e).catch(() => {}); });
@@ -63,6 +63,12 @@ const cases = {
     await H.evaluate('half.enter("opening")'); await until(G2, 'half.state.scene?.id === "opening"', 'the opening'); await G2.close(); await says(H, 'dropped out'); await H.evaluate('half.sceneOver()'); await until(H, 'half.state.room?.id === "rim-1"', 'the next room'); await says(H, 'dropped out');
     const G3 = await open('guest once more', ctx); await joinWith(G3, H.code); await playing(H, G3, 'a room that began without them'); await over(H, G3);
   },
+  async 'drop and return at a campfire, at the very moment a room changes, and in the middle of a swap'() {
+    const [H, G] = await meet(); await room(H, G, 'camp-1'); cut(H); await says(G, 'line went quiet'); await playing(H, G, 'back at the fire'); assert.equal((await S(G)).room.id, 'camp-1'); await walks(H, G);
+    cut(H); await H.evaluate('half.enter("fog-1")'); await until(H, '!half.net().connected', 'the drop'); await playing(H, G, 'a new place, straight after a drop'); assert.equal((await S(G)).room.id, 'fog-1');
+    await room(H, G); await H.keyboard.press('Escape'); await click(H, 'Swap Pom and Wick'); cut(H); await until(H, '!half.net().connected', 'the drop'); await playing(H, G, 'back after a swap'); assert.deepEqual([(await S(H)).first, (await S(G)).first], ['wick', 'pom']); await walks(H, G);
+    await G.keyboard.press('Escape'); await click(G, 'Swap Pom and Wick'); await says(H, 'your friend asks'); cut(H); await says(H, 'dropped out'); await playing(H, G, 'back after asking'); assert.equal((await S(G)).first, 'pom'); await over(H, G);
+  },
   async 'swapping and skipping: the host just does it, the guest asks'() {
     const [H, G] = await meet(); await room(H, G); assert.deepEqual([(await S(H)).first, (await S(G)).first], ['pom', 'wick']);
     await H.keyboard.press('Escape'); await click(H, 'Swap Pom and Wick'); await until(G, 'half.state.first === "pom"', 'the swap'); await playing(H, G, 'after the swap'); assert.equal((await S(H)).first, 'wick'); await walks(H, G);
@@ -81,6 +87,23 @@ const cases = {
     await G.evaluate(async () => { const s = (await half.saves.load(2)).save; s.done.push('bell-1'); s.next = 'bell-2'; await half.saves.save(s); }); await H.evaluate(() => { half.game().s.phase = 'done'; }); await until(G, 'half.state.room?.id === "rim-4"', 'one more room'); await nap(500);
     l = await G.evaluate('half.saves.list()'); assert.equal(l[1].save.next, 'bell-2'); assert.equal(l[2].save.next, 'rim-4');
     await H.keyboard.press('Escape'); await click(H, 'Save and leave'); await says(G, 'your friend has gone'); assert.equal((await S(G)).scene?.id, 'title'); await until(H, 'half.state.scene?.id === "title"', 'the title'); l = await H.evaluate('half.saves.load(1)'); assert.equal(l.save.next, 'rim-4'); await over(H, G);
+  },
+  async 'a stranger\'s flood of journeys takes one place, not three'() {
+    const [H, G] = await meet(); await H.evaluate('for (let n = 0; n < 5; n++) half.net().sendApp({ a: "save", save: { ...half.state.save, created: 100 + n } })'); await nap(800);
+    assert.deepEqual((await G.evaluate('half.saves.list()')).map(l => l.state), ['ok', 'empty', 'empty']); await over(H, G);
+  },
+  async 'both leave, and carry on later on the other computer, each with the same friend'() {
+    const [H, G] = await meet(); await room(H, G); await H.evaluate(() => { half.game().s.phase = 'done'; }); await until(G, 'half.state.room?.id === "rim-3"', 'the next room'); await playing(H, G, 'rim-3'); await nap(300);
+    const c = G.context(); await H.keyboard.press('Escape'); await click(H, 'Save and leave'); await says(G, 'your friend has gone'); await G.close(); const H2 = await open('the other host', c, true);
+    await H2.evaluate(async () => { for (const n of [1, 2, 3]) { const t = localStorage.getItem('halfamap/slot' + n); if (t) localStorage.setItem('desk/slot' + n, t); } const t = localStorage.getItem('halfamap/settings'); if (t) localStorage.setItem('desk/settings', t); }); await H2.reload(); await H2.waitForFunction('window.__ready');
+    await click(H2, 'Two screens'); await click(H2, 'Start a game'); await click(H2, 'Journey 1'); await H2.locator('.code').first().waitFor(); await joinWith(H, await H2.locator('.code').first().innerText()); await playing(H2, H, 'the other way about');
+    assert.equal((await S(H)).room.id, 'rim-3'); assert.deepEqual([(await S(H2)).first, (await S(H)).first], ['wick', 'pom'], 'each has the friend they had');
+    await H2.evaluate(() => { half.game().s.phase = 'done'; }); await until(H, 'half.state.room?.id === "rim-4"', 'onward'); await nap(400); const l = await H.evaluate('half.saves.list()'); assert.equal(l[0].save.next, 'rim-4'); assert.equal(l[1].state, 'empty'); await over(H2, H);
+  },
+  async 'an invitation given up on cannot spoil the next one'() {
+    const H = await open('host'), begin = async () => { await click(H, 'Two screens'); await click(H, 'Start a game'); await click(H, 'Journey 1'); await says(H, 'stop waiting'); };
+    H.meeting = () => {}; await begin(); await click(H, 'Stop waiting'); H.meeting = ws => ws.send('{"type":"OPEN"}'); await begin(); await H.locator('.code').first().waitFor(); const code = await H.locator('.code').first().innerText();
+    await nap(12500); assert.equal(await H.locator('.code').first().innerText({ timeout: 1000 }).catch(() => ''), code, 'the code is still there when the first try fails'); await over(H);
   },
   async 'the guest leaves, and connecting by hand brings them back to the same room'() {
     const H = await open('host'), G = await open('guest');
@@ -102,6 +125,11 @@ const cases = {
     assert.equal(JSON.stringify((await S(H)).save), hostSave, 'the host\'s journey is untouched'); assert.equal((await S(H)).room.id, 'rim-2'); assert.equal(await G.evaluate('JSON.stringify((await half.saves.load(1)))'.replace('JSON', '(async () => JSON') + ')()'), own, 'the guest\'s first copy is untouched');
     for (const s of (await G.evaluate('half.saves.list()')).slice(1)) assert.ok(s.state === 'empty' || s.save && s.save.done.every(x => /^[\w-]+$/.test(x)) && !/[<>]/.test(s.save.name ?? ''));
     if (await H.evaluate('half.state.menu')) await click(H, 'Keep trying'); await room(H, G, 'rim-3'); await walks(H, G);
+    // A picture that cannot be drawn ends the call rather than leaving a frozen screen, and coming back puts it right.
+    const quiet = errors.length; await G.evaluate('(() => { const v = half.view, was = v.draw; v.draw = () => { throw new Error("cannot draw this"); }; setTimeout(() => { v.draw = was; }, 2500); })()'); await says(G, 'line went quiet'); await nap(2500); await playing(H, G, 'after a broken picture'); errors.length = quiet; await walks(H, G);
+    // A journey pointing at no such place still opens.
+    await H.evaluate('half.state.save.next = "constructor", half.net().sendApp({ a: "save", save: half.state.save })'); await nap(400); const slot = await G.evaluate('half.saves.list().then(l => l.find(x => x.save?.next === "constructor")?.save.slot)'); assert.ok(slot, 'the odd copy arrived');
+    const G4 = await open('guest later', G.context()); await G4.evaluate(n => half.begin(n), slot); await nap(300); assert.ok((await S(G4)).room ?? (await S(G4)).scene, 'a journey with nowhere to go'); await G4.close();
     // Things no honest copy sends end the call, politely.
     await G.evaluate('half.net().sendApp({ a: "x", deep: JSON.parse("[".repeat(40) + "]".repeat(40)) })'); await says(H, 'dropped out'); await over(H, G);
   },

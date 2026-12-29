@@ -102,7 +102,7 @@ describe('strangers', () => {
     const def = roomById(PIPES), fresh = () => { const { fx, ...s } = new Game(def, { p: 0, w: 0 }).s; return tidy(s); };
     const go = (s: any, over = {}) => ({ t: 'start', r: 1, roomId: PIPES, variant: { p: 0, w: 0 }, options: {}, host: 'pom', s, ...over });
     const twist = (f: (s: any) => void) => { const s = fresh(); f(s); return s; };
-    const starts = [go(null), go(twist(s => delete s.pom)), go(twist(s => s.pom.x = 'a')), go(twist(s => s.ents[0].h = 1e8)), go(twist(s => s.ents = Array(5000).fill(s.ents[0]))), go(twist(s => s.ents[2].id = {})), go(twist(s => s.echoes = [{}])), go(twist(s => s.beam = ['x'])), go(twist(s => s.phase = 'win')), go(fresh(), { r: 'x' }), go(fresh(), { host: 'grumble' }), go(fresh(), { roomId: 7 })];
+    const starts = [go(null), go(twist(s => delete s.pom)), go(twist(s => s.pom.x = 'a')), go(twist(s => s.ents[0].h = 1e8)), go(twist(s => s.ents = Array(5000).fill(s.ents[0]))), go(twist(s => s.ents[2].id = {})), go(twist(s => s.echoes = [{}])), go(twist(s => s.beam = ['x'])), go(twist(s => s.phase = 'win')), go(fresh(), { r: 'x' }), go(fresh(), { host: 'grumble' }), go(fresh(), { roomId: 7 }), go(twist(s => s.vars.stage = 1e15)), go(twist(s => s.vars.stage = '1e15')), go(twist(s => s.vars.big = Array(4000).fill(0))), go(twist(s => s.ents[0].n = 1e12))];
     const later = [{ t: 's', r: 1, a: 99, i: [] }, { t: 's', r: 1, a: -1, d: { pom: [null] } }, { t: 's', r: 1, a: -1, d: { ents: { 900: [1] } } }, { t: 's', r: 1, a: -1, d: { ents: { 0: { x: ['no'] } } } }, { t: 's', r: 1, a: -1, d: { ents: [[]] , pom: { x: {} } } }, { t: 's', r: 1, a: -1, f: [null] }, { t: 's', r: 1, a: -1, d: { vars: { tunes: [null] } } }];
     for (const m of [...starts, ...later]) {
       const clock = new SimClock(), guest = new GuestSync(roomById), [a, b] = localPair({ clock }); let trouble = 0; guest.onProblem = () => trouble++; guest.attach(b);
@@ -191,6 +191,16 @@ describe('the desktop LAN server', () => {
       const b = await open(r.port, hi(77)); await nap(30); for (let i = 0; i < 5000; i++) b.ws.send('{}'); await b.closed;
     } finally { await lan.stop(); }
     const after = await open(r.port); await after.closed; assert.notEqual(after.ws.readyState, 1, 'nothing listens once hosting ends');
+  });
+  test('a friend on flaky Wi-Fi is let back in, however many dead lines they left behind', async () => {
+    const seen: any[] = [], lan = createLan((e: any) => seen.push(e)), r = await lan.start(9), dead: WebSocket[] = [];
+    try {
+      for (let n = 0; n < 4; n++) {
+        const a = await open(r.port, hi(9)); await nap(40); assert.equal(a.ws.readyState, 1, `return number ${n}`); const id = seen.filter(e => e.t === 'open').at(-1).id;
+        (a.ws as any)._socket.pause(); dead.push(a.ws); lan.drop(id); lan.send(id, '{}'); await nap(20);                    // their end has gone silent, so no goodbye ever comes back
+      }
+      assert.equal(seen.filter(e => e.t === 'open').length, 4);
+    } finally { for (const w of dead) w.terminate(); await lan.stop(); }
   });
   test('guessing the key is slowed to a stop', async () => {
     const lan = createLan(() => {}), r = await lan.start(1);

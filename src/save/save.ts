@@ -44,6 +44,8 @@ export function unwrap(text: string | null): any {
 
 export class Saves {
   private store: Store; private line: Promise<unknown> = Promise.resolve(); private now: () => number;
+  /** `updated` of what this window last read or wrote in each slot. Anything else on disk came from another window. */
+  private seen = new Map<Slot, number>();
   constructor(store: Store = defaultStore(), now: () => number = Date.now) { this.store = store; this.now = now; }
   /** One thing at a time, in the order asked. */
   private turn<T>(f: () => Promise<T>): Promise<T> { const p = this.line.then(f, f); this.line = p.catch(() => {}); return p; }
@@ -55,6 +57,7 @@ export class Saves {
     return this.turn(async () => {
       const main = await this.store.read('slot' + slot), bak = await this.store.read(`slot${slot}.bak`);
       const a = open(main, slot), b = open(bak, slot);
+      if (a && a !== 'newer') this.seen.set(slot, a.updated); else this.seen.delete(slot);
       if (a === 'newer' || a === null && b === 'newer') return { save: null, state: 'newer', note: 'This journey was saved by a newer version of the game. Update to continue it. Nothing has been changed.' };
       if (a) return { save: a, state: 'ok' };
       if (b && b !== 'newer') return { save: b, state: 'restored', note: 'The last save was damaged, so this is the one before it. At most a room or so is missing.' };
@@ -63,13 +66,17 @@ export class Saves {
     });
   }
   async list(): Promise<Loaded[]> { return Promise.all(SLOTS.map(s => this.load(s))); }
-  /** Resolves false if it could not be written; the earlier copy is then still there. */
+  /**
+   * Resolves false if it could not be written; the earlier copy is then still there. If another window has saved the
+   * same journey since, both are kept in one; if it has put a different journey here, that one is left alone.
+   */
   save(s: Save): Promise<boolean> {
     const o = clean({ ...s, updated: this.now() }, s.slot);                // taken now, whatever happens to `s` while we wait
     return this.turn(async () => {
       if (!o) return false;
-      if (open(await this.store.read('slot' + s.slot), s.slot) === 'newer') return false;
-      return this.keep('slot' + s.slot, wrap(o), t => !!open(t, s.slot));
+      const there = open(await this.store.read('slot' + s.slot), s.slot); if (there === 'newer') return false;
+      const clash = there && there.updated !== this.seen.get(s.slot); if (clash && there.created !== o.created) return false;
+      const ok = await this.keep('slot' + s.slot, wrap(clash ? both(o, there) : o), t => !!open(t, s.slot)); if (ok) this.seen.set(s.slot, o.updated); return ok;
     });
   }
   remove(slot: Slot): Promise<void> { return this.turn(async () => { for (const x of ['', '.bak', '.broken']) await this.store.remove(`slot${slot}${x}`); }); }
@@ -104,6 +111,11 @@ export class Saves {
 }
 
 // ---- shape ----------------------------------------------------------------------------
+/** Two copies of one journey as one: everything either has done, carrying on from whichever got further. */
+function both(mine: Save, theirs: Save): Save {
+  const done = [...new Set([...mine.done, ...theirs.done])], far = (s: Save) => s.runs * 1000 + s.done.length + s.skipped.length, ahead = far(theirs) > far(mine) ? theirs : mine;
+  return clean({ ...ahead, updated: mine.updated, done, skipped: [...mine.skipped, ...theirs.skipped].filter(x => !done.includes(x)), words: [...mine.words, ...theirs.words], keepsakes: [...mine.keepsakes, ...theirs.keepsakes], finished: mine.finished || theirs.finished, seconds: Math.max(mine.seconds, theirs.seconds) }, mine.slot)!;
+}
 function open(text: string | null, slot: Slot): Save | 'newer' | null { const o = migrate(unwrap(text)); return o === 'newer' ? o : clean(o, slot); }
 export function migrate(o: any, steps = MIGRATE, to = VERSION): any {
   if (!o || typeof o !== 'object' || !Number.isInteger(o.v)) return null;

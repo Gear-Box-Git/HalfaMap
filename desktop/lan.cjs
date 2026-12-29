@@ -53,7 +53,8 @@ function createLan(emit) {
     },
     async stop() { const s = server; server = null; if (!s) return; for (const c of s.clients) c.terminate(); guests.clear(); await new Promise(r => s.close(() => r())); },
     send(id, text) { const ws = guests.get(id); if (ws && ws.readyState === 1) { if (ws.bufferedAmount > 4 << 20) return ws.terminate(); ws.send(text); } },
-    drop(id) { guests.get(id)?.close(1000); },
+    /** Its place is free at once: a line that has gone dead never says goodbye, and the friend behind it is already knocking again. */
+    drop(id) { const ws = guests.get(id); if (!ws) return; guests.delete(id); ws.close(1000); setTimeout(() => ws.terminate(), 1000).unref(); },
   };
   return api;
 }

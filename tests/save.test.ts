@@ -47,6 +47,17 @@ test('writes keep their order and take the values of the moment they were asked'
   const { saves } = setup(), s = saves.fresh(1, 'a'); const all = []; for (let i = 0; i < 20; i++) { s.next = 'n' + i; all.push(saves.save(s)); } s.next = 'later'; await Promise.all(all);
   assert.equal((await saves.load(1)).save!.next, 'n19');
 });
+test('two windows on one journey lose nothing between them, and never write over another journey', async () => {
+  const { store, saves: a } = setup(); let t = 5000; const b = new Saves(store, () => t++), s = { ...a.fresh(1, 'rim-3'), done: ['rim-1', 'rim-2'], words: [1] }; await a.save(s);
+  const old = (await b.load(1)).save!;                                             // a second window, left open at rim-3
+  await a.save({ ...s, next: 'rim-6', done: ['rim-1', 'rim-2', 'rim-3', 'rim-4', 'rim-5'], words: [1, 2, 3], keepsakes: [4], seconds: 900 });
+  assert.equal(await b.save({ ...old, next: 'rim-4', done: [...old.done, 'rim-3'], keepsakes: [1], seconds: 60 }), true);
+  const now = (await a.load(1)).save!; assert.equal(now.next, 'rim-6'); assert.equal(now.done.length, 5); assert.deepEqual(now.words, [1, 2, 3]); assert.deepEqual(now.keepsakes, [1, 4]); assert.equal(now.seconds, 900);
+  // One window going back to the start on purpose is not a clash.
+  assert.equal(await a.save({ ...now, next: 'opening', runs: 1 }), true); assert.equal((await a.load(1)).save!.next, 'opening');
+  await b.load(1); await a.remove(1); const other = a.fresh(1, 'opening'); await a.save(other);
+  assert.equal(await b.save({ ...old, next: 'rim-5' }), false, 'the other window began something new here'); assert.equal((await a.load(1)).save!.created, other.created);
+});
 test('a save from a newer game is left alone', async () => {
   const { store, saves } = setup(), body = '{"v":2,"next":"x"}', text = `halfamap ${crc(body)}\n${body}`; store.m.set('slot1', text);
   const l = await saves.load(1); assert.equal(l.state, 'newer'); assert.match(l.note!, /newer/); assert.equal(await saves.save(saves.fresh(1, 'a')), false); assert.equal(store.m.get('slot1'), text);
