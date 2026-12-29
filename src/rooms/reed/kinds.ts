@@ -75,6 +75,27 @@ defineKinds({
     light: (e, g) => { const V = g.s.vars, i = V.rest > 0 || e.fly ? undefined : V.parts[V.part]?.find((i: number) => !(g.ent('f' + i).hold > 0)); return { cue: i === undefined ? '' : g.ent('f' + i).hue, mood: e.mood, fly: !!e.fly, right: e.x < 20 || !!e.fly, count: V.parts[V.part] ? V.parts[V.part].length : 0, done: V.parts[V.part] ? V.parts[V.part].filter((i: number) => g.ent('f' + i).hold > 0).length : 0 }; },
   },
   reedGate: { echo: e => ({ lines: [0, .33, .67, 1].map(k => ({ p: [r3(e.x + e.w * k), r3(e.y), r3(e.x + e.w * k), r3(e.y + e.h)] })) }), light: () => ({}) },
+  /**
+   * A lily. The beats ticking inside a closed bud are Pom's, and only from close by. Curl and colour are Wick's.
+   * Beats are drawn as short and long bars, the sounding one lit thickest.
+   */
+  lily: {
+    echo: e => {
+      const m = e.x + e.w / 2, W = e.w / 2, o = e.bloom, lines: any[] = [], big = e.big ? 1.6 : 1;
+      if (o > .55) lines.push({ p: [e.x, e.y, e.x + e.w, e.y] }, { p: [e.x - .1, e.y - .2, e.x + .4, e.y + .25, m, e.y + .4, e.x + e.w - .4, e.y + .25, e.x + e.w + .1, e.y - .2], smooth: true });
+      else lines.push({ p: [m, e.y + .3, m - .62 * big, e.y - .1, m - .5 * big, e.y - .9 * big, m, e.y - 1.7 * big, m + .5 * big, e.y - .9 * big, m + .62 * big, e.y - .1, m, e.y + .3].map(r3), smooth: true });
+      if (e.tall) lines.push({ p: [m, e.y + .4, m + .2, e.y + 1.6, m, 12], smooth: true, w: .05 });
+      if (!(e.near || e.ring > 0) || o > .5) return { lines };
+      const y = r3(e.y - 1.7 * big - .55), wide = e.beat.reduce((a: number, b: number) => a + (b ? .7 : .08) + .46, -.46); let x = m - wide / 2; void W;
+      const bars = e.beat.map((b: number, i: number) => { const l = b ? .7 : .08, q = { p: [r3(x), y, r3(x + l), y], w: e.tick === i ? .3 : .17 }; x += l + .46; return q; });
+      return { lines: [...lines, ...bars], hot: true, always: true, sound: { x: m, y: e.y - .8 * big, k: 'tick', rate: 1.6, amp: .3 } };
+    },
+    light: e => ({ hue: e.hue, back: e.back, bloom: r3(e.bloom), going: e.open > 0 && e.open <= 2.6, shake: r3(e.shake), tall: e.tall, big: e.big, seed: e.seed }),
+  },
+  /** Painted sign: a bud that curls backwards wants its beats back to front. */
+  budSign: { light: () => ({}) },
+  /** The blinks Wick has just made, so nobody loses count. */
+  blinkTrail: { light: e => ({ beats: e.beats }) },
 });
 const heronPts = (e: Ent) => [[.1, 2.3], [.7, 1.7], [1.3, 1.7], [1.35, 1.2], [1.1, .7], [1.3, .25], [1.6, .15], [2.3, .3], [1.6, .4], [1.4, .8], [1.65, 1.3], [1.6, 2], [1.2, 2.4], [.1, 2.3]].flatMap(([x, y]) => [r3(e.x + 2 - x), r3(e.y + y)]);
 const ringPts = (x: number, y: number, r: number) => { const p: number[] = []; for (let i = 0; i < 10; i++) p.push(r3(x + Math.cos(i * .628) * r), r3(y + Math.sin(i * .628) * r)); return p; };

@@ -246,7 +246,49 @@ defineArt({
       c.strokeStyle = '#c96f4a'; c.lineWidth = .16; for (let k = .8; k < h; k += 1.5) { c.beginPath(); c.moveTo(x, y + k); c.quadraticCurveTo(x + w / 2, y + k + .1, x + w, y + k); c.stroke(); }
     },
   },
+  lily: {
+    z: 5, glow: v => v.bloom > .3 ? { x: v.x + v.w / 2, y: v.y - .3, r: 1.4 + v.w * .55 } : { x: v.x + v.w / 2, y: v.y - .7, r: 1.2 },
+    draw(c, v, r) {
+      const m = v.x + v.w / 2, o = v.bloom, t = r.calm ? 0 : r.t, B = v.big ? 1.6 : 1, col = HUE[v.hue], dk = HUE_DARK[v.hue], W = v.w / 2, shake = (v.shake ? Math.sin(v.shake * 50) * .06 : 0) + (v.going && !r.calm ? Math.sin(r.t * 26) * .035 : 0);
+      c.lineCap = c.lineJoin = 'round';
+      if (v.tall) { c.strokeStyle = '#4f7a3e'; c.lineWidth = .17; c.beginPath(); c.moveTo(m, v.y + .2); c.bezierCurveTo(m + .5, v.y + 1.6, m - .3, 10.4, m + (v.seed % 2 ? .35 : -.35), 12.2); c.stroke(); c.fillStyle = '#5f8d46'; c.beginPath(); c.ellipse(m + .35, v.y + 1.5, .42, .13, -.5, 0, 7); c.fill(); }
+      else { c.fillStyle = '#4d7f42'; c.beginPath(); c.ellipse(m, v.y + .36, W * mix(.62, 1.02, o) + .2, .2, 0, 0, 7); c.fill(); c.fillStyle = '#86a84f'; c.beginPath(); c.ellipse(m, v.y + .3, W * mix(.6, 1, o) + .16, .13, 0, .15, 6.1); c.lineTo(m, v.y + .3); c.fill(); }
+      c.save(); c.translate(m + shake, v.y);
+      const H = 1.75 * B, petals = v.big ? 9 : 7;
+      for (const layer of [0, 1]) for (let i = 0; i < petals; i++) {                 // back petals, then front; each swings from upright to flat
+        const f = i / (petals - 1) * 2 - 1, a = f * mix(.16, 1.5, o), len = mix(H, layer ? W * .62 : W * .98, o) * (1 - Math.abs(f) * mix(.1, 0, o)), wd = mix(.5 * B, .34 * B, o);
+        c.save(); c.translate(f * mix(.1, W * .1, o), mix(.12, .1, o)); c.rotate(a); c.scale(1, mix(1, layer ? .34 + Math.abs(f) * .66 : .5 + Math.abs(f) * .5, o));
+        c.fillStyle = layer ? i % 2 ? col : mixCol(col, dk, .35) : dk; c.beginPath(); c.moveTo(0, .1); c.bezierCurveTo(-wd * 1.3, -len * .3, -wd, -len * .75, 0, -len); c.bezierCurveTo(wd, -len * .75, wd * 1.3, -len * .3, 0, .1); c.fill();
+        c.strokeStyle = 'rgba(255,255,240,.3)'; c.lineWidth = .035; c.beginPath(); c.moveTo(0, -len * .15); c.lineTo(0, -len * .75); c.stroke(); c.restore();
+      }
+      if (o > .4) { c.globalAlpha = (o - .4) / .6; c.fillStyle = col; c.beginPath(); c.ellipse(0, .1, W * .95, .17, 0, 0, 7); c.fill(); c.fillStyle = 'rgba(255,252,230,.55)'; c.beginPath(); c.ellipse(0, .07, W * .8, .09, 0, 0, 7); c.fill(); for (let i = 0; i < 6 * B; i++) { const f = i / (6 * B - 1) * 2 - 1; c.strokeStyle = '#ffe9a6'; c.lineWidth = .04; c.beginPath(); c.moveTo(f * .3 * B, .05); c.quadraticCurveTo(f * .4 * B, -.25, f * .55 * B, -.42 - (1 - Math.abs(f)) * .16); c.stroke(); disc(c, f * .55 * B, -.45 - (1 - Math.abs(f)) * .16, .06, '#ffd36b'); } c.globalAlpha = 1; }
+      if (o < .5) {                                                      // which way it curls: the same arrow as on the sign
+        const d = v.back ? -1 : 1; c.globalAlpha = 1 - o * 2; c.scale(d * B, B); disc(c, 0, -.72, .46, 'rgba(7,48,47,.88)'); c.strokeStyle = COL.cream; c.lineWidth = .12;
+        c.beginPath(); c.moveTo(-.3, -.72); c.lineTo(.26, -.72); c.moveTo(.06, -.92); c.lineTo(.28, -.72); c.lineTo(.06, -.52); c.stroke(); c.globalAlpha = 1;
+      }
+      c.restore();
+      if (o < .5) hueMark(c, v.hue, m, v.y - H - .28, .26, col);
+      if (o > .8 && !r.calm) for (let i = 0; i < (v.big ? 14 : 4); i++) { const f = (t * .25 + hash(i + v.seed)) % 1; c.globalAlpha = Math.sin(f * Math.PI) * .7; disc(c, v.x + hash(i * 3 + v.seed) * v.w + Math.sin(t + i) * .2, v.y - .3 - f * (v.big ? 3.4 : 1.6), .05, '#fff3c0'); } c.globalAlpha = 1;
+    },
+  },
+  budSign: {
+    z: -3,
+    draw(c, v, r) {
+      const { x, y, w, h } = v; c.lineCap = c.lineJoin = 'round'; c.strokeStyle = '#6b5a2c'; c.lineWidth = .2; for (const k of [.5, w - .5]) { c.beginPath(); c.moveTo(x + k, y + .3); c.lineTo(x + k, 11.1); c.stroke(); }
+      c.beginPath(); c.roundRect(x, y, w, h, .25); c.fillStyle = '#d9c9a4'; c.fill(); c.strokeStyle = '#8a7a45'; c.lineWidth = .1; c.stroke();
+      [1, -1].forEach((d, i) => {
+        const yy = y + .72 + i * 1.2, bx = x + .75; c.fillStyle = '#6f8f5c'; c.beginPath(); c.moveTo(bx, yy + .45); c.bezierCurveTo(bx - .55, yy + .2, bx - .4, yy - .3, bx, yy - .55); c.bezierCurveTo(bx + .4, yy - .3, bx + .55, yy + .2, bx, yy + .45); c.fill();
+        c.save(); c.translate(bx, yy + .08); c.scale(d, 1); c.strokeStyle = COL.cream; c.lineWidth = .08; c.beginPath(); c.moveTo(-.2, 0); c.lineTo(.18, 0); c.moveTo(.06, -.1); c.lineTo(.2, 0); c.lineTo(.06, .1); c.stroke(); c.restore();
+        // the same beats, numbered by size: small to large runs with the arrow
+        c.save(); c.translate(x + 2.6, yy); c.scale(d, 1); [.16, .16, .62].forEach((l, k) => { const px = [-.95, -.55, -.12][k]; c.beginPath(); c.roundRect(px, -.15, l, .3, .13); c.fillStyle = '#0f4f4c'; c.fill(); }); c.strokeStyle = '#0f4f4c'; c.lineWidth = .06; c.beginPath(); c.moveTo(-.95, .4); c.lineTo(.7, .4); c.moveTo(.56, .3); c.lineTo(.72, .4); c.lineTo(.56, .5); c.stroke(); c.restore();
+      });
+      void r; void h;
+    },
+  },
+  blinkTrail: { z: 12, draw(c, v) { const n = v.beats.length; if (!n) return; const wide = v.beats.reduce((a: number, b: number) => a + (b ? .5 : .2) + .16, -.16); let x = v.x - wide / 2; c.beginPath(); c.roundRect(x - .2, v.y - .24, wide + .4, .48, .24); c.fillStyle = 'rgba(7,48,47,.8)'; c.fill(); for (const b of v.beats) { const l = b ? .5 : .2; c.beginPath(); c.roundRect(x, v.y - .1, l, .2, .1); c.fillStyle = COL.yellow; c.fill(); x += l + .16; } } },
 });
+/** Blend two #rrggbb colours. */
+function mixCol(a: string, b: string, t: number) { const h = (s: string, i: number) => parseInt(s.slice(i, i + 2), 16); return `rgb(${[1, 3, 5].map(i => Math.round(mix(h(a, i), h(b, i), t))).join()})`; }
 function stem(c: C2, x: number, y: number, h: number) { c.strokeStyle = '#4f7a3e'; c.lineWidth = .1; c.lineCap = 'round'; c.beginPath(); c.moveTo(x, y + .1); c.quadraticCurveTo(x + .1, y - h * .5, x, y - h); c.stroke(); disc(c, x, y - h, .14, '#8cbf5a'); }
 /** A papery ribbed pod you can stand on, with its string trailing beneath. */
 function lantern(c: C2, v: any, r: RC, col: string, dark: string, h: number, swell: number, squash: number) {
