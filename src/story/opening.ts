@@ -135,9 +135,9 @@ function meetEcho(s: Stage, T: number) {
 }
 function meetColour(s: Stage, T: number) {
   const { c } = s, pal = PALETTES[0]; fill(s, down(s, [0, '#58ac9d'], [.6, '#86c2a0'], [1, '#3b958a'])); puff(c, 4.6, -2, 4.6, 3.6, '#ffeec0', .5);
-  bake(s, 'meet-r', -5, -4, 13.6, 9.6, q => ranges(q, -5, 8.6, -.35, pal.hills, pal.mist, 6.1, .8), .75);
+  bake(s, 'meet-r', -5, -4, 17, 9.6, q => ranges(q, -5, 12, -.35, pal.hills, pal.mist, 6.1, .8), .75);
   for (let i = 0; i < 3; i++) puff(c, 1.5 + i * 2.4 + Math.sin(T * .25 + i * 2) * .6, 1 + i * .4, 3, .5, '#dff5ea', .3);
-  bake(s, 'meet-g', -5, .6, 13.6, 5, q => land(q, -5, 8.6, F, 5.6, { rock: '#12423f', lit: pal.rockLit, dark: pal.rockDark, moss: pal.moss, mossLit: pal.mossLit }, 9));
+  bake(s, 'meet-g', -5, .6, 17, 5, q => land(q, -5, 12, F, 5.6, { rock: '#12423f', lit: pal.rockLit, dark: pal.rockDark, moss: pal.moss, mossLit: pal.mossLit }, 9));
 }
 function hello(s0: Stage, t: number) {
   const T = t - M0, [x, y, z] = keys(T, [[0, 2.2, .75, 2.1], [1.6, 2, .75, 2.05], [4.4, 0, .45, 1.5], [10.8, 0, .4, 1.55], [13.4, 0, .1, 1.22], [18, 0, .1, 1.2]]);
