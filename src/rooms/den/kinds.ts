@@ -1,6 +1,6 @@
 /** What each sense makes of this place's things. */
 import { defineKinds, rectLine } from '../../core/kinds.ts';
-import { grumblePath } from '../../core/kinds.ts';
+import { NOTE_NAME, grumblePath } from '../../core/kinds.ts';
 import type { Ent } from '../../core/types.ts';
 
 const zig = (x: number, y: number, w: number) => { const p: number[] = []; for (let i = 0; i <= w * 2; i++) p.push(x + i / 2, y - (i % 2 ? .18 : .02)); return p; };
@@ -57,6 +57,23 @@ defineKinds({
   pupHole: {
     echo: e => ({ lines: [{ p: Array.from({ length: 13 }, (_, i) => Math.PI - i / 12 * Math.PI * 1).flatMap(a => [e.x + .9 + Math.cos(a) * .9, e.y + .9 - Math.sin(a) * .8]) }], ...(e.here > .5 && { sound: { x: e.x + .9, y: e.y + .7, k: 'giggle', rate: e.mood === 'joy' ? 2.2 : .5, amp: e.mood === 'joy' ? .8 : .3 }, ...(e.mood === 'joy' && { label: 'hee hee', lx: e.x + .9, ly: e.y - .3 }) }) }),
     light: e => ({ here: e.here, mood: e.mood ?? 'awake', look: e.look ?? 1, n: e.n }),
+  },
+
+  // ---- den-3
+  /** A lost grumbling. Its squeak answers a hum; its scarf is dyed wool. */
+  pup: {
+    echo: e => { const { x, y } = e, m = x + .45, a = e.mood === 'asleep'; return { hot: e.ring > 0, always: e.ring > 0, lines: [{ p: [x, y + .95, x - .02, y + .5, x + .12, y + .2, x + .05, y - .12, x + .32, y + .06, m, y + .04, x + .58, y + .06, x + .85, y - .12, x + .78, y + .2, x + .92, y + .5, x + .9, y + .95], smooth: true }], ...(e.ring > 0 && { label: a ? 'zzz' : NOTE_NAME[e.note], lx: m, ly: y - .35 }), sound: { x: m, y: y + .4, k: a ? 'purr' : 'patter', rate: a ? .4 : e.walk ? 2.5 : .7, amp: a ? .35 : .25 } }; },
+    light: e => ({ hue: e.known || (e.lit ?? 0) > 0 ? e.hue : '', mood: e.mood, face: e.face, walk: e.walk, n: e.n }),
+  },
+  /** A bed of roots in half a boat. */
+  nest: {
+    echo: e => ({ lines: [{ p: [e.x - .1, e.y - .1, e.x + .25, e.y + .6, e.x + .7, e.y + .8, e.x + 1.5, e.y + .8, e.x + 1.95, e.y + .6, e.x + 2.3, e.y - .1], smooth: true }] }),
+    light: e => ({ hue: e.known || (e.lit ?? 0) > 0 ? e.hue : '', full: e.full, shake: e.shake }),
+  },
+  /** The big one, too tired to sleep. */
+  denWatcher: {
+    echo: e => ({ lines: [{ p: grumblePath(e as any), smooth: true }], sound: { x: e.x + e.w * .5, y: e.y + e.h * .42, k: 'breath', rate: .3, amp: e.lid > .8 ? .8 : .35 }, ...(e.lid > .75 && { label: 'aaah…', lx: e.x + e.w * .5, ly: e.y + 1.6 }) }),
+    light: e => ({ lid: Math.round(e.lid * 100) / 100, look: Math.round(e.look * 100) / 100 }),
   },
 });
 void rectLine;

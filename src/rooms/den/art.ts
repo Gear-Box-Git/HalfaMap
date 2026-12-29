@@ -1,8 +1,8 @@
 /** Pictures of this place's things, for Wick's half. */
-import { COL, brush, clamp, defineArt, disc, hash, rr, type C2, type Palette, type RC } from '../../render/base.ts';
+import { COL, HUE, HUE_DARK, brush, clamp, defineArt, disc, hash, hueMark, rr, type C2, type Palette, type RC } from '../../render/base.ts';
 import { dressPlace } from '../../render/backdrop.ts';
 import { drawGrumble } from '../../render/things.ts';
-import { curve, drawPup, fur, limb } from './fur.ts';
+import { curve, drawPup, drawWeary, fur, limb } from './fur.ts';
 
 const BONE = '#c9b08e', BONE_DARK = '#8f7462', FUNGUS = ['#7fe0cf', '#ffdf8c', '#ff9f8d'];
 
@@ -149,5 +149,21 @@ defineArt({
     },
     glow: v => ({ x: v.x + .9, y: v.y + .9, r: 2.2, c: '#ffb98a' }),
   },
+
+  // ---- den-3
+  pup: { z: 6, draw: (c, v, r) => drawPup(c, { x: v.x + .45, y: v.y + .95, face: v.face, walk: v.walk, hue: v.hue, mood: v.mood, seed: v.n + 1, s: 1.12 }, r), glow: v => v.mood === 'stare' ? { x: v.x + .45, y: v.y + .4, r: 1.6 } : null },
+  nest: {
+    z: 5, draw(c, v, r) {
+      const { x, y } = v, sh = v.shake && !r.calm ? Math.sin(r.t * 30) * .04 * v.shake : 0, H = v.hue ? HUE[v.hue] : '#8a6f6c', D = v.hue ? HUE_DARK[v.hue] : '#6b5558';
+      c.translate(sh, 0);
+      c.fillStyle = D; c.beginPath(); c.ellipse(x + 1.1, y + .16, 1.08, .3, 0, Math.PI, 0); c.fill();                       // wool at the back
+      c.beginPath(); c.moveTo(x - .22, y - .12); c.quadraticCurveTo(x + .05, y + .8, x + .6, y + .84); c.lineTo(x + 1.6, y + .84); c.quadraticCurveTo(x + 2.15, y + .8, x + 2.42, y - .12); c.quadraticCurveTo(x + 1.1, y + .42, x - .22, y - .12); c.fillStyle = '#6b4a3e'; c.fill(); brush(c, x - .2, y - .1, 2.6, 1, x, '#e0b088', '#1c0f10', 26);
+      c.strokeStyle = '#3d2822'; c.lineWidth = .045; for (const k of [.36, .58]) { c.beginPath(); c.moveTo(x + .02 + k * .2, y + k - .06); c.quadraticCurveTo(x + 1.1, y + k + .24, x + 2.18 - k * .2, y + k - .06); c.stroke(); }
+      c.fillStyle = H; c.beginPath(); c.moveTo(x - .1, y - .02); for (let i = 0; i <= 9; i++) c.quadraticCurveTo(x + .02 + (i - .5) * .24, y + .02 + Math.sin(i / 9 * Math.PI) * .12, x + .02 + i * .24, y + .06 + Math.sin(i / 9 * Math.PI) * .18); for (let i = 9; i >= 0; i--) c.quadraticCurveTo(x + .14 + i * .24, y + .48 + Math.sin(i / 9 * Math.PI) * .22, x + .02 + i * .24, y + .24 + Math.sin(i / 9 * Math.PI) * .2); c.fill();
+      if (v.hue) { disc(c, x + 1.1, y + .52, .3, H); hueMark(c, v.hue, x + 1.1, y + .52, .26, 'rgba(40,14,20,.85)'); } else { disc(c, x + 1.1, y + .52, .26, D); }
+    },
+    glow: v => v.full ? { x: v.x + 1.1, y: v.y, r: 2.6, c: '#ffcf9a' } : v.hue ? { x: v.x + 1.1, y: v.y + .3, r: 1.3 } : null,
+  },
+  denWatcher: { z: -5, draw: (c, v, r) => drawWeary(c, v, r, { lid: v.lid, look: v.look, mouth: v.lid > .8 ? 'smile' : 'sad' }) },
 });
-void rr; void clamp; void COL;
+void clamp;
