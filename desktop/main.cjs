@@ -22,6 +22,7 @@ const CSP = ["default-src 'self'", "script-src 'self'", "style-src 'self' 'unsaf
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.json': 'application/json', '.txt': 'text/plain; charset=utf-8' };
 
 if (SMOKE) app.setPath('userData', fs.mkdtempSync(path.join(os.tmpdir(), 'half-a-map-smoke-')));
+app.setAppUserModelId('half-a-map');
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
 app.enableSandbox();
 // The engine's own errands (component updates, dictionaries, reports) are switched off: the game talks to your friend and nobody else.
@@ -41,7 +42,7 @@ function open() {
   const area = screen.getPrimaryDisplay().workAreaSize, k = Math.min(1, area.width * .9 / 1280, area.height * .9 / 720);
   win = new BrowserWindow({
     width: Math.round(Math.max(800, 1280 * Math.max(k, Math.min(1.5, area.width * .7 / 1280, area.height * .7 / 720)))), height: Math.round(Math.max(450, 720 * Math.max(k, Math.min(1.5, area.width * .7 / 1280, area.height * .7 / 720)))),
-    minWidth: 800, minHeight: 450, useContentSize: true, show: false, backgroundColor: '#07302f', title: 'Half a Map', autoHideMenuBar: true, icon: path.join(__dirname, 'icon.png'),
+    minWidth: 800, minHeight: 450, useContentSize: true, show: false, backgroundColor: '#07302f', title: 'Half a Map', autoHideMenuBar: true, icon: path.join(__dirname, '../assets/icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true, webviewTag: false, devTools: !app.isPackaged, spellcheck: false, backgroundThrottling: false, additionalArguments: ['--halfamap-version=' + app.getVersion()] },
   });
   win.removeMenu();

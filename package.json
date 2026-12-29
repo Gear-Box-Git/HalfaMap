@@ -12,7 +12,9 @@
     "build": "node tools/build.mjs",
     "dev": "node tools/build.mjs --serve",
     "check": "tsc --noEmit",
-    "test": "node --test --test-reporter=dot 'tests/**/*.test.ts'"
+    "test": "node --test --test-reporter=dot 'tests/**/*.test.ts'",
+    "desktop": "node tools/build.mjs && electron .",
+    "package": "node tools/package.mjs"
   },
   "devDependencies": {
     "@electron/packager": "^20.3.1",
