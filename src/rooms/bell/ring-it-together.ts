@@ -15,7 +15,7 @@ const heart = (g: Game) => { const a = g.ent('bell').a, x = SPOTS[g.s.vars.spot]
 const facts = (v: Variant) => ({ spot: v.p, note: v.w + 1 });
 
 const room: RoomDef = {
-  id: 'bell-6', place: 4, name: 'Ring It Together', size: [62, 16], variants: [3, 3], minutes: 4, word: 12,
+  id: 'bell-6', place: 4, name: 'Ring It Together', size: [62, 16], variants: [3, 3], minutes: 5, word: 12,
   build(b, v) {
     const f = facts(v); b.walls().floor([[0, 12]]); b.spawn(3, 12, 1.8, 12).exit(58.6, 12);
     b.add('homecoming', 0, 0, 62, 16, { id: 'hc', glow: 0 }); b.add('haze', 0, -.5, 62, 1.6, { id: 'hz' });

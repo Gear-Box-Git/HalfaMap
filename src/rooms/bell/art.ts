@@ -268,7 +268,7 @@ haze: { z: 1, draw(c, v, r) { for (const [col, a] of [[r.pal.sky[0], 1], ['#7f65
   pathLamp: { z: 2, glow: v => v.on > 0 ? { x: v.x + v.w / 2, y: v.y + .4, r: 1.6 + v.on * 1.4 } : null, draw(c, v, r) { const x = v.x + v.w / 2, g = v.y + v.h; c.strokeStyle = DUSK.beam; c.lineWidth = .11; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - .3, g); c.quadraticCurveTo(x - .4, v.y - .3, x, v.y); c.stroke(); lamp(c, x, v.y, .85 + v.on * .12, v.hue, v.on, Math.sin(r.t * 1.6 + x) * .06, v.on > .5); } },
   oldWord: {
     z: 7, draw(c, v, r) {
-      const n = v.marks.length, x0 = v.x + v.w / 2, y0 = v.y + v.h / 2, live = r.calm ? 0 : 1; c.globalAlpha = v.show * .42; rr(c, v.x - .5, v.y - .35, v.w + 1, v.h + .7, 1.2); c.fillStyle = '#0b3b3a'; c.fill();
+      const n = v.marks.length, x0 = v.x + v.w / 2, y0 = v.y + v.h / 2, live = r.calm ? 0 : 1; c.globalAlpha = v.show * .62; rr(c, v.x - .5, v.y - .35, v.w + 1, v.h + .7, 1.2); c.fillStyle = '#0b3b3a'; c.fill();
       v.marks.forEach((m: { note?: number; long?: boolean }, i: number) => {
         const done = i < v.got, next = i === v.got, x = x0 + (i - (n - 1) / 2) * 1.2 + (next && v.no ? Math.sin(v.no * 40) * .08 : 0), y = y0 - (m.note ? (m.note - 2) * .5 : 0) - Math.max(0, Math.sin(Math.min(1, v.all / 1.4) * Math.PI)) * .3, s = next ? 1.1 + Math.sin(r.t * 4) * .1 * live : 1, col = m.note ? COL.coral : '#fff0bd';
         c.globalAlpha = v.show; if (done || next) halo(c, x, y, done ? 1 : .7, done ? .8 : .35);

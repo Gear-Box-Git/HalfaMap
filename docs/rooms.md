@@ -38,12 +38,12 @@ Keepsakes (index): rim-1 0, rim-3 1, rim-6 2, reed-2 3, reed-3 4, reed-5 5, mirr
 6. **The Ride** (4). Joyful and easy. It wakes glad and carries them down. Lean and call to steer, catch lanterns, no failing.
 
 ## The Bell (place 4): "everything together"
-1. **Lantern Village** (8). Wick's deaf neighbours speak in blinks. W: reads what they ask. P: hears what is wrong inside the houses. Do three kindnesses to be shown the way up.
+1. **Lantern Village** (8). Wick's deaf neighbours speak in blinks. W: reads what they ask. P: hears what is wrong inside the houses. Do three kindnesses to be shown the way up. In the wet house Pom first catches the drip, then follows pipes hidden in the wall and says "stop" when a tap that Wick is turning finds its quiet spot; three times, as the water finds other ways.
 2. **Ropes That Creak** (10). P: which ropes creak and will slip. W: which carry lit lanterns and must stay up. Climb and swing.
 3. **Counterweights** (11). Platforms balanced against each other. P: hears hidden weight inside stones. W: sees marks on the balance. Both load and ride.
 4. **Inside the Bell** (10). Murals on the inside show both peoples. P: engraved shapes and tones by echo. W: painted halves. Put the two halves of one story in order: this is where they understand.
-5. **Hang the Lanterns** (12). Re-hang each lantern where the bell can still swing. P: which hooks are clear of the swing. W: which paths of the village each lantern lights. All earlier ideas return.
-6. **Ring It Together** (4). A simple, big, joined ending. Pom sings, Wick shines, both pull; the split screen joins for good.
+5. **Hang the Lanterns** (12). Re-hang each lantern where the bell can still swing. P: which hooks are clear of the swing. W: which paths of the village each lantern lights. All earlier ideas return. Then the bell breathes: Pom carries a flame along the windy path and hears which side each gust comes from, and Wick reads the order of the lamps and shelters the flame with both wings.
+6. **Ring It Together** (5). A simple, big, joined ending. Pom sings, Wick shines, both pull; the split screen joins for good. Under the gallery the oldest of each people meet, and the friends say "friend" for them, blink and note in turn. The epilogue ends on the same word, and starts with the line already gone.
 
 ## Fog passages: one dark, one body
 Pom's player aims the horn and hums: three puffs of breath, which come back slowly. Wick's player steers. Both see the same echoes.
