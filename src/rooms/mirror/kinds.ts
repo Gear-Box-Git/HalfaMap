@@ -53,5 +53,24 @@ defineKinds({
   gearRod: { echo: e => { const [[ax, ay], [bx, by]] = e.ends, a = Math.atan2(by - ay, bx - ax), c = Math.cos(a) * 1.3, s = Math.sin(a) * 1.3; return { lines: [{ p: [ax + c, ay + s, bx - c, by - s], w: .14 }, cogLine(ax + c, ay + s, .5, 0, 8), cogLine(bx - c, by - s, .5, 0, 8)] }; } },
   roseWindow: { echo: e => ({ lines: [ringLine(cx(e), cy(e), e.w / 2)] }), light: e => ({ hue: e.hue, fill: r3(e.fill), on: e.on, sneeze: r3(e.sneeze), floor: e.floor }) },
   dozyBird: { echo: e => ({ lines: [ringLine(cx(e), cy(e), .45), { p: [e.x, e.y + e.h, e.x + e.w, e.y + e.h] }] }), light: e => ({ up: r3(e.up) }) },
+
+  /** Three. A picture of a mirror looks just like one, but nothing comes back when you call to it. */
+  swingMirror: {
+    echo: e => e.real ? { lines: [ringLine(cx(e), cy(e), e.w / 2 + .1), plate(e, e.ang), { p: [cx(e), e.y - .1, cx(e), 0], dash: true }], hot: !!e.held } : null,
+    light: e => ({ ang: r3(e.ang), hue: e.hue, ripple: r3(e.ripple) }),
+  },
+  pullRing: { echo: e => e.real ? { lines: [ringLine(cx(e), e.y + .5, .32), { p: [cx(e), e.y + .1, cx(e), e.top] }], hot: e.tug > 0 } : null, light: e => ({ hue: e.hue, tug: r3(e.tug), top: e.top }) },
+  glassTulip: { echo: e => ({ lines: [{ p: [e.x, e.y + .2, e.x + .3, e.y + 1.2, cx(e), e.y + 1.6, e.x + e.w - .3, e.y + 1.2, e.x + e.w, e.y + .2], smooth: true }, { p: [cx(e), e.y + 1.6, cx(e), e.y + e.h] }] }), light: e => ({ petals: e.petals, n: e.n, fill: r3(e.fill), glow: e.glow, sneeze: r3(e.sneeze) }) },
+  /** Looking-glass in the wall. The friends in it walk the wrong way. */
+  tallPane: { echo: e => ({ lines: [rectLine(e.x, e.y, e.w, e.h)] }), light: (e, g) => { const p = g.s.pom, w = g.s.wick, c = 2 * cx(e); return { px: r3(c - p.x), pf: p.face, wx: r3(c - w.x), wf: w.face }; } },
+  /** The last pane. Pom hears what the other Wick's shutter does; Wick sees where the other Pom points. */
+  truantGlass: {
+    echo: e => ({
+      lines: [rectLine(e.x, e.y, e.w, e.h), rectLine(e.x + .25, e.y + .25, e.w - .5, e.h - .5), ...Array.from({ length: e.n }, (_, i) => ringLine(cx(e) + (i - (e.n - 1) / 2) * 1.1, e.y - .5, i < e.step ? .36 : .2))],
+      ...(e.ring > 0 && !e.done && { label: e.blink[e.step] ? 'tiiing' : 'tink', lx: e.x + 7.1, ly: e.y + 2.4, sound: { x: e.x + 7.1, y: e.y + 4.4, k: 'ring', rate: e.blink[e.step] ? .8 : 2.5, amp: e.blink[e.step] ? 1 : .3 } }),
+      ...(e.laugh > 0 && { label: 'hee hee', lx: cx(e), ly: e.y + 2.2 }),
+    }),
+    light: e => ({ note: e.t > .2 && e.t < 1.7 && e.laugh <= 0 && !e.done ? e.note[e.step] : 0, step: e.step, n: e.n, laugh: r3(e.laugh), done: e.done, sang: e.sang > 0, blinked: e.blinked > 0 }),
+  },
 });
 export { cogLine, ringLine, plate, cx, cy, r3, NOTE_NAME };

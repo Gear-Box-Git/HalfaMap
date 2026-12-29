@@ -1,5 +1,7 @@
 /** Pictures of this place's things, for Wick's half. */
 import { COL, HUE, HUE_DARK, brush, clamp, defineArt, disc, hash, hueMark, mix, poly, rr, smoothPath, type C2, type Palette, type RC } from '../../render/base.ts';
+import { drawPom, drawWick } from '../../render/friends.ts';
+import type { Pose } from '../../core/scene.ts';
 import { dressPlace } from '../../render/backdrop.ts';
 
 const BRASS = '#c4893a', BRASS_LIT = '#f0c878', BRASS_DARK = '#75491f', GLASS = '#cdeef2', PALE = '#eafcff', SOOT = '#1b2b31', FLAME = '#fff3c4';
@@ -45,6 +47,13 @@ function flame(c: C2, x: number, y: number, s: number, r: RC) {
   const w = r.calm ? 0 : Math.sin(r.t * 9 + x) * .08; halo(c, x, y - s * .4, s * 2.6, '#ffdf8c', .75);
   for (const [k, col] of [[1, '#ffb45e'], [.7, COL.yellow], [.4, '#fff']] as const) { c.fillStyle = col; c.beginPath(); c.moveTo(x + w * s, y - s * 1.35 * k - s * .1); c.bezierCurveTo(x + s * .75 * k, y - s * .3, x + s * .42 * k, y + s * .12, x, y + s * .1); c.bezierCurveTo(x - s * .42 * k, y + s * .12, x - s * .75 * k, y - s * .3, x + w * s, y - s * 1.35 * k - s * .1); c.fill(); }
 }
+
+const pose = (who: 'pom' | 'wick', x: number, y: number, face: number, o: Partial<Pose> = {}): Pose => ({ who, x, y, vx: 0, vy: 0, face: face < 0 ? -1 : 1, ground: true, climb: false, glide: false, push: false, poof: 0, say: 0, still: 1, charge: 0, acting: 0, aim: 0, blink: 0, ...o });
+/** Silvered glass filling the current path. */
+function silver(c: C2, x: number, y: number, w: number, h: number) {
+  const g = c.createLinearGradient(x, y, x + w, y + h); g.addColorStop(0, '#3f8494'); g.addColorStop(.5, '#7fbcc7'); g.addColorStop(1, '#3a7486'); c.fillStyle = g; c.fill();
+}
+function sheen(c: C2, x: number, y: number, w: number, h: number) { c.fillStyle = '#fff'; for (const [a, b] of [[.12, .16], [.34, .05], [.72, .1]]) { c.globalAlpha = .13; c.beginPath(); c.moveTo(x + w * a + h * .3, y); c.lineTo(x + w * (a + b) + h * .3, y); c.lineTo(x + w * (a + b) - h * .1, y + h); c.lineTo(x + w * a - h * .1, y + h); c.fill(); } c.globalAlpha = 1; }
 
 defineArt({
   beamStar: {
@@ -139,6 +148,60 @@ defineArt({
       if (up > .2) { disc(c, -.2, -.6, .115, '#fff'); disc(c, -.23, -.59, .06, COL.ink); c.strokeStyle = COL.ink; c.lineWidth = .04; c.beginPath(); c.moveTo(-.34, -.77); c.lineTo(-.1, -.72); c.stroke(); }
       else { c.strokeStyle = COL.ink; c.lineWidth = .045; c.beginPath(); c.arc(-.21, -.62, .085, .3, 2.8); c.stroke(); }
       c.strokeStyle = '#93c4cc'; c.lineWidth = .05; for (const k of [-1, 0, 1]) { c.beginPath(); c.moveTo(0, -.8); c.quadraticCurveTo(k * .08, -.95, k * .13 + .05, -.98 - up * .08); c.stroke(); }
+    },
+  },
+  tallPane: {
+    z: -5, draw(c, v, r) {
+      const { x, y, w, h } = v; rr(c, x - .16, y - .16, w + .32, h + .4, .5); c.fillStyle = '#4b4a35'; c.fill();
+      rr(c, x, y, w, h, .4); silver(c, x, y, w, h); c.save(); rr(c, x, y, w, h, .4); c.clip();
+      c.globalAlpha = .42; if (v.px > x - 1.5 && v.px < x + w + 1.5) drawPom(c, pose('pom', v.px, y + h, -v.pf), r); c.globalAlpha = .42; if (v.wx > x - 1.5 && v.wx < x + w + 1.5) drawWick(c, pose('wick', v.wx, y + h, -v.wf), r); c.globalAlpha = 1;
+      sheen(c, x, y, w, h); c.restore(); c.strokeStyle = '#8d7a48'; c.lineWidth = .07; rr(c, x - .06, y - .06, w + .12, h + .2, .44); c.stroke();
+    },
+  },
+  swingMirror: {
+    z: 2, glow: v => ({ x: v.x + v.w / 2, y: v.y + v.h / 2, r: 1.8, c: '#cfeff2' }),
+    draw(c, v, r) {
+      const x = v.x + v.w / 2, y = v.y + v.h / 2, R = v.w / 2; chain(c, x, 0, y - R - .1);
+      if (v.ripple > 0 && !r.calm) { c.translate(x, y); c.transform(1, Math.sin(r.t * 9) * .1 * v.ripple, Math.sin(r.t * 13) * .12 * v.ripple, 1, 0, 0); c.translate(-x, -y); c.globalAlpha = 1 - v.ripple * .45; }
+      mirrorPlate(c, x, y, R - .08, v.ang, r, { hue: v.hue, ripple: v.ripple });
+      disc(c, x, y - R - .2, .34, HUE_DARK[v.hue]); disc(c, x, y - R - .2, .29, HUE[v.hue]); hueMark(c, v.hue, x, y - R - .2, .24, 'rgba(7,48,47,.8)');
+    },
+  },
+  pullRing: {
+    z: 1, draw(c, v) {
+      const x = v.x + v.w / 2, d = v.tug > 0 ? .12 : 0; chain(c, x, v.top, v.y + .2 + d); c.strokeStyle = BRASS_DARK; c.lineWidth = .2; c.beginPath(); c.arc(x, v.y + .5 + d, .3, 0, 7); c.stroke(); c.strokeStyle = HUE[v.hue]; c.lineWidth = .11; c.stroke();
+    },
+  },
+  glassTulip: {
+    z: -1, glow: v => v.fill > 0 || v.petals.length ? { x: v.x + v.w / 2, y: v.y + .8, r: 1.6 + v.petals.length * .5 + v.fill * 1.4, c: v.fill > 0 ? HUE[v.glow] : '#ffe9b0' } : null,
+    draw(c, v, r) {
+      const x = v.x + v.w / 2, y = v.y + 1.55, sn = v.sneeze > .7 && !r.calm ? Math.sin(r.t * 45) * .07 : 0, open = clamp(v.petals.length / v.n);
+      c.lineCap = 'round'; c.strokeStyle = '#5f9d7a'; c.lineWidth = .17; c.beginPath(); c.moveTo(x, v.y + v.h); c.quadraticCurveTo(x + .16, y + .5, x, y); c.stroke(); c.fillStyle = '#5f9d7a'; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(x, v.y + v.h); c.quadraticCurveTo(x + s * 1.1, v.y + v.h - .3, x + s * 1.25, v.y + v.h - 1.15); c.quadraticCurveTo(x + s * .35, v.y + v.h - .8, x, v.y + v.h); c.fill(); }
+      c.translate(x + sn, y); if (v.fill > 0) halo(c, 0, -.8, 2, HUE[v.glow], v.fill * .8);
+      const N = v.n === 1 ? 3 : v.n;
+      const petal = (a: number, col: string, al: number) => { c.save(); c.rotate(a * (1 + open * .5)); c.globalAlpha = al; c.fillStyle = col; c.beginPath(); c.moveTo(0, .1); c.bezierCurveTo(-.85, -.3, -.62, -1.3, 0, -1.75); c.bezierCurveTo(.62, -1.3, .85, -.3, 0, .1); c.fill(); c.globalAlpha = al * .6; c.strokeStyle = '#fff'; c.lineWidth = .05; c.beginPath(); c.moveTo(-.18, -.2); c.quadraticCurveTo(-.34, -.8, -.06, -1.35); c.stroke(); c.restore(); };
+      for (const s of [-1, 1]) petal(s * .95, '#9fd0d8', .5);
+      for (let i = 0; i < N; i++) { const q = v.n === 1 ? v.petals[0] : v.petals[i], a = (i - (N - 1) / 2) * .55; petal(a, q ? HUE[q] : '#c9e6ea', q ? .95 : .62); if (q) { c.save(); c.rotate(a * (1 + open * .5)); hueMark(c, q, 0, -.85, .3, 'rgba(7,48,47,.55)'); c.restore(); } }
+      c.fillStyle = '#4f8a6c'; c.beginPath(); c.ellipse(0, .06, .42, .24, 0, 0, 7); c.fill();
+      if (v.sneeze > 0) for (let i = 0; i < 8; i++) { const k = 1 - v.sneeze / 1.3, a = -2.6 + i * .3; c.globalAlpha = 1 - k; disc(c, Math.cos(a) * k * 2.4, -1.2 + Math.sin(a) * k * 2.2, .09, HUE[v.glow]); } c.globalAlpha = 1;
+    },
+  },
+  truantGlass: {
+    z: -3, glow: v => ({ x: v.x + v.w / 2, y: v.y + v.h * .6, r: 5.5, c: v.done ? '#ffe9b0' : '#8fc6cf' }),
+    draw(c, v, r) {
+      const { x, y, w, h } = v, fr = (g: number) => { c.beginPath(); c.moveTo(x - g, y + h); c.lineTo(x - g, y + 1.6); c.bezierCurveTo(x - g, y - g, x + 2.5, y - g, x + w / 2, y - g * 1.4); c.bezierCurveTo(x + w - 2.5, y - g, x + w + g, y - g, x + w + g, y + 1.6); c.lineTo(x + w + g, y + h); c.closePath(); };
+      fr(.42); c.fillStyle = BRASS_DARK; c.fill(); fr(.3); c.fillStyle = BRASS; c.fill(); fr(.08); c.fillStyle = BRASS_DARK; c.fill(); fr(0); silver(c, x, y, w, h); c.save(); fr(0); c.clip();
+      const f = y + h - 2.5;                                          // the floor in there is not quite our floor
+      for (let j = 0; j < 4; j++) for (let i = -9; i < 9; i++) { const a = f - .35 + j * j * .32, b = f - .35 + (j + 1) ** 2 * .32, m = x + w / 2, u = (k: number, q: number) => m + (k + (j % 2)) * (.5 + (q - f) * .34); c.fillStyle = i % 2 ? 'rgba(8,38,50,.5)' : 'rgba(205,238,242,.2)'; c.beginPath(); c.moveTo(u(i, a), a); c.lineTo(u(i + 1, a), a); c.lineTo(u(i + 1, b), b); c.lineTo(u(i, b), b); c.fill(); }
+      const L = v.laugh > 0 && !r.calm ? Math.abs(Math.sin(r.t * 12)) * .18 : 0, off = v.done ? 1 : 0, aim = v.note === 3 ? -1 : v.note === 1 ? 1 : 0;
+      c.globalAlpha = .9; c.save(); c.translate(x + 2.9 + off * 1, f - L); c.scale(1.45, 1.45); drawPom(c, pose('pom', 0, 0, 1, { acting: v.note ? 1 : 0, aim: aim * 1.6 }), r, { joy: v.done ? .6 : 0 }); c.restore();
+      if (v.note) {                                                    // its breath mists the glass: up, level or down
+        const a = -aim * -.72, bx = x + 4.15 + off, by = f - 1.75 + aim * .05; c.save(); c.translate(bx, by); c.rotate(a); c.lineCap = 'round'; for (let i = 0; i < 3; i++) { const q = r.calm ? .5 : (r.t * 1.1 + i / 3) % 1; c.globalAlpha = Math.sin(q * Math.PI) * .9; c.strokeStyle = '#fff'; c.lineWidth = .16; c.beginPath(); c.arc(q * 1.7 - .4, 0, .5 + q * .35, -.62, .62); c.stroke(); } c.globalAlpha = .85; c.fillStyle = '#fff'; c.beginPath(); c.moveTo(2.55, 0); c.lineTo(2, -.36); c.lineTo(2, .36); c.fill(); c.restore();
+      }
+      c.globalAlpha = .9; c.save(); c.translate(x + 7.3 - off * .8, f - L * .7); c.scale(1.3, 1.3); drawWick(c, pose('wick', 0, 0, v.done ? -1 : 1), r, { closed: !v.done, joy: v.done ? .6 : 0 }); c.restore(); c.globalAlpha = 1;
+      sheen(c, x, y, w, h); c.restore();
+      for (let i = 0; i < v.n; i++) { const q = x + w / 2 + (i - (v.n - 1) / 2) * 1.1, on = i < v.step; disc(c, q, y - .5, .34, BRASS_DARK); disc(c, q, y - .5, .25, on ? COL.yellow : '#2b5a68'); if (on) halo(c, q, y - .5, .9, '#ffdf8c', .7); }
+      if (v.sang) glint(c, x + 2.9, f - 2.7, .5, 1, COL.yellow); if (v.blinked) glint(c, x + 7.3, f - 3.4, .5, 1, COL.yellow);
     },
   },
 });
