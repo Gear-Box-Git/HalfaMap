@@ -91,8 +91,8 @@ export class Game {
     this.move(e, e.x + (x - e.x) / d * st, e.y + (y - e.y) / d * st);
     return false;
   }
-  /** Gently return someone to their last safe footing. */
-  poof(a: Actor) { if (a.poof <= 0 && this.s.phase === 'play') { a.poof = .7; a.vx = a.vy = 0; this.fx('poof', a.x, a.y - a.h / 2); } }
+  /** Gently return someone to their last safe footing. They stop standing on whatever let them down, or it would go on letting them down. */
+  poof(a: Actor) { if (a.poof <= 0 && this.s.phase === 'play') { a.poof = .7; a.vx = a.vy = 0; a.on = ''; a.ground = false; this.fx('poof', a.x, a.y - a.h / 2); } }
   /** The Grumble carries both friends back to the start. Puzzle progress is kept. */
   caught() { if (this.s.phase === 'play') { this.s.phase = 'caught'; this.s.phaseT = 0; this.fx('caught', this.s.pom.x, this.s.pom.y); } }
   /** The same trip, asked for from the pause menu when someone has lost their way. */

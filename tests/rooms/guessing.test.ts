@@ -93,6 +93,15 @@ test('reed-2, reed-3: after the crossing, a trip back to the start brings the bo
     after(g, function* (b) { yield* b.wait(1); g.home(); yield* b.wait(3); }); assert.ok(g.s.pom.x < 20 && g.s.vars[over] === 0); finish(g);
   }
 });
+test('reed-6: mud lets you down once, and then leaves you be', () => {
+  for (const i of five) for (const who of ['pom', 'wick'] as const) {
+    const g = setup('reed-6', i), t = g.all('tussock').find(e => e.id === 't00' ? e.soft : e.soft && e.id[1] === '0')!, a = g.s[who];
+    after(g, function* (b) {
+      Object.assign(a, { x: t.x + .6, y: t.y, sx: 8, sy: 10 }); yield* b.until(() => a.poof > 0, 3); yield* b.wait(1.2);
+      for (let k = 0; k < 180; k++) { assert.ok(a.poof <= 0, `${who} still sinking`); yield; } assert.ok(a.ground && a.x < 9);
+    }); finish(g);
+  }
+});
 test('rim-4: letting go of the wheel at the wrong door only jams it for a moment', () => {
   for (const i of five) {
     const g = setup('rim-4', i), V = g.s.vars, d = g.ent('door'), bad = [1, 2, 3].find(k => k !== V.way)!, on = (who: 'pom' | 'wick', id: string) => { const l = g.ent(id); Object.assign(g.s[who], { x: l.x + .5, y: l.y + l.h, sx: l.x + .5, sy: l.y + l.h }); };
