@@ -4,7 +4,7 @@ import { Game } from './core/game.ts';
 import { Bot } from './core/bot.ts';
 import { View } from './render/view.ts';
 import '@fontsource/grandstander/latin-700.css';
-import './render/things.ts';
+import './render/all-art.ts';
 
 const el = document.querySelector('canvas')!;
 let g: Game, b: Bot, script: Generator, view: View, over = false;
