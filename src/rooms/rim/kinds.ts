@@ -46,6 +46,11 @@ defineKinds({
     echo: e => ({ lines: [rectLine(e.x, e.y, e.w, e.h), ...[0, 1, 2, 3].flatMap(i => { const cx = e.x + e.w * (i + .5) / 4, cy = e.y + e.h / 2; return i % 2 ? [{ p: [cx - .3, cy, cx + .3, cy], dash: true }] : [...[1, 2, 3].map(n => ({ p: [cx - .42, cy + (2 - n) * .5, cx + .42, cy + (2 - n) * .5], w: .04 })), ring(cx, cy + (2 - e.cuts[i / 2]) * .5, .2), ring(cx, cy + (2 - e.cuts[i / 2]) * .5, .09)]; })] }),
     light: e => ({ hues: e.hues, lit: (e.lit ?? 0) > 0, done: e.done ?? 0 }),
   },
+  /** A row of carved faces. Their notes are cut into the rock; who has been hushed is only paint. */
+  singers: {
+    echo: e => ({ lines: [rectLine(e.x, e.y, e.w, e.h), ...[1, 2, 3].map(n => ({ p: [e.x + .3, e.y + e.h / 2 + (2 - n) * .55, e.x + e.w - .3, e.y + e.h / 2 + (2 - n) * .55], w: .04 })), ...e.choir.flatMap((n: number, i: number) => [.24, .11].map(r => ring(e.x + e.w * (i + .5) / 5, e.y + e.h / 2 + (2 - n) * .55, r)))] }),
+    light: e => ({ lit: (e.lit ?? 0) > 0, hush: e.hush, done: e.done ?? 0 }),
+  },
   /** Breath from the top of a pipe. */
   puffer: { light: e => ({ puff: Math.round(e.puff * 30) / 30, bad: Math.round(e.bad * 30) / 30 }) },
   // ---- Hollow Doors ----------------------------------------------------------------

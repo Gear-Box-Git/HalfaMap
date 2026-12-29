@@ -113,6 +113,19 @@ defineArt({
       }
     },
   },
+  singers: {
+    z: -3, glow: v => v.lit ? { x: v.x + v.w / 2, y: v.y + v.h / 2, r: v.w * .5 } : null,
+    draw(c, v, r) {
+      const { x, y, w, h } = v, R = h * .37; let k = 0; rr(c, x, y, w, h, .28); c.fillStyle = r.pal.rockDark; c.fill(); rr(c, x, y, w, h, .28); brush(c, x, y, w, h, x + y, '#cfe', '#000', 34); rr(c, x + .1, y + .1, w - .2, h - .2, .22); c.globalAlpha = .55; c.strokeStyle = v.lit ? COL.cream : r.pal.rockLit; c.lineWidth = .06; c.stroke(); c.globalAlpha = 1;
+      for (let i = 0; i < 5; i++) {
+        const cx = x + w * (i + .5) / 5, cy = y + h / 2, off = v.hush.includes(i); if (!v.lit) { c.globalAlpha = .35; disc(c, cx, cy, R, r.pal.rockLit); c.globalAlpha = 1; continue; }
+        const b = off ? 0 : sway(r, 3 + i * .3, .03); disc(c, cx, cy + b, R, off ? '#6f9c90' : COL.cream); c.beginPath(); c.arc(cx, cy + b, R, 0, TAU); brush(c, cx - R, cy - R, R * 2, R * 2, i + x, '#fff', '#401b10', 12);
+        for (const s of [-1, 1]) line(c, [cx + s * .38, cy - .14 + b, cx + s * .26, cy - (off ? .14 : .24) + b, cx + s * .14, cy - .14 + b], COL.ink, .07, true);
+        if (off) { line(c, [cx - .16, cy + .3, cx + .16, cy + .3], COL.ink, .08); cross(c, cx, cy, R * 1.02); }
+        else { c.fillStyle = '#7c3034'; c.beginPath(); c.ellipse(cx, cy + .28 + b, .17, .21, 0, 0, TAU); c.fill(); if (k++ < v.done) { c.strokeStyle = COL.yellow; c.lineWidth = .1; c.beginPath(); c.arc(cx, cy, R + .1, 0, TAU); c.stroke(); } }
+      }
+    },
+  },
   puffer: {
     z: 2, draw(c, v, r) {
       if (v.puff > 0) { const k = 1 - v.puff; c.globalAlpha = (1 - k) * .8; c.strokeStyle = COL.cream; c.lineWidth = .1; for (const d of [0, .5]) { c.beginPath(); c.ellipse(v.x, v.y - .1 - k * 1.3 - d * .8, .3 + k * .5, .13 + k * .14, 0, 0, TAU); c.stroke(); } }
