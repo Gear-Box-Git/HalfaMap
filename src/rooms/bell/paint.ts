@@ -144,6 +144,7 @@ export function cloud(c: C2, x: number, y: number, items: string[], t: number, d
     else if (k === 'shake') for (const d of [-1, 0, 1]) { c.strokeStyle = '#cc6257'; c.lineWidth = .08; c.beginPath(); c.moveTo(d * .24 - .05, -.35); c.quadraticCurveTo(d * .24 + .14, -.1, d * .24, .05); c.quadraticCurveTo(d * .24 - .14, .2, d * .24 + .05, .38); c.stroke(); }
     else if (k === 'dance') { disc(c, 0, -.28, .13, '#b98f4a'); c.strokeStyle = '#b98f4a'; c.lineWidth = .09; c.beginPath(); c.moveTo(0, -.12); c.lineTo(0, .16); c.lineTo(-.2, .42); c.moveTo(0, .16); c.lineTo(.26, .3); c.moveTo(-.3, -.2); c.lineTo(0, 0); c.lineTo(.3, -.24); c.stroke(); }
     else if (k === 'heart') { c.fillStyle = COL.coralDark; c.beginPath(); c.moveTo(0, .4); c.bezierCurveTo(-.7, -.05, -.32, -.6, 0, -.18); c.bezierCurveTo(.32, -.6, .7, -.05, 0, .4); c.fill(); }
+    else if (k === 'dark') { disc(c, 0, 0, .4, '#1c4248'); lamp(c, 0, -.34, .58, 'cream', 0); }
     else if (k === 'both') for (const d of [-1, 1]) { c.fillStyle = d < 0 ? COL.coral : COL.amber; c.beginPath(); c.arc(d * .18, 0, .24, 0, 7); c.fill(); }
     c.restore();
   });

@@ -80,4 +80,25 @@ defineKinds({
   clapper: { echo: e => { const x = mid(e), y = e.y + e.h, t = (px: number, py: number) => [x + px * Math.cos(e.a) - (py - e.y) * Math.sin(e.a), e.y + px * Math.sin(e.a) + (py - e.y) * Math.cos(e.a)]; return { lines: [{ p: [[-.2, e.y - 3], [-.25, y - 2.6], [-.7, y - 1.6], [-.9, y - .8], [0, y - .2], [.9, y - .8], [.7, y - 1.6], [.25, y - 2.6], [.2, e.y - 3]].flatMap(([a, b]) => t(a, b)), smooth: true }], always: e.free > 0, hot: e.free > 0 }; }, light: e => ({ a: e.a, free: e.free }) },
   clapperRope: { echo: e => ({ lines: [{ p: [mid(e), e.y, mid(e), e.y + e.h] }] }), light: e => ({ free: e.free, pull: e.pull, ready: !!e.ready }) },
   goldRing: { echo: e => { const lines = []; for (let k = 0; k < 4; k++) { const q = e.t - k * .28, R = q * e.speed; if (q > 0 && R < e.max) lines.push(ring(e.x, e.y, R, { w: .14 * (1 - R / e.max) + .03 }, 28)); } return { lines, always: true, hot: true }; }, light: e => ({ t: e.t, speed: e.speed, max: e.max }) },
+  // ---- bell-5
+  greatBell: { echo: e => ({ lines: [{ p: turned(bellPoints(0, 0, e.w, e.h), mid(e), e.y, e.a), close: true, smooth: true }] }), light: e => ({ a: e.a, warm: e.warm, ropes: e.ropes, t: e.t ?? 0 }) },
+  /** A lantern on the move. Paper, so Pom hears nothing of it but its bronze cap. */
+  hangLantern: { echo: e => ({ lines: [rectLine(e.x + e.w * .25, e.y, e.w * .5, .2)] }), light: e => ({ hue: e.hue, on: e.on, tilt: e.tilt ?? 0 }) },
+  /** Hook that may creak: Pom's fact. */
+  oldHook: { echo: e => ({ lines: [{ p: [e.x, e.y, mid(e), e.y, mid(e), e.y + .5, mid(e) - .3, e.y + .6], w: .1 }], ...(e.creaky && { label: 'crk', lx: e.x + 1.9, ly: e.y + .3, sound: { x: mid(e), y: e.y + .2, k: 'creak', rate: .6, amp: .25 } }) }), light: () => ({}) },
+  swingArm: { echo: e => ({ lines: [{ p: [mid(e), e.y, mid(e), e.y + e.h] }, { p: [mid(e), e.ly, mid(e) + e.dir * 1.5, e.ly] }] }), light: e => ({ ly: e.ly, dir: e.dir }) },
+  /** Three little ways home. One is still dark, and only Wick can see which. */
+  threeWays: { light: e => ({ dark: e.dark, ok: !!e.ok }) },
+  hangMirror: { echo: e => e.real ? { lines: [{ p: [mid(e) - Math.cos(e.ang) * e.w / 2, cy(e) - Math.sin(e.ang) * e.w / 2, mid(e) + Math.cos(e.ang) * e.w / 2, cy(e) + Math.sin(e.ang) * e.w / 2], w: .14 }, { p: [mid(e), cy(e), mid(e), cy(e) - 1] }] } : null, light: e => ({ ang: e.ang }) },
+  lampPost: { echo: e => ({ lines: [{ p: [mid(e), e.y + e.h, mid(e), e.y + 1] }, ring(mid(e), e.y + .5, .4)] }), light: e => ({ way: !!e.way, on: e.on, warm: e.warm }) },
+  tiedKnot: { echo: e => ({ lines: [ring(mid(e), cy(e), .3), { p: [mid(e), cy(e) + .3, mid(e), e.y + e.h + .6] }] }), light: e => ({ hue: e.hue, loose: e.loose > 0 }) },
+  clockPost: { echo: e => ({ lines: [rectLine(e.x, e.y, e.w, e.h)], hot: e.live && e.strong && e.beat < .5, ...(e.live && { label: e.beat < .55 ? (e.strong ? 'CLUNK!' : 'tick') : '', lx: mid(e), ly: e.strong ? e.y - .9 : e.y - .4, sound: { x: mid(e), y: e.y + .5, k: 'click', rate: 1, amp: .25 } }) }), light: e => ({ on: e.on }) },
+  pullRope: { echo: e => ({ lines: [{ p: [mid(e), e.y, mid(e), e.y + e.h], w: .09 }], hot: !!e.held }), light: e => ({ held: !!e.held }) },
+  napBasket: {
+    echo: e => ({ lines: [{ p: [e.x, e.y, e.x + .3, e.y + e.h, e.x + e.w - .3, e.y + e.h, e.x + e.w, e.y] }, { p: [e.x + .4, e.y, e.x + .7, e.y - .7, mid(e), e.y - .95, e.x + e.w - .7, e.y - .7, e.x + e.w - .4, e.y], smooth: true }], ...(!e.ok && { sound: { x: mid(e), y: e.y - .3, k: 'breath', rate: .3, amp: .4 } }), ...(e.snort > 0 && { label: 'snrk?!', lx: mid(e), ly: e.y - 1.5, hot: true, always: true }) }),
+    light: e => ({ peek: e.peek > 0, woke: e.woke, ok: !!e.ok, on: e.on }),
+  },
+  valley: { light: e => ({ n: e.n }) },
 });
+/** Points turned about (0, 0) then moved to (x, y). */
+function turned(p: number[], x: number, y: number, a: number) { const o: number[] = [], C = Math.cos(a), S = Math.sin(a); for (let i = 0; i < p.length; i += 2) o.push(x + p[i] * C - p[i + 1] * S, y + p[i] * S + p[i + 1] * C); return o; }
