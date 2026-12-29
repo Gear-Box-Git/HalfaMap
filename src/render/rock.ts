@@ -3,11 +3,11 @@ import type { Level } from '../core/types.ts';
 import { hash, type C2, type Palette } from './base.ts';
 
 export type Loop = number[];
-/** How far solid rock carries on past the room, in half units: further than any shape of window can see over the edge. */
+/** How far solid rock carries on past the room, in half units: further than any shape of window can see over the edge. Open sky and shafts carry on too. */
 const OVER = 90, SIDE = 60, UNDER = 24;
 /** Trace the borders of solid cells into closed loops of corners (rock on the right-hand side). */
 export function trace(L: Level): Loop[] {
-  const { cw, ch, cells } = L, at = (i: number, j: number) => i < -SIDE || i >= cw + SIDE || j < -OVER || j >= ch + UNDER ? 0 : i < 0 || i >= cw || j < 0 ? 1 : j >= ch ? (cells[(ch - 1) * cw + i] ? 1 : 0) : cells[j * cw + i] ? 1 : 0;
+  const { cw, ch, cells } = L, at = (i: number, j: number) => i < -SIDE || i >= cw + SIDE || j < -OVER || j >= ch + UNDER ? 0 : i < 0 || i >= cw ? 1 : j < 0 ? (cells[i] ? 1 : 0) : j >= ch ? (cells[(ch - 1) * cw + i] ? 1 : 0) : cells[j * cw + i] ? 1 : 0;
   const next = new Map<string, [number, number][]>(), put = (a: number, b: number, c: number, d: number) => { const k = a + ',' + b; next.set(k, [...(next.get(k) ?? []), [c, d]]); };
   for (let j = -OVER; j < ch + UNDER; j++) for (let i = -SIDE; i < cw + SIDE; i++) {
     if (!at(i, j)) continue;

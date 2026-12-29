@@ -371,7 +371,8 @@ function listenTo(g: Game) {                                     // sounds and c
     if (f.t === 'lean') learned.count('pom', 'lean');
     const d = Math.hypot(f.x - s.pom.x, f.y - s.pom.y), dw = Math.hypot(f.x - s.wick.x, f.y - s.wick.y), near = side === 'wick' ? dw : side === 'both' ? Math.min(d, dw) : d, pan = Math.max(-.8, Math.min(.8, (f.x - (side === 'wick' ? s.wick.x : s.pom.x)) / 12));
     sound.fx(f.t, f.v, f.s, pan, Math.max(.06, 1 / (1 + (near / 9) ** 2)));
-    if (side !== 'wick' && f.to !== 'wick') { const t = captionFor(f.t, f.v, f.s); hud.heard(f.t, f.v, t && d < 30 ? (d > 7 ? (f.x < s.pom.x ? '← ' : '') + t + (f.x > s.pom.x ? ' →' : '') : t) : null); }
+    if (side !== 'wick' && f.to !== 'wick') { const t = f.t === 'voice' ? null : captionFor(f.t, f.v, f.s);      // the ring and the lit chip already say that Pom called
+      hud.heard(f.t, f.v, t && d < 30 ? (d > 7 ? (f.x < s.pom.x ? '← ' : '') + t + (f.x > s.pom.x ? ' →' : '') : t) : null); }
   }
   seenFx = Math.max(seenFx, s.fxN);
   const nth: Record<string, number> = {}, l = side === 'wick' ? [] : pomScene(g).items.flatMap(v => v.sound ? [{ id: v.sound.k + (nth[v.sound.k] = (nth[v.sound.k] ?? 0) + 1), k: v.sound.k, rate: v.sound.rate, amp: v.sound.amp, pan: Math.max(-.8, Math.min(.8, (v.sound.x - s.pom.x) / 10)), gain: Math.max(0, 1 / (1 + (Math.hypot(v.sound.x - s.pom.x, v.sound.y - s.pom.y) / 7) ** 2) - .03) }] : []);

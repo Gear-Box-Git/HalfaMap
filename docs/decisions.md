@@ -18,3 +18,5 @@
 | 14 | All sound and music are synthesised in the game | Original by construction, tiny, and can react to play. |
 | 15 | Timing windows are half as long again online (`Options.online`, set by the host's side) | A beat heard on one computer, said over a call and answered on the other takes about .65 s. `tests/net/timing.test.ts` plays exactly that. |
 | 16 | Online, a guest may skip a scene but only *ask* to swap or skip a room | Either costs the host their place in the puzzle, and the guest may be a stranger. |
+| 17 | Pom's half keeps a faint outline of rock that calls have already reached (`src/render/heard.ts`), except in fog | The dark half was empty between calls and never felt like half of a *map*. Rock carries no clue (7) and Pom heard it already; pipes, gates, creatures and sounds are not kept, so calling still matters. |
+| 18 | Leaning in is offered after 25 seconds without a step forward, not at once | It was the brightest thing on the very first screen, and invited both players to spend their one look before they had talked. |

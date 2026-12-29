@@ -282,7 +282,8 @@ export class View {
   // ---- overlays ----------------------------------------------------------------------
   private words(p: Pose, w: Pose, X: number, Y: number, W: number, H: number, px: number, cam: Cam, side: Who | 'both') {
     const c = this.c; c.save(); c.setTransform(1, 0, 0, 1, X, Y); c.beginPath(); c.rect(0, 0, W, H); c.clip(); c.setTransform(px, 0, 0, px, X - cam.x * px, Y - cam.y * px);
-    for (const a of [p, w]) if (a.say) drawWord(c, a.say, ...headAt(a, a.who === 'pom' ? 2.7 : 3.4), .9 * this.o.text, side === 'both' ? (a.who === 'pom' ? 'pom' : 'wick') : side);
+    const s = .9 * this.o.text, P = headAt(p, 2.7), K = headAt(w, 3.4), left = P[0] <= K[0] ? -1 : 1, gap = p.say && w.say && Math.abs(P[1] - K[1]) < 1.5 * s ? Math.max(0, 3.05 * s - Math.abs(P[0] - K[0])) / 2 : 0;      // two speaking side by side make room
+    for (const [a, q, d] of [[p, P, left * gap], [w, K, -left * gap]] as const) if (a.say) drawWord(c, a.say, q[0] + d, q[1], s, side === 'both' ? a.who : side, clamp(-d / s, -1, 1));
     c.restore();
   }
   /** A small marker at the edge when the partner is out of view. */
