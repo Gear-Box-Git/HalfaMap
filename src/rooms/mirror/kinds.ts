@@ -1,5 +1,5 @@
 /** What each sense makes of this place's things. */
-import { NOTE_NAME, defineKinds, rectLine } from '../../core/kinds.ts';
+import { NOTE_NAME, archLine, defineKinds, rectLine } from '../../core/kinds.ts';
 import type { Ent } from '../../core/types.ts';
 
 type Line = { p: number[]; close?: boolean; smooth?: boolean; dash?: boolean; w?: number };
@@ -72,5 +72,28 @@ defineKinds({
     }),
     light: e => ({ note: e.t > .2 && e.t < 1.7 && e.laugh <= 0 && !e.done ? e.note[e.step] : 0, step: e.step, n: e.n, laugh: r3(e.laugh), done: e.done, sang: e.sang > 0, blinked: e.blinked > 0 }),
   },
+
+  /** Four. Pom hears a pane's note while it sings; Wick sees its colour and how full of light it is. */
+  songPane: {
+    echo: e => ({ lines: [archLine(e.x, e.y, e.w, e.h, { close: true }), { p: [cx(e), e.y, cx(e), e.y + e.h] }], hot: e.ring > 0, always: e.ring > 0, ...(e.ring > 0 && { label: NOTE_NAME[e.note], lx: cx(e), ly: e.y + e.h + .75 }) }),
+    light: e => ({ hue: e.hue, broken: e.broken, warm: r3(Math.max(e.warm / e.full, e.blaze ?? 0)), on: e.on, bloom: r3(e.bloom), shiver: r3(e.shiver), floor: e.floor }),
+  },
+  musicBox: {
+    echo: e => ({ lines: [rectLine(e.x, e.y, e.w, e.h), ringLine(e.x + .6, e.y + .75, .38), { p: [e.x + 1.05, e.y + .4, e.x + 1.65, e.y + .4, e.x + 1.05, e.y + .75, e.x + 1.65, e.y + .75, e.x + 1.05, e.y + 1.1, e.x + 1.65, e.y + 1.1] }], hot: e.play > 0, always: e.play > 0, ...(e.ring > 0 && { label: e.notes[e.at].map((n: number) => NOTE_NAME[n]).join(' + '), lx: cx(e), ly: e.y - .5, sound: { x: cx(e), y: cy(e), k: 'ring', rate: 1.2, amp: .8 } }) }),
+    light: (e, g) => ({ turn: e.play > 0 ? r3(g.time * 5) : 0 }),
+  },
+  lightScore: { light: e => ({ marks: e.marks, lit: (e.lit ?? 0) > 0, done: e.done }) },
+  organCase: { echo: e => ({ lines: [{ p: [e.x, e.y + e.h, e.x, e.y + 2.4, e.x + 1.4, e.y + .6, e.x + e.w - 1.4, e.y + .6, e.x + e.w, e.y + 2.4, e.x + e.w, e.y + e.h] }] }), light: e => ({ glory: r3(e.glory) }) },
+
+  /** Five. Lifts look alone to Wick; Pom hears the chains that join them, hidden in the rock above. */
+  chainLift: { echo: e => ({ lines: [rectLine(e.x, e.y, e.w, e.h), { p: [e.x + .1, e.y, e.x + .1, e.y - 2.1, cx(e), e.y - 2.6, e.x + e.w - .1, e.y - 2.1, e.x + e.w - .1, e.y] }] }), light: e => ({ roof: e.roof, shake: r3(e.shake), go: e.go }) },
+  weightPlaque: { light: e => ({ pips: e.clean || (e.lit ?? 0) > 0 ? e.pips : 0 }) },
+  chainRun: {
+    echo: (e, g) => { const a = g.ent(e.a), b = g.ent(e.b), ax = cx(a), bx = cx(b), d = Math.sign(bx - ax) * .3; return {
+      lines: [{ p: [ax, a.y - 2.6, ax, e.run + .3, ax + d, e.run, bx - d, e.run, bx, e.run + .3, bx, b.y - 2.6] }, ringLine(ax + d, e.run + .3, .3, {}, 8), ringLine(bx - d, e.run + .3, .3, {}, 8)],
+      hot: e.sing > 0, always: e.sing > 0, ...(e.sing > 0 && { label: e.groan ? 'grrrk' : 'clink', lx: cx(e.load === 'a' ? b : a), ly: (e.load === 'a' ? b : a).y - 3 }) }; },
+  },
+  dumbwaiter: { echo: e => ({ lines: [rectLine(e.x, e.y, e.w, e.h), { p: [cx(e), e.y - 1.4, cx(e), 5.5], dash: true }], sound: { x: cx(e), y: e.y + .2, k: 'creak', rate: .6, amp: .25 } }), light: () => ({}) },
+  glassCrate: { echo: e => ({ lines: [rectLine(e.x, e.y, e.w, e.h), { p: [e.x, e.y, e.x + e.w, e.y + e.h] }, { p: [e.x + e.w, e.y, e.x, e.y + e.h] }] }), light: () => ({}) },
 });
 export { cogLine, ringLine, plate, cx, cy, r3, NOTE_NAME };
