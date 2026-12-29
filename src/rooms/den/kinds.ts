@@ -75,5 +75,20 @@ defineKinds({
     echo: e => ({ lines: [{ p: grumblePath(e as any), smooth: true }], sound: { x: e.x + e.w * .5, y: e.y + e.h * .42, k: 'breath', rate: .3, amp: e.lid > .8 ? .8 : .35 }, ...(e.lid > .75 && { label: 'aaah…', lx: e.x + e.w * .5, ly: e.y + 1.6 }) }),
     light: e => ({ lid: Math.round(e.lid * 100) / 100, look: Math.round(e.look * 100) / 100 }),
   },
+
+  // ---- den-4
+  denPlank: { echo: e => ({ hot: e.t > 0, lines: [rectLine(e.x, e.y, e.w, .3, { dash: true })] }), light: e => ({ t: e.t }) },
+  /** Pom's pull cords. The tags are dyed. */
+  denCord: { echo: e => ({ lines: [{ p: [e.x + .25, e.y, e.x + .25, e.y + e.h - .5 + e.pull * .5] }, rectLine(e.x, e.y + e.h - .5 + e.pull * .5, .5, .4)] }), light: e => ({ hue: e.hue, pull: e.pull }) },
+  /** Wick's levers. Each works a rod that rings at its own pitch. */
+  denLever: { echo: e => ({ hot: e.ring > 0, always: e.ring > 0, lines: [{ p: [e.x, e.y + e.h, e.x + .1, e.y + .9, e.x + .5, e.y + .9, e.x + .6, e.y + e.h] }, { p: [e.x + .3, e.y + .9, e.x + .3 + (e.pull ? .45 : -.3), e.y + .1] }], ...(e.ring > 0 && { label: NOTE_NAME[e.note], lx: e.x + .3, ly: e.y - .3 }) }), light: e => ({ pull: e.pull }) },
+  denShutter: { echo: e => ({ lines: [rectLine(e.x, e.y, e.w, e.h)] }), light: e => ({ hue: e.hue, shake: e.shake }) },
+  denPlug: { echo: e => ({ hot: e.ring > 0, always: e.ring > 0, lines: [rectLine(e.x, e.y, e.w, e.h)], sound: { x: e.x + .45, y: e.y + .8, k: 'hum', rate: .6, amp: .3 }, ...(e.ring > 0 && { label: NOTE_NAME[e.note], lx: e.x + .45, ly: e.y - .35 }) }), light: e => ({ shake: e.shake }) },
+  /** A tooth of stone up in the roof. Pom hears it stir; Wick sees only what has already come out. */
+  denTooth: { echo: e => ({ hot: e.warn > 0, always: e.warn > 0, lines: [{ p: [e.x, e.y, e.x, e.y + e.h - .7, e.x + e.w * .25, e.y + e.h, e.x + e.w / 2, e.y + e.h - .5, e.x + e.w * .75, e.y + e.h, e.x + e.w, e.y + e.h - .7, e.x + e.w, e.y] }], ...(e.warn > 0 && { label: 'rrr' + (e.warn > .5 ? 'RR!' : ''), lx: e.x + .9, ly: 4.1, sound: { x: e.x + .9, y: 2.3, k: 'rumble', rate: 2 + e.warn * 3, amp: .5 + e.warn * .5 } }) }), light: e => e.out > 0 ? { out: Math.round(e.out * 100) / 100 } : null },
+  /** Puffballs make no noise until too late. */
+  denPuff: { echo: e => ({ lines: [{ p: [e.x, e.y + .7, e.x + .1, e.y + .25, e.x + .8, e.y, e.x + 1.5, e.y + .25, e.x + 1.6, e.y + .7], smooth: true }] }), light: e => ({ swell: e.swell, burst: e.burst }) },
+  heartRoot: { echo: e => ({ sound: { x: e.x + .5, y: 9.2, k: 'heart', rate: 1, amp: .6 }, hot: e.p > 0, always: e.p > 0, lines: [{ p: [e.x + .5, 10.2, e.x - .5, 9.1, e.x - .2, 8.3, e.x + .5, 8.8, e.x + 1.2, 8.3, e.x + 1.5, 9.1, e.x + .5, 10.2] }] }), light: e => ({ glow: e.w > 0 ? 1 : 0, open: e.open }) },
+  denRootDoor: { echo: e => ({ lines: [rectLine(e.x, e.y, e.w, e.h)] }), light: () => ({}) },
 });
 void rectLine;
