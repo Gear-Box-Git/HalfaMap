@@ -70,6 +70,8 @@ defineKinds({
   /** Floor pin. Pom hears a socket; only Wick sees whether it is holding the door. */
   pin: { echo: e => ({ lines: [ring(e.x + e.w / 2, e.y + e.h, .4)] }), light: e => ({ up: Math.round(e.up * 100) / 100 }) },
   cogdoor: { echo: e => ({ lines: [ring(e.x + e.w / 2, e.y + e.h / 2, e.h / 2, 18), ring(e.x + e.w / 2, e.y + e.h / 2, .8)] }), light: e => ({ turn: e.turn ?? 0 }) },
+  /** Unseen body of the wheel door. */
+  stopper: {},
   // ---- Cracked and Icy -------------------------------------------------------------
   /** Stair slab. `cracked` is Pom's, `icy` is Wick's. */
   slab: {
