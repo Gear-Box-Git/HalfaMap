@@ -115,7 +115,7 @@ const room: RoomDef = {
     for (const [i, who] of FRIENDS.entries()) {
       const a = s[who];
       if (!V.go) { if (a.x > 26 || a.y > 15) putBack(g, a, 5 + i, BASE); continue; }
-      if (V.home) continue;
+      if (V.home) { if (a.y < BASE + 2 * GAP) putBack(g, a, 7 + i, BASE + 3 * GAP); continue; }      // walked back to the start after it all? The way out is down here
       const mx = e.x + LONGBACK / 2 + (i ? -.9 : .9) * e.f;
       if (a.poof <= 0 && (Math.abs(a.x - mx) > 7 || a.y > e.y + 2.2 || a.y < e.y - 9)) g.poof(a);          // tumbled off? A tail scoops them up
       if (a.poof > 0) { a.sx = mx; a.sy = e.y; if (a.poof < .35) { a.x = mx; a.y = e.y; } continue; }
