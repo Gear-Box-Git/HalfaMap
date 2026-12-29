@@ -59,7 +59,7 @@ function pup(c: C2, x: number, y: number, s: number, r: RC, n: number, o: { asle
   for (const e of [-1, 1]) { if (o.asleep || o.cross) line(c, o.cross ? [e * .34, -.74, e * .12, -.62] : [e * .32, -.64, e * .22, -.57, e * .12, -.64], COL.yellow, .06, !o.cross); else { disc(c, e * .22, -.64, .13, COL.yellow); disc(c, e * .22 + .03, -.63, .06, COL.ink); } }
   line(c, o.cross ? [-.1, -.36, 0, -.42, .1, -.36] : [-.1, -.42, 0, -.36, .1, -.42], COL.plumDark, .05, true); c.restore();
 }
-const cross = (c: C2, x: number, y: number, R: number) => { for (const s of [-1, 1]) { line(c, [x - R, y - R * s, x + R * .1, y + .05, x + R, y + R * s], COL.ink, .3, true); line(c, [x - R, y - R * s, x + R * .1, y + .05, x + R, y + R * s], COL.cream, .16, true); } };
+const cross = (c: C2, x: number, y: number, R: number) => { for (const s of [-1, 1]) line(c, [x - R, y - R * s, x + R * .1, y + .05, x + R, y + R * s], '#a3202c', .15, true); };
 
 defineArt({
   flags: {
@@ -127,8 +127,8 @@ defineArt({
       rr(c, x, y, w, h, .3); c.fillStyle = r.pal.rockDark; c.fill(); rr(c, x, y, w, h, .3); brush(c, x, y, w, h, x + y, '#cfe', '#000', 30); rr(c, x + .1, y + .1, w - .2, h - .2, .24); c.globalAlpha = .6; c.strokeStyle = v.lit ? COL.cream : r.pal.rockLit; c.lineWidth = .06; c.stroke(); c.globalAlpha = 1;
       for (let i = 0; i < n; i++) {
         const cx = x + w * (i + .5) / n, cy = y + h / 2; if (!v.lit) { c.globalAlpha = .35; disc(c, cx, cy, R, r.pal.rockLit); c.globalAlpha = 1; continue; }
-        if (i === 0) { rr(c, cx - R * .75, cy - R, R * 1.5, R * 2, R * .7); c.fillStyle = HUE[v.cross]; c.fill(); hueMark(c, v.cross, cx, cy, R * .62, 'rgba(7,48,47,.75)'); cross(c, cx, cy, R * .95); }
-        else { disc(c, cx, cy, R * 1.1, v.sleeper > 0 ? '#ffe9b0' : '#315a55'); pup(c, cx, cy + R * .72, R * 1.25, r, 0, { asleep: true }); if (v.sleeper > 0) { c.fillStyle = COL.coral; const hx = cx + R * .95, hy = cy - R * .8; c.beginPath(); c.moveTo(hx, hy + .26); c.bezierCurveTo(hx - .5, hy - .05, hx - .22, hy - .38, hx, hy - .1); c.bezierCurveTo(hx + .22, hy - .38, hx + .5, hy - .05, hx, hy + .26); c.fill(); } else cross(c, cx, cy, R * .95); }
+        if (i === 0) { rr(c, cx - R * .75, cy - R, R * 1.5, R * 2, R * .7); c.fillStyle = HUE[v.cross]; c.fill(); hueMark(c, v.cross, cx, cy, R * .62, 'rgba(7,48,47,.75)'); cross(c, cx, cy, R * 1.12); }
+        else { disc(c, cx, cy, R * 1.1, v.sleeper > 0 ? '#ffe9b0' : '#9fc7bb'); pup(c, cx, cy + R * .72, R * 1.25, r, 0, { asleep: true }); if (v.sleeper > 0) { c.fillStyle = COL.coral; const hx = cx + R * .95, hy = cy - R * .8; c.beginPath(); c.moveTo(hx, hy + .26); c.bezierCurveTo(hx - .5, hy - .05, hx - .22, hy - .38, hx, hy - .1); c.bezierCurveTo(hx + .22, hy - .38, hx + .5, hy - .05, hx, hy + .26); c.fill(); } else cross(c, cx, cy, R * 1.12); }
       }
     },
   },
