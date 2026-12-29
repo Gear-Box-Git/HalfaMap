@@ -14,7 +14,7 @@ Keepsakes (index): rim-1 0, rim-3 1, rim-6 2, reed-2 3, reed-3 4, reed-5 5, mirr
 6. **Something Large, Asleep** (5). Built. First Grumble.
 
 ## The Reed Beds (place 1): "sound moves things"
-1. **Reeds That Bow** (4). P: which note bends which clump. W: which reeds are coral and sting. Sing a path flat without lowering a stinger onto a friend.
+1. **Reeds That Bow** (6). P: which note bends which clump. W: which reeds are coral and sting. Sing a path flat without lowering a stinger onto a friend. The last water grows curly young reeds that jump straight up again unless W's light rests on them: light walks Pom over, then Pom sings Wick over from the far bank.
 2. **Under the Stream** (5). P: stepping stones hidden under dark water. W: petals showing which way each current runs. Leaf boats and hops; both read the stream to cross.
 3. **Seedpod Lifts** (6). Pods rise when their note is sung. P: each pod's note. W: which pods are ripe (hold) or green (pop), and where the wind will take them. Wick rides while Pom sings, then the reverse with Wick's light warming pods.
 4. **The Frog Choir** (6). P: each frog's voice. W: the conductor heron's coloured cues and whose throat is lit. Conduct a round; frogs who sing out of turn giggle.

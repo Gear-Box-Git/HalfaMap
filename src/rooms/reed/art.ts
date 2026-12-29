@@ -88,14 +88,16 @@ defineArt({
         c.strokeStyle = cols[i % cols.length]; c.lineWidth = mix(.17, .1, up); c.beginPath(); c.moveTo(q[0] + rx, q[1]); c.quadraticCurveTo(q[2] + rx * .8 + fan * .3 * up, q[3] + dy, tx, ty); c.stroke();
         const ang = Math.atan2(ty - q[3], tx - q[2]), hl = .5 + hash(i + v.seed) * .3;
         c.save(); c.translate(tx, ty); c.rotate(ang);
+        if (v.jumpy && i % 3 === 0) { c.strokeStyle = known ? v.coral ? HUE.coral : HUE.yellow : '#9fb866'; c.lineWidth = .11; c.beginPath(); const D = v.dir * (i % 2 ? 1 : -1); for (let k = 0; k <= 12; k++) { const a = k * .55, R = .32 * (1 - k / 15); c.lineTo(hl + Math.sin(a) * R, D * (.32 - Math.cos(a) * R)); } c.stroke(); }
         if (known && v.coral) { c.strokeStyle = i % 2 ? HUE.coral : HUE_DARK.coral; c.lineWidth = .15; c.beginPath(); c.moveTo(-.1, 0); c.quadraticCurveTo(hl * .7, -.06, hl, (i % 2 ? .3 : -.3)); c.stroke(); c.fillStyle = COL.cream; c.beginPath(); c.moveTo(hl - .04, (i % 2 ? .18 : -.18)); c.lineTo(hl + .14, (i % 2 ? .44 : -.44)); c.lineTo(hl + .06, (i % 2 ? .16 : -.16)); c.fill(); }
         else { c.fillStyle = known ? i % 2 ? HUE.yellow : HUE_DARK.yellow : i % 2 ? '#5f6d3f' : '#4d5c3a'; c.beginPath(); c.ellipse(hl * .4, 0, hl * .62, .11, 0, 0, 7); c.fill(); }
         c.restore();
       }
       if (known) {                                                     // a painted tag keeps colour from being the only cue
-        const mx = mix(q[2], q[4], .12) + (v.bend > .5 ? v.dir * v.len * .42 : 0), my = mix(q[3], v.ry + .16, v.bend);
+        const mx = mix(q[2], q[4], .12) + (v.bend > .5 ? v.dir * v.len * .42 : v.dir * .14), my = mix(q[3], v.ry + .16, v.bend);
         disc(c, mx, my, .36, COL.deep); disc(c, mx, my, .29, HUE[hue]); hueMark(c, hue, mx, my, .24, 'rgba(7,48,47,.8)');
       } else { c.strokeStyle = '#35523a'; c.lineWidth = .12; const mx = mix(q[0], q[2], .8), my = mix(q[1], q[3], .8); c.beginPath(); c.moveTo(mx - .3, my); c.lineTo(mx + .3, my); c.stroke(); }
+      if (v.warm) { c.globalAlpha = .75; for (let i = 0; i < 6; i++) { const k = r.calm ? i / 6 : (r.t * .5 + i / 6) % 1; c.globalAlpha = .8 * (1 - k); disc(c, v.rx + v.dir * v.len * (.12 + ((i * .37) % .8)), v.ry - .1 - k * .9, .07, '#ffe9a6'); } c.globalAlpha = 1; }
       if (v.bend > .02 && v.bend < .98 && !r.calm) { c.strokeStyle = '#eef0b8'; c.globalAlpha = .35; c.lineWidth = .05; c.beginPath(); c.arc(v.rx, v.ry, v.len * .92, v.dir > 0 ? -(up) * 1.45 - .3 : Math.PI + up * 1.45, v.dir > 0 ? -(up) * 1.45 : Math.PI + up * 1.45 + .3); c.stroke(); }
     },
   },
