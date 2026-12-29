@@ -12,7 +12,7 @@ function modal(out: Float32Array, sr: number, f: number, parts: readonly Partial
   for (const [k, [r, a, tau]] of parts.entries()) {
     const w = 2 * Math.PI * f * r * (1 + spread * (k % 2 ? 1 : -1)) / sr; if (w > 2.4) continue;
     const g = Math.exp(-1 / (tau * sr)), c = 2 * Math.cos(w) * g, g2 = g * g; let y1 = 0, y2 = -Math.sin(w) * a / g;
-    const n = Math.min(out.length, Math.ceil(tau * 9 * sr));
+    const n = Math.min(out.length, Math.ceil(tau * 8 * sr));
     for (let i = 0; i < n; i++) { const y = c * y1 - g2 * y2; out[i] += y1; y2 = y1; y1 = y; }
   }
   const A = Math.ceil(attack * sr), Z = Math.min(out.length, Math.ceil(.08 * sr));
@@ -62,9 +62,9 @@ export class Synth {
     let w = this.waves.get(n); if (w) return w;
     const h = WAVES[n], im = new Float32Array([0, ...h]); w = this.c.createPeriodicWave(new Float32Array(im.length), im); this.waves.set(n, w); return w;
   }
-  private make(key: string, ch: number, dur: number, fill: (d: Float32Array[], sr: number) => void): AudioBuffer {
+  private make(key: string, ch: number, dur: number, fill: (d: Float32Array[], sr: number) => void, sr = this.c.sampleRate): AudioBuffer {
     let b = this.bufs.get(key); if (b) return b;
-    const sr = this.c.sampleRate; b = this.c.createBuffer(ch, Math.ceil(dur * sr), sr); fill(Array.from({ length: ch }, (_, i) => b!.getChannelData(i)), sr); this.bufs.set(key, b); return b;
+    b = this.c.createBuffer(ch, Math.ceil(dur * sr), sr); fill(Array.from({ length: ch }, (_, i) => b!.getChannelData(i)), sr); this.bufs.set(key, b); return b;
   }
   /** Buffer and playback rate for a struck instrument at a MIDI pitch. */
   struck(i: string, m: number): { b: AudioBuffer; rate: number; gain: number } {
@@ -72,7 +72,7 @@ export class Synth {
     return { b: this.make(i + base, 1, S.dur, (d, sr) => { modal(d[0], sr, hz(base), S.parts, S.attack); normalise(d); }), rate: hz(m) / hz(base), gain: S.gain };
   }
   bell(): AudioBuffer {                                    // strike note D3; each partial is a slightly mistuned pair, one in each ear, so it slowly beats
-    return this.make('great', 2, 17, (d, sr) => { d.forEach((x, i) => { modal(x, sr, 146.832, GREAT_BELL, .004, i ? .0011 : -.0006); modal(x, sr, 146.832, GREAT_BELL.slice(0, 5).map(([r, a, t]) => [r, a * .45, t * .9]), .004, i ? -.0009 : .0013); }); normalise(d); });
+    return this.make('great', 2, 17, (d, sr) => { d.forEach((x, i) => { modal(x, sr, 146.832, GREAT_BELL, .004, i ? .0011 : -.0006); modal(x, sr, 146.832, GREAT_BELL.slice(0, 5).map(([r, a, t]) => [r, a * .45, t * .9]), .004, i ? -.0009 : .0013); }); normalise(d); }, 22050);   // nothing in it above 1.5 kHz, so half rate is plenty
   }
   /** Soft looping noise with equal energy per octave. */
   pink(): AudioBuffer {

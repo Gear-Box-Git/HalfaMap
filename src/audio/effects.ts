@@ -45,7 +45,7 @@ const D = 62, A = 69, E = 76, up = (m: number) => m + 12;
 /** Pitched recipes: v is 1 low, 2 middle, 3 high, always at the sung pitches. */
 const PITCHED: Record<string, Recipe> = {
   note: (k, v) => { const f = sungHz(v); k.tone({ f: f * .965, f2: f, d: .09, a: .02 }); k.tone({ f, d: .95, a: .3, atk: .035, vib: 11 }); k.tone({ f, d: .9, a: .05, w: 'throat', atk: .06, to: k.filter('bandpass', 900, 2.5) }); k.air({ f: f * 2, q: 3, d: .5, a: .035 }); },
-  pipe: (k, v) => { const f = sungHz(v); k.tone({ f, d: 1.5, a: .13, w: 'organ', atk: .06, det: -3 }); k.tone({ f, d: 1.5, a: .11, w: 'organ', atk: .08, det: 4 }); k.air({ f: f * 3, q: 1.5, d: .14, a: .12 }); },
+  pipe: (k, v) => { const f = sungHz(v); k.tone({ f, d: 1.5, a: .19, w: 'organ', atk: .06, det: -3 }); k.tone({ f, d: 1.5, a: .16, w: 'organ', atk: .08, det: 4 }); k.air({ f: f * 3, q: 1.5, d: .14, a: .12 }); },
   frog: (k, v) => { const f = sungHz(v), g = k.y.c.createGain(), l = k.y.c.createOscillator(), h = k.y.c.createGain(); g.gain.value = .55; h.gain.value = .45; l.type = 'triangle'; l.frequency.value = 27; l.connect(h).connect(g.gain); g.connect(k.out); l.start(k.t); l.stop(k.t + .8); k.nodes.push(g, l, h); k.tone({ f, d: .42, a: .34, w: 'small', atk: .02, to: g }); k.tone({ f: f * .5, d: .3, a: .06, w: 'throat', to: g }); },
   pup: (k, v) => { const f = sungHz(v); k.tone({ f, d: .3, a: .22, w: 'small', atk: .04 }); k.tone({ f, at: .34, d: .5, a: .2, w: 'small', atk: .05, vib: 22 }); k.air({ f: 500, q: .8, d: .3, a: .06 }); },
   pane: (k, v) => { k.hit('glass', SUNG[v!], .55); k.tone({ f: sungHz(v), d: 1, a: .07, w: 'glasspad', atk: .2 }); },
@@ -55,6 +55,7 @@ const PITCHED: Record<string, Recipe> = {
   sigh: (k, v) => { const f = sungHz(v); k.tone({ f, d: 1.1, a: .15, w: 'horn', atk: .3 }); k.tone({ f: f / 2, d: 1.1, a: .12, w: 'throat', atk: .3, to: k.filter('lowpass', 420) }); k.air({ f: 420, f2: 260, d: 1.1, a: .25, atk: .35 }); },
   hum: (k, v) => { const f = sungHz(v); k.tone({ f, d: 1.1, a: .24, w: 'bass', atk: .12, vib: 8 }); k.tone({ f: f / 2, d: 1.1, a: .05, w: 'horn', atk: .15 }); },
   ring: (k, v) => k.hit('handbell', SUNG[v!], .6),
+  squeak: (k, v) => { const f = sungHz(v); k.tone({ f: f * .9, f2: f, d: .06, a: .05, w: 'small' }); k.tone({ f, at: .03, d: .36, a: .22, w: 'small', atk: .03 }); },
 };
 for (const [a, b] of [['tone', 'chime'], ['croak', 'frog'], ['lily', 'pod'], ['reed', 'pod'], ['bowl', 'ring'], ['organ', 'pipe'], ['sing', 'note'], ['glass', 'pane'], ['pupnote', 'pup']]) PITCHED[a] = PITCHED[b];
 
@@ -74,7 +75,7 @@ const FIXED: Record<string, Recipe> = {
   hop: (k, _v, s) => s === 'wick' ? k.air({ f: 700, f2: 1700, q: .8, d: .22, a: .18, atk: .05 }) : (k.tone({ f: 196, f2: 330, d: .14, a: .11, w: 'horn' }), k.air({ f: 400, f2: 700, d: .1, a: .1 })),
   land: (k, v = 5) => { const a = Math.min(1, v / 14); k.skin(.12 + a * .3, 1.3 - a * .3); k.air({ f: 420, f2: 200, d: .12, a: .16 + a * .2 }); },
   poof: k => { k.air({ f: 500, f2: 1600, q: .6, d: .35, a: .3, atk: .04 }); [81, 78, 74].forEach((m, i) => k.hit('kalimba', m, .22, .05 + i * .07)); },
-  creak: (k, v) => { const p = n3(v) ? .75 + v * .2 : 1, to = k.filter('bandpass', 760 * p, 2.2); for (let i = 0; i < 7; i++) k.tone({ at: i * .055 + (i % 3) * .012, f: (190 + i * 14) * p, f2: (215 + i * 12) * p, d: .06, a: .13 * (1 - Math.abs(i - 3) * .12), w: 'throat', to }); },
+  creak: (k, v) => { const p = n3(v) ? .75 + v * .2 : 1, to = k.filter('bandpass', 760 * p, 2.2); for (let i = 0; i < 7; i++) k.tone({ at: i * .055 + (i % 3) * .012, f: (190 + i * 14) * p, f2: (215 + i * 12) * p, d: .1, a: .75 * (1 - Math.abs(i - 3) * .12), w: 'throat', to }); },
   click: (k, v) => { k.hit('marimba', v === 1 ? 67 : 79, .42); k.air({ f: 2300, q: 1.5, d: .025, a: .28 }); if (v === 1) k.skin(.14, 1.8); },
   clack: k => { k.hit('marimba', 74, .4); k.hit('marimba', 69, .34, .07); k.air({ f: 1500, q: 1.2, d: .04, a: .3 }); },
   tick: k => { k.hit('marimba', 86, .26); k.air({ f: 2600, q: 2, d: .02, a: .16 }); },
@@ -83,7 +84,7 @@ const FIXED: Record<string, Recipe> = {
   open: k => { k.air({ f: 260, f2: 460, q: 1.2, d: .9, a: .34, atk: .15 }); k.skin(.25, .8, .85); [D, A, up(D)].forEach((m, i) => k.hit('kalimba', m, .3, .12 + i * .13)); },
   close: k => { k.air({ f: 460, f2: 240, q: 1.2, d: .7, a: .32, atk: .1 }); k.skin(.32, .75, .65); },
   unsure: k => { k.tone({ f: 330, f2: 294, d: .16, a: .15, w: 'horn' }); k.tone({ at: .2, f: 300, f2: 247, d: .28, a: .15, w: 'horn', vib: 30 }); },
-  solved: k => { [D, A, E, up(D), up(66)].forEach((m, i) => { k.hit('celesta', m, .42, i * .11); k.hit('kalimba', m - 12, .22, i * .11); }); k.tone({ at: .45, f: hz(D), d: 1.2, a: .07, w: 'horn', atk: .2 }); k.tone({ at: .45, f: hz(A), d: 1.2, a: .06, w: 'horn', atk: .2 }); },
+  solved: k => { [D, A, E, up(D), up(66)].forEach((m, i) => { k.hit('celesta', m, .3, i * .11); k.hit('kalimba', m - 12, .16, i * .11); }); k.tone({ at: .45, f: hz(D), d: 1.2, a: .07, w: 'horn', atk: .2 }); k.tone({ at: .45, f: hz(A), d: 1.2, a: .06, w: 'horn', atk: .2 }); },
   keepsake: (k, v = 0) => { const T = [[74, 76, 81], [76, 74, 81], [69, 76, 74], [81, 76, 86], [74, 81, 76]][v % 5]; T.forEach((m, i) => k.hit('glass', m, .38, i * .17)); k.hit('celesta', up(T[2]) - (v > 7 ? 12 : 0), .22, .6); },
   crunch: k => { for (let i = 0; i < 6; i++) k.air({ at: i * .032, f: 700 + (i * 577) % 900, q: 1.6, d: .045, a: .4 - i * .045 }); k.skin(.16, 1.5); },
   crack: k => { for (let i = 0; i < 4; i++) k.air({ at: i * .05 + (i > 1 ? .05 : 0), f: 1300 - i * 170, q: 2, d: .035, a: .42 }); k.hit('marimba', 57, .25); },
@@ -100,10 +101,21 @@ const FIXED: Record<string, Recipe> = {
   drip: k => { k.tone({ f: 620, f2: 1180, d: .06, a: .17, w: 'horn', atk: .004 }); k.tone({ at: .1, f: 780, f2: 1300, d: .04, a: .06, w: 'horn', atk: .004 }); },
   glow: k => { k.tone({ f: hz(up(D)), d: .9, a: .07, w: 'glasspad', atk: .3 }); k.tone({ f: hz(up(A)), d: .9, a: .045, w: 'glasspad', atk: .35 }); k.hit('celesta', 86, .1, .1); },
   squeak: k => { k.tone({ f: 700, f2: 980, d: .1, a: .13, w: 'small' }); k.tone({ at: .13, f: 800, f2: 1050, d: .09, a: .1, w: 'small' }); },
-  purr: k => { const g = k.y.c.createGain(), l = k.y.c.createOscillator(), h = k.y.c.createGain(); g.gain.value = .5; h.gain.value = .5; l.frequency.value = 23; l.connect(h).connect(g.gain); g.connect(k.out); l.start(k.t); l.stop(k.t + 2); k.nodes.push(g, l, h); const f = k.filter('lowpass', 480, .8, g); k.tone({ f: 82, f2: 76, d: 1.2, a: .55, w: 'throat', atk: .2, to: f }); k.air({ f: 260, d: 1.2, a: .35, atk: .2, to: g }); },
+  purr: k => { const g = k.y.c.createGain(), l = k.y.c.createOscillator(), h = k.y.c.createGain(); g.gain.value = .5; h.gain.value = .5; l.frequency.value = 23; l.connect(h).connect(g.gain); g.connect(k.out); l.start(k.t); l.stop(k.t + 2); k.nodes.push(g, l, h); const f = k.filter('lowpass', 480, .8, g); k.tone({ f: 82, f2: 76, d: 1.2, a: .36, w: 'throat', atk: .2, to: f }); k.air({ f: 260, d: 1.2, a: .35, atk: .2, to: g }); },
   giggle: k => [0, 1, 2, 3, 4].forEach(i => k.tone({ at: i * .1, f: 520 + (i % 2) * 90 - i * 22, f2: 610 - i * 20, d: .07, a: .16, w: 'small' })),
   hiccup: k => { k.tone({ f: 260, f2: 560, d: .08, a: .2, w: 'small' }); k.air({ f: 900, d: .04, a: .12 }); },
-  knock: k => [0, .16].forEach(a => { k.hit('marimba', 57, .45, a); k.air({ at: a, f: 700, d: .03, a: .25 }); }),
+  knock: (k, v = 1) => {                                   // 0 solid, 1 hollow, 2 hollow with someone breathing behind
+    [0, .17].forEach(a => { if (v === 0) { k.skin(.3, 1.7, a); k.air({ at: a, f: 300, d: .04, a: .3 }); } else { k.hit('marimba', 57, .5, a); k.tone({ at: a, f: 220, d: .22, a: .12, w: 'bass' }); k.air({ at: a, f: 700, d: .03, a: .22 }); } });
+    if (v === 2) { k.air({ at: .55, f: 330, f2: 480, d: .6, a: .3, atk: .25 }); k.air({ at: 1.25, f: 430, f2: 230, d: .8, a: .3, atk: .25 }); }
+  },
+  tok: k => { k.hit('marimba', 62, .42); k.air({ f: 1100, q: 2, d: .03, a: .25 }); },
+  boing: k => { k.tone({ f: 147, f2: 247, d: .4, a: .22, w: 'horn', vib: 60 }); k.tone({ f: 294, f2: 440, d: .25, a: .07, w: 'small' }); },
+  sting: k => { k.tone({ f: 880, f2: 520, d: .1, a: .12, w: 'small' }); k.air({ f: 1800, d: .04, a: .16 }); },
+  buzz: k => { for (let i = 0; i < 9; i++) k.tone({ at: i * .045, f: 165 + (i % 3) * 6, d: .05, a: .16, w: 'throat', atk: .008 }); },
+  chirr: k => { for (let i = 0; i < 5; i++) k.tone({ at: i * .05, f: 560 + i * 24, d: .045, a: .13, w: 'small', atk: .006 }); },
+  crackle: k => { for (let i = 0; i < 3; i++) k.air({ at: i * .07 + i % 2 * .04, f: 1300 + i * 350, d: .035, a: .8, atk: .002 }); },
+  inhale: (k, v = 1) => v ? (k.air({ f: 260, f2: 560, q: .8, d: 1.7, a: .4, atk: .7 }), k.tone({ f: 65, f2: 82, d: 1.6, a: .1, w: 'throat', atk: .6, to: k.filter('lowpass', 300) })) : k.air({ f: 480, f2: 820, q: 1.2, d: .7, a: .22, atk: .25 }),
+  exhale: k => k.air({ f: 480, f2: 230, q: .8, d: 1.6, a: .4, atk: .4 }),
   rattle: k => { for (let i = 0; i < 6; i++) k.hit('marimba', 72 + (i * 5) % 7, .2, i * .055); },
   blink: (k, v) => v ? (k.hit('celesta', 86, .16), k.tone({ f: hz(86), d: .4, a: .02, w: 'glasspad', atk: .05 })) : k.hit('celesta', 86, .12),
   say: (k, v = 1, s) => { const W = WORDS[v]; if (!W) return; if (s === 'wick') { let t = 0; for (const b of W.blinks) { k.hit('celesta', b ? 81 : 86, .15, t); t += b ? .26 : .15; } } else W.notes.forEach((n, i) => k.tone({ at: i * .21, f: sungHz(n), d: i === 2 ? .34 : .17, a: .17, w: 'small', atk: .025 })); },
@@ -112,14 +124,14 @@ const FIXED: Record<string, Recipe> = {
   wake: k => { k.grumble(0, .55, 72, 104, .42, 340, 640); k.grumble(.6, 1.2, 98, 66, .46, 600, 280); k.skin(.25, .55, .55); },
   settle: k => { k.grumble(0, 1.6, 84, 58, .3, 420, 190); k.air({ at: .9, f: 360, f2: 170, q: .7, d: 1.3, a: .34, atk: .4 }); },
   caught: k => { k.air({ f: 260, f2: 620, q: .7, d: .5, a: .5, atk: .1 }); k.grumble(.1, .7, 88, 74, .34, 480, 320); [74, 69, 62].forEach((m, i) => k.hit('kalimba', m, .22, .5 + i * .12)); },
-  snore: k => { k.grumble(0, 1.1, 62, 74, .32, 240, 380); k.air({ at: 1.2, f: 380, f2: 200, q: .7, d: 1.1, a: .3, atk: .3 }); },
+  snore: (k, v = 1) => v ? (k.grumble(0, 1.3, 62, 76, .36, 240, 400), k.grumble(1.2, 1.7, 74, 58, .3, 380, 200), k.air({ at: 1.3, f: 380, f2: 200, q: .7, d: 1.5, a: .28, atk: .3 })) : (k.grumble(0, .3, 88, 104, .3, 420, 620), k.air({ at: .3, f: 620, f2: 380, d: .25, a: .16, atk: .05 })),
   yawn: k => { k.grumble(0, 1.9, 74, 112, .3, 260, 720); k.grumble(1.7, .9, 110, 62, .26, 640, 240); },
   bell: k => { k.great(.8); k.skin(.3, .6); },
 };
 for (const [a, b] of [['shut', 'close'], ['gate', 'open'], ['wind', 'gust'], ['swing', 'whoosh'], ['flap', 'whoosh'], ['bubble', 'pop'], ['plop', 'drip'], ['lever', 'clack'], ['gear', 'rattle'], ['ratchet', 'rattle'], ['lock', 'clack'], ['latch', 'clack'], ['shine', 'glow'], ['light', 'glow'], ['lit', 'glow'], ['sparkle', 'chime'], ['good', 'chime'], ['snort', 'wake'], ['gasp', 'hiccup'], ['laugh', 'giggle'], ['push', 'scrape'], ['drop', 'thud'], ['bump', 'thud'], ['break', 'crack'], ['snap', 'crack'], ['leaf', 'rustle'], ['cloth', 'rustle'], ['toll', 'bell'], ['rope', 'creak'], ['slip', 'creak'], ['wobble', 'unsure'], ['wrong', 'unsure']]) FIXED[a] = FIXED[b];
 export const FX_NAMES = [...Object.keys(FIXED), ...Object.keys(PITCHED).filter(n => !FIXED[n])];
 /** Sounds that carry a tune or clue: the music makes room for these. */
-export const CLUE = /^(note|pipe|frog|croak|pup|pane|pod|lily|reed|shell|sigh|hum|tone|organ|bowl|glass|sing|click|tick|chime|ring|creak|drip|say|bell|toll)(-|$)/;
+export const CLUE = /^(note|pipe|frog|croak|pup|pane|pod|lily|reed|shell|sigh|hum|tone|organ|bowl|glass|sing|click|tick|chime|ring|creak|drip|knock|tok|squeak|snore|inhale|say|bell|toll)(-|$)/;
 const hash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
 
 /** Build a sound by name. Unknown names get a short soft blip of their own. */
@@ -127,5 +139,5 @@ export function playFx(k: Kit, t: string, v: number | undefined, s: string | und
   const m = /^(.+)-(low|mid|high)$/.exec(t); if (m) { t = m[1]; v = m[2] === 'low' ? 1 : m[2] === 'mid' ? 2 : 3; if (!PITCHED[t]) return PITCHED.hum(k, v, s); }
   if (PITCHED[t] && (n3(v) || !FIXED[t])) return PITCHED[t](k, n3(v) ? v : 2, s);
   const own = Object.hasOwn(FIXED, t) ? FIXED[t] : FIXED[Object.keys(FIXED).find(n => n.length > 3 && t.startsWith(n)) ?? '']; if (own) return own(k, v, s);
-  const h = hash(t), i = ['kalimba', 'marimba', 'celesta'][h % 3], n = [62, 64, 69, 74, 76][(h >> 4) % 5]; k.hit(i, n, .3); if (h & 256) k.hit(i, n + [5, 7, 12][(h >> 9) % 3], .18, .08);
+  const h = hash(t), i = ['kalimba', 'marimba', 'celesta'][h % 3], n = [62, 64, 69, 74, 76][(h >>> 4) % 5]; k.hit(i, n, .3); if (h & 256) k.hit(i, n + [5, 7, 12][(h >>> 9) % 3], .18, .08);
 }

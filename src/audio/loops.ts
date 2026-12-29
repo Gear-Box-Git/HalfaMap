@@ -7,7 +7,7 @@ interface Smooth { f: number; q: number; air: number; tone?: number; wave?: stri
 /** f: where the noise sits. tone: pitch under it. sweep: how far a cycle moves the filter. */
 const SMOOTH: Record<string, Smooth> = {
   breath: { f: 330, q: .8, air: .62, tone: 73.4, wave: 'throat', ta: .1, sweep: 130 }, snore: { f: 300, q: 1, air: .5, tone: 62, wave: 'throat', ta: .2, sweep: 120 }, sniff: { f: 700, q: 1, air: .3, sweep: 260 },
-  purr: { f: 260, q: .8, air: .25, tone: 74, wave: 'throat', ta: .35, sweep: 40, rough: 23 }, hum: { f: 300, q: .7, air: .03, tone: 146.8, wave: 'bass', ta: .16, sweep: 20 }, buzz: { f: 500, q: 1, air: .04, tone: 146.8, wave: 'small', ta: .14, sweep: 60, rough: 31 },
+  purr: { f: 260, q: .8, air: .25, tone: 74, wave: 'throat', ta: .2, sweep: 40, rough: 23 }, hum: { f: 300, q: .7, air: .03, tone: 146.8, wave: 'bass', ta: .16, sweep: 20 }, buzz: { f: 500, q: 1, air: .04, tone: 146.8, wave: 'small', ta: .14, sweep: 60, rough: 31 },
   water: { f: 640, q: .6, air: .34, sweep: 160 }, stream: { f: 640, q: .6, air: .34, sweep: 160 }, current: { f: 480, q: .8, air: .38, sweep: 200 }, wind: { f: 420, q: .8, air: .42, sweep: 160 }, gust: { f: 480, q: .8, air: .5, sweep: 200 },
   gear: { f: 220, q: 1.4, air: .5, tone: 55, wave: 'organ', ta: .1, sweep: 90, rough: 9 }, gears: { f: 220, q: 1.4, air: .5, tone: 55, wave: 'organ', ta: .1, sweep: 90, rough: 9 }, whirr: { f: 520, q: 1.6, air: .3, tone: 110, wave: 'reed', ta: .08, sweep: 120, rough: 17 }, rumble: { f: 110, q: .8, air: .8, tone: 55, wave: 'bass', ta: .14, sweep: 20 }, hiss: { f: 1500, q: .7, air: .13, sweep: 200 },
 };
@@ -15,13 +15,13 @@ interface Live { k: string; g: GainNode; p: StereoPannerNode; wet: GainNode; src
 
 export class Loops {
   private y: Synth; private dry: AudioNode; private wet: AudioNode; private live = new Map<string, Live>(); private abs: Float32Array<ArrayBuffer>;
-  constructor(y: Synth, dry: AudioNode, wet: AudioNode) { this.y = y; this.dry = dry; this.wet = wet; this.abs = Float32Array.from({ length: 129 }, (_, i) => .1 + .9 * Math.abs((i - 64) / 64) ** 1.4); }
+  constructor(y: Synth, dry: AudioNode, wet: AudioNode) { this.y = y; this.dry = dry; this.wet = wet; this.abs = Float32Array.from({ length: 129 }, (_, i) => .22 + .78 * Math.abs((i - 64) / 64) ** 1.4); }
   get size() { return this.live.size; }
   update(list: readonly LoopIn[], now: number) {
     const near = list.length > 8 ? [...list].sort((a, b) => b.gain * b.amp - a.gain * a.amp).slice(0, 8) : list, seen = new Set<string>();
     for (const l of near) {
       let L = this.live.get(l.id); if (L && L.k !== l.k) { this.drop(l.id, L, now); L = undefined; } if (!L) { if (l.amp * l.gain < .004) continue; L = this.open(l, now); this.live.set(l.id, L); }
-      seen.add(l.id); const lev = Math.min(1, Math.max(0, l.amp)) * Math.min(1, Math.max(0, l.gain));
+      seen.add(l.id); const lev = Math.min(1, Math.max(0, l.amp)) * Math.min(1, Math.max(0, l.gain)) * (L.src.length ? 1 : (l.k === 'ring' || l.k === 'chime' ? .6 : 1) / Math.sqrt(Math.max(1, l.rate)));   // long rings pile up when quick
       if (L.gone || Math.abs(lev - L.level) > .004 + L.level * .02) { L.g.gain.cancelScheduledValues(now); L.g.gain.setTargetAtTime(lev, now, .07); L.level = lev; } L.gone = 0;
       if (Math.abs(l.pan - L.pan) > .02) { L.p.pan.setTargetAtTime(Math.max(-1, Math.min(1, l.pan)), now, .06); L.pan = l.pan; }
       if (Math.abs(l.rate - L.rate) > .01) { L.lfo?.frequency.setTargetAtTime(Math.max(.02, l.rate), now, .2); L.rate = l.rate; }

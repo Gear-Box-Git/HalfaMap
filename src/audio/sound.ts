@@ -4,6 +4,7 @@
  */
 import { Air, toneFor } from './ambience.ts';
 import { CLUE, Kit, playFx } from './effects.ts';
+import { playCue } from './cues.ts';
 import { Loops, type LoopIn } from './loops.ts';
 import { composeBar, type MusicMode } from './score.ts';
 import { spaceSend, Synth, type Space } from './synth.ts';
@@ -21,7 +22,7 @@ const FADE: Partial<Record<MusicMode, number>> = { bell: 1, off: 1.5, fog: 4 };
 export class Sound {
   private c: BaseAudioContext | null = null; private offline = false; private y!: Synth;
   private vol = { master: .8, music: .7, effects: .9, ambience: .7 }; private listener: Listener = 'both'; private mood: Mood = { mode: 'off', place: 0, tension: 0, closeness: 0 };
-  private master!: GainNode; private top!: AudioNode; private bus!: { music: GainNode; duck: GainNode; effects: GainNode; ambience: GainNode; wet: GainNode; airTone: BiquadFilterNode; felt: BiquadFilterNode };
+  private master!: GainNode; private top!: AudioNode; private bus!: { music: GainNode; duck: GainNode; quiet: GainNode; effects: GainNode; ambience: GainNode; wet: GainNode; airTone: BiquadFilterNode; felt: BiquadFilterNode };
   private players: Player[] = []; private airs: Air[] = []; private rooms: Room[] = []; private loop!: Loops; private murmur!: GainNode; private airName = ''; private voices = new Set<Kit>(); private recent = new Map<string, number>(); private duckTill = 0; private seed = 1; private held = false; private timer = 0; private pause = 0;
 
   /** Pass a context only for offline rendering; a game leaves it out and calls `unlock` on the first press. */
@@ -61,23 +62,17 @@ export class Sound {
     if (clue && !wick) this.duck(now, t === 'bell' ? .3 : .5, t === 'bell' ? 2.4 : 1);
   }
   loops(l: LoopIn[]) { if (!this.c || !this.offline && this.c.state !== 'running') return; this.loop.update(this.listener === 'wick' ? [] : l, this.c.currentTime); }
-  /** Story beats. `bell` is the great bell itself; others are small musical gestures. */
+  /** Story beats, by the names in the scenes' `beats`. `silence` damps ringing cues and hushes the music until the next mood. */
   cue(name: string) {
-    const c = this.c; if (!c || (!this.offline && c.state !== 'running')) return; const n = name.toLowerCase(), t0 = c.currentTime + .01, g = c.createGain(), w = c.createGain(); g.connect(this.bus.music); w.gain.value = .6; g.connect(w).connect(this.bus.wet);
-    const say = (i: 'horn' | 'celesta' | 'pluck' | 'handbell' | 'kalimba' | 'pad', ...notes: [number, number, number, number][]) => { for (const [t, m, d, v] of notes) this.y.play(g, i, t0 + t, d, m, v, i === 'horn' ? -.2 : i === 'celesta' ? .2 : 0); }; let len = 6;
-    const has = (...k: string[]) => k.some(x => n.includes(x)), k = new Kit(this.y, g, t0);
-    if (has('stop', 'silent', 'silence', 'crack') || /bell.*(fall|fail|quiet)/.test(n)) { k.great(.34, .94); g.gain.setValueAtTime(1, t0 + 1.3); g.gain.setTargetAtTime(0, t0 + 1.3, .12); }   // a stroke, caught by a hand
-    else if (has('bell', 'toll', 'ring')) { k.great(.8); k.skin(.3, .6); len = 18; this.duck(c.currentTime, .3, 2.4); }
-    else if (has('pom')) say('horn', [0, 62, .5, .6], [.55, 69, .5, .6], [1.1, 76, 1.4, .6]);
-    else if (has('wick', 'lantern', 'light', 'blink')) say('celesta', [0, 81, .3, .6], [.25, 81, .3, .6], [.5, 86, 1, .65]);
-    else if (has('grumble', 'wake', 'stir')) k.grumble(0, 1.5, 72, 92, .34, 320, 460);
-    else if (has('sleep', 'rest', 'dark', 'sad', 'alone', 'part', 'lost')) { say('horn', [0, 74, .7, .45], [.8, 70, .7, .42], [1.6, 69, 2, .4]); say('pad', [0, 50, 3, .4], [0, 57, 3, .35]); }
-    else if (has('meet', 'together', 'friend', 'join', 'end', 'warm', 'hug', 'lean', 'understand')) { say('horn', [0, 62, .5, .5], [.5, 69, .5, .5], [1, 74, 2, .5]); say('celesta', [1.25, 81, .3, .5], [1.5, 81, .3, .5], [1.75, 86, 1.4, .55]); say('pad', [0, 50, 3, .5], [0, 57, 3, .45], [0, 66, 3, .35]); }
-    else if (has('page', 'turn', 'next', 'swap', 'map', 'tear', 'paper')) { k.air({ f: 900, f2: 1700, q: .7, d: .3, a: .2, atk: .08 }); say('kalimba', [.12, 69, .5, .4], [.26, 74, .5, .4]); }
-    else { let h = 0; for (const ch of n) h = (h * 31 + ch.charCodeAt(0)) >>> 0; const S = [62, 64, 69, 74, 76, 81]; say('kalimba', [0, S[h % 6], .5, .5], [.18, S[(h >> 3) % 6], .5, .45], [.36, S[(h >> 6) % 6], .8, .45]); }
-    this.old.push({ at: t0 + len, n: [g, w, ...k.nodes] });
+    const c = this.c; if (!c || (!this.offline && c.state !== 'running')) return; const now = c.currentTime, n = name.toLowerCase();
+    if (/^(silence|quiet|hush)/.test(n)) { this.bus.quiet.gain.setTargetAtTime(0, now, .5); for (const o of this.cues) o.g.gain.setTargetAtTime(0, now, .3); return; }
+    if (/theme/.test(n) && (this.mood.mode === 'credits' || this.mood.mode === 'epilogue')) return;     // that music is already the theme
+    const g = c.createGain(), w = c.createGain(), lp = c.createBiquadFilter(), k = new Kit(this.y, g, now + .01), q = playCue(k, this.y, n);
+    lp.type = 'lowpass'; lp.frequency.value = q.far ? 620 : 12000; g.connect(lp).connect(q.music ? this.bus.music : this.bus.effects); w.gain.value = q.far ? .9 : .45; lp.connect(w).connect(this.bus.wet);
+    if (/theme/.test(n)) this.bus.quiet.gain.setTargetAtTime(0, now, .3); this.duck(now, q.music ? .35 : .6, q.duck);
+    this.cues.push({ at: now + Math.max(q.len, k.end) + .5, g, n: [g, w, lp, ...k.nodes] });
   }
-  private old: { at: number; n: AudioNode[] }[] = [];
+  private cues: { at: number; g: GainNode; n: AudioNode[] }[] = [];
 
   /** Schedule whatever starts in the next moment. Runs from a small timer live, by hand offline. */
   pump() {
@@ -97,7 +92,7 @@ export class Sound {
     this.players = this.players.filter(p => now <= p.dead);
     this.airs = this.airs.filter(a => { if (now > a.dead) { a.end(); return false; } if (a.dead === Infinity) a.pump(now, until, this.listener !== 'wick'); return true; });
     this.rooms = this.rooms.filter(r => { if (now <= r.dead) return true; r.in.disconnect(); r.conv.disconnect(); r.out.disconnect(); return false; });
-    this.old = this.old.filter(o => { if (now <= o.at) return true; for (const n of o.n) n.disconnect(); return false; });
+    this.cues = this.cues.filter(o => { if (now <= o.at) return true; for (const n of o.n) n.disconnect(); return false; });
     this.loop.pump(now);
   }
   /** For tests and the settings screen. */
@@ -110,9 +105,9 @@ export class Sound {
     ceil.curve = Float32Array.from({ length: 4097 }, (_, i) => { const x = (i / 2048 - 1); const a = Math.abs(x); return Math.sign(x) * (a < .6 ? a : .6 + .34 * Math.tanh((a - .6) / .34)); }); ceil.connect(this.master);
     lim.threshold.value = -11; lim.knee.value = 8; lim.ratio.value = 14; lim.attack.value = .003; lim.release.value = .22; lim.connect(post);
     const top = c.createBiquadFilter(); top.type = 'highshelf'; top.frequency.value = 5500; top.gain.value = -5; top.connect(pre); this.top = top;          // nothing harsh
-    const V = this.vol, music = G(V.music, top), duck = G(1, music), effects = G(V.effects, top), ambience = G(V.ambience, top), wet = G(1); music.connect(G(.32, wet));
+    const V = this.vol, music = G(V.music, top), quiet = G(1, music), duck = G(1, quiet), effects = G(V.effects, top), ambience = G(V.ambience, top), wet = G(1); music.connect(G(.32, wet));
     const airTone = c.createBiquadFilter(); airTone.type = 'lowpass'; airTone.frequency.value = 9000; airTone.connect(ambience); const felt = c.createBiquadFilter(); felt.type = 'lowpass'; felt.frequency.value = 520; const fg = G(.55, effects); felt.connect(fg);
-    this.bus = { music, duck, effects, ambience, wet, airTone, felt }; this.loop = new Loops(this.y, effects, wet);
+    this.bus = { music, duck, quiet, effects, ambience, wet, airTone, felt }; this.loop = new Loops(this.y, effects, wet);
     // The murmur under a waking Grumble: a low fifth that sways, and dark air
     this.murmur = G(0, ambience); const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 260; lp.connect(this.murmur);
     for (const [f, a] of [[73.4, .1], [74.1, .08], [110.3, .05]]) { const o = c.createOscillator(); o.setPeriodicWave(this.y.wave('throat')); o.frequency.value = f; o.connect(G(a, lp)); o.start(); }
@@ -125,7 +120,7 @@ export class Sound {
     const g = this.bus.duck.gain; if (now + hold < this.duckTill) return; this.duckTill = now + hold; g.cancelScheduledValues(now); g.setTargetAtTime(to, now, .05); g.setTargetAtTime(1, now + hold, .55);
   }
   private restage(now: number) {
-    const M = this.mood, c = this.c!, d = FADE[M.mode] ?? 2.6;
+    const M = this.mood, c = this.c!, d = FADE[M.mode] ?? 2.6; this.bus.quiet.gain.setTargetAtTime(1, now, .6);
     for (const p of this.players) if (p.dead === Infinity) { p.out.gain.cancelScheduledValues(now); p.out.gain.setTargetAtTime(0, now, d / 4); p.dead = now + d * 1.7; }
     if (M.mode !== 'off') { const out = c.createGain(); out.gain.value = 0; out.gain.setTargetAtTime(1, now, d / 4); out.connect(this.bus.duck); this.players.push({ out, mode: M.mode, place: M.place, bar: 0, next: now + (this.players.length ? d * .55 : .15), seed: this.seed + M.place * 7, dead: Infinity }); }
     const name = toneFor(M.mode, M.place); if (name !== this.airName) { for (const a of this.airs) if (a.dead === Infinity) a.fade(now, 4); if (name) this.airs.push(new Air(this.y, name, this.bus.airTone, now, this.seed * 3 + M.place)); this.airName = name; }
