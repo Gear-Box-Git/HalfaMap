@@ -1,5 +1,5 @@
 /** Fur, and the creatures made of it. Shared by every picture in the Den. */
-import { COL, clamp, disc, hash, hueMark, type C2, type RC } from '../../render/base.ts';
+import { COL, clamp, disc, halo, hash, hueMark, sprite, type C2, type RC } from '../../render/base.ts';
 
 /** Smooth curve through points, sampled finely: used both to fill and to grow tufts on. */
 export function curve(p: number[], per = 5, close = false): number[] {
@@ -15,6 +15,12 @@ export interface Fur { base?: string; light?: string; dark?: string; rim?: strin
 export function fur(c: C2, q: number[], o: Fur = {}) {
   const base = o.base ?? COL.plum, light = o.light ?? '#8d4152', dark = o.dark ?? COL.plumDark, seed = o.seed ?? 1, tuft = o.tuft ?? .22;
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = 0; i < q.length; i += 2) { x0 = Math.min(x0, q[i]); x1 = Math.max(x1, q[i]); y0 = Math.min(y0, q[i + 1]); y1 = Math.max(y1, q[i + 1]); }
+  // the same shape again and again is copied; one that is moving is drawn
+  let sum = 0; for (let i = 0; i < q.length; i += 2) sum = (sum * 31 + Math.round((q[i] - x0) * 500) * 7 + Math.round((q[i + 1] - y0) * 500)) % 1000000007;
+  const m = tuft * 2.4 * (1 + (o.bristle ?? 0)); c.save(); c.translate(x0, y0); sprite(c, `fur ${sum} ${q.length} ${base}${light}${dark}${o.rim} ${seed} ${tuft} ${o.hairs} ${o.bristle}`, -m, -m, x1 - x0 + m * 2, y1 - y0 + m * 2, d => pelt(d, q.map((n, i) => n - (i % 2 ? y0 : x0)), o, x1 - x0, y1 - y0)); c.restore(); c.globalAlpha = 1;
+}
+function pelt(c: C2, q: number[], o: Fur, x1: number, y1: number) {
+  const base = o.base ?? COL.plum, light = o.light ?? '#8d4152', dark = o.dark ?? COL.plumDark, seed = o.seed ?? 1, tuft = o.tuft ?? .22, x0 = 0, y0 = 0;
   const P = new Path2D(); P.moveTo(q[0], q[1]); for (let i = 2; i < q.length; i += 2) P.lineTo(q[i], q[i + 1]); P.closePath();
   // tufts along the outline first, so the body covers their roots
   c.lineCap = 'round'; let run = 0, k = 0; const gap = tuft * .62, B = o.bristle ?? 0;
@@ -82,7 +88,7 @@ export interface WearyPose { lid: number; look?: number; mouth?: 'sad' | 'yawn' 
 export function drawWeary(c: C2, v: { x: number; y: number; w: number; h: number }, r: RC, o: WearyPose) {
   const { x, y, w, h } = v, br = r.calm ? 0 : Math.sin(r.t * 1.1) * .012, lid = clamp(o.lid);
   c.save(); c.translate(x + w / 2, y + h); c.scale(1, 1 + br); c.translate(-x - w / 2, -y - h);
-  const g = c.createRadialGradient(x + w / 2, y + h * .4, w * .2, x + w / 2, y + h * .4, w * .8); g.addColorStop(0, 'rgba(255,190,140,.5)'); g.addColorStop(1, 'rgba(255,190,140,0)'); c.fillStyle = g; c.fillRect(x - w, y - h * .5, w * 3, h * 2);
+  halo(c, x + w / 2, y + h * .4, w * .8, 'rgba(255,190,140,.6)', 'rgba(255,190,140,0)');
   const P = [0, 1.02, .005, .8, .035, .58, .085, .38, .13, .22, .115, .02, .14, -.02, .24, .075, .34, .07, .5, .045, .66, .07, .76, .075, .86, -.02, .885, .02, .87, .22, .915, .38, .965, .58, .995, .8, 1, 1.02].map((n, i) => i % 2 ? y + n * h : x + n * w);
   fur(c, curve(P, 7), { tuft: h * .03, hairs: 260, seed: 21 });
   for (const s of [-1, 1]) { const ex = x + w * (.5 + s * .345); c.fillStyle = '#c9707a'; c.globalAlpha = .75; c.beginPath(); c.moveTo(ex - w * .045, y + h * .16); c.quadraticCurveTo(ex - w * .01, y + h * .05, ex + s * w * .012, y + h * .04); c.quadraticCurveTo(ex + w * .04, y + h * .09, ex + w * .04, y + h * .15); c.fill(); c.globalAlpha = 1; }
@@ -113,7 +119,7 @@ export function drawRide(c: C2, v: RidePose, r: RC) {
   const G = 3.4 - 2 * v.lie, up = v.air > 0 || v.fall > 0, go = clamp(v.sp / 4), ph = v.run * 1.35, breath = r.calm ? 0 : Math.sin(r.t * 1.8) * .05 * v.lie, asleep = v.awake < .5;
   c.save(); c.translate(v.x + v.w / 2, v.y); c.scale(v.f, 1);
   // a warm bloom behind it, brighter with every lantern
-  const g = c.createRadialGradient(0, .5, 1, 0, .5, 9); g.addColorStop(0, `rgba(255,200,140,${.32 + v.got.length * .022})`); g.addColorStop(1, 'rgba(255,200,140,0)'); c.fillStyle = g; c.fillRect(-10, -9, 20, 19);
+  c.globalAlpha = .4 + v.got.length * .024; halo(c, 0, .5, 9, 'rgb(255,200,140)', 'rgba(255,200,140,0)'); c.globalAlpha = 1;
   const rot = v.lie > .5 ? 0 : v.tilt * .035 - (v.air ? .05 : 0) + (v.fall ? .16 * Math.sin(v.fall * 6) : 0) + Math.sin(ph) * .018 * go; c.rotate(rot);
   const leg = (hx: number, hy: number, k: number, far: boolean) => {
     const a = ph + k, sw = go * (up ? 0 : 1), px = hx + (up ? (hx > 0 ? 1.7 : -1.7) : Math.cos(a) * 1.35 * sw) + (v.lie > .3 ? .5 : 0), py = up ? 2.5 + (hx > 0 ? -.3 : .3) : G - .42 - Math.max(0, Math.sin(a)) * .95 * sw, kx = (hx + px) / 2 + (hx > 0 ? -.35 : .45), ky = (hy + py) / 2;
@@ -131,7 +137,7 @@ export function drawRide(c: C2, v: RidePose, r: RC) {
   leg(-3.1, 1.5, 0, false); leg(2.5, 1.6, .4, false);
   // lanterns and bell-fruit strung along its side
   c.strokeStyle = '#f3cdb6'; c.lineWidth = .06; c.beginPath(); for (let i = 0; i <= 24; i++) { const u = i / 24; c.lineTo(-3.9 + u * 7.9, .72 + Math.abs(Math.sin(u * Math.PI * 3)) * .62); } c.stroke();
-  v.got.forEach((h, i) => { const n = 18, u = (i + .5) / n, x = -3.9 + u * 7.9, y = .86 + Math.abs(Math.sin(u * Math.PI * 3)) * .62 + (r.calm ? 0 : Math.sin(r.t * 7 + i) * .04 * go), q = c.createRadialGradient(x, y + .1, 0, x, y + .1, .85); q.addColorStop(0, HU[h] + 'cc'); q.addColorStop(1, HU[h] + '00'); c.fillStyle = q; c.fillRect(x - 1, y - 1, 2, 2); c.fillStyle = HU[h]; c.beginPath(); if (h === 'bell') { c.moveTo(x - .2, y + .24); c.quadraticCurveTo(x - .16, y - .16, x, y - .18); c.quadraticCurveTo(x + .16, y - .16, x + .2, y + .24); } else c.ellipse(x, y + .06, .17, .22, 0, 0, 7); c.fill(); });
+  v.got.forEach((h, i) => { const n = 18, u = (i + .5) / n, x = -3.9 + u * 7.9, y = .86 + Math.abs(Math.sin(u * Math.PI * 3)) * .62 + (r.calm ? 0 : Math.sin(r.t * 7 + i) * .04 * go), _ = halo(c, x, y + .1, .9, HU[h] + 'cc', HU[h] + '00'); void _; c.fillStyle = HU[h]; c.beginPath(); if (h === 'bell') { c.moveTo(x - .2, y + .24); c.quadraticCurveTo(x - .16, y - .16, x, y - .18); c.quadraticCurveTo(x + .16, y - .16, x + .2, y + .24); } else c.ellipse(x, y + .06, .17, .22, 0, 0, 7); c.fill(); });
   // head
   const hy = v.lie > .5 && asleep ? G - 1.55 : -.35 + Math.sin(ph + 1) * .13 * go - (v.sing ? .35 : 0), hx = 5.4; c.save(); c.translate(hx, hy); c.scale(1.22, 1.22); c.rotate((v.sing ? -.32 : 0) - rot * .5);
   const flap = r.calm ? 0 : Math.sin(r.t * 9) * .12 * go;

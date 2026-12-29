@@ -1,5 +1,5 @@
 /** Pictures of this place's things, for Wick's half. */
-import { COL, HUE, HUE_DARK, brush, clamp, defineArt, disc, hash, hueMark, mix, poly, rr, smoothPath, type C2, type Palette, type RC } from '../../render/base.ts';
+import { COL, HUE, HUE_DARK, brush, clamp, defineArt, stillArt, disc, hash, hueMark, mix, poly, rr, smoothPath, type C2, type Palette, type RC } from '../../render/base.ts';
 import { drawPom, drawWick } from '../../render/friends.ts';
 import type { Pose } from '../../core/scene.ts';
 import { dressPlace } from '../../render/backdrop.ts';
@@ -55,6 +55,7 @@ function silver(c: C2, x: number, y: number, w: number, h: number) {
 }
 function sheen(c: C2, x: number, y: number, w: number, h: number) { c.fillStyle = '#fff'; for (const [a, b] of [[.12, .16], [.34, .05], [.72, .1]]) { c.globalAlpha = .13; c.beginPath(); c.moveTo(x + w * a + h * .3, y); c.lineTo(x + w * (a + b) + h * .3, y); c.lineTo(x + w * (a + b) - h * .1, y + h); c.lineTo(x + w * a - h * .1, y + h); c.fill(); } c.globalAlpha = 1; }
 
+stillArt('glassDoor', 'weightPlaque', 'musicBox');
 defineArt({
   beamStar: {
     z: 12, glow: v => ({ x: v.pts[v.pts.length - 2], y: v.pts[v.pts.length - 1], r: 2.4 }),

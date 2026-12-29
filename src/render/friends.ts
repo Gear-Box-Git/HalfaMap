@@ -1,6 +1,6 @@
 /** Pom and Wick, rigged from code. Origin is between the feet; Pom is one unit wide. */
 import type { Pose } from '../core/scene.ts';
-import { COL, clamp, disc, type C2, type RC } from './base.ts';
+import { COL, clamp, disc, halo, type C2, type RC } from './base.ts';
 
 export const BODY = new Path2D('M-36-34C-36-64-14-76 0-78 20-76 38-58 36-32 34-8 18-2 0-2S-36-8-36-34z');
 export const SHADE = new Path2D('M-36-34C-36-8-18-2 0-2 14-2 26-6 32-18 8-10-20-14-30-54-34-48-36-42-36-34z');
@@ -83,8 +83,7 @@ export function drawWick(c: C2, p: Pose, r: RC, o: { joy?: number; closed?: bool
 }
 /** Warm halo behind Wick's head. */
 export function wickHalo(c: C2, x: number, y: number, k = 1) {
-  const g = c.createRadialGradient(x, y - 1.72, 0, x, y - 1.72, 1.5 * k); g.addColorStop(0, 'rgba(255,223,140,.42)'); g.addColorStop(.5, 'rgba(255,223,140,.16)'); g.addColorStop(1, 'rgba(255,223,140,0)');
-  c.fillStyle = g; c.fillRect(x - 2 * k, y - 1.72 - 2 * k, 4 * k, 4 * k);
+  halo(c, x, y - 1.72, 1.6 * k, 'rgba(255,223,140,.42)', 'rgba(255,223,140,0)');
 }
 /** Outline-only versions for the echo half. */
 export function outlinePom(c: C2, p: Pose) { c.save(); c.translate(p.x, p.y); c.scale(p.face / 74, 1 / 74); c.lineWidth *= 74; c.stroke(BODY); c.translate(0, -64); c.stroke(HORN); c.restore(); }

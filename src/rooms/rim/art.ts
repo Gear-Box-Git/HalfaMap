@@ -1,5 +1,5 @@
 /** Pictures of this place's things, for Wick's half. */
-import { COL, HUE, HUE_DARK, brush, clamp, defineArt, disc, ease, hash, hueMark, mix, rr, smoothPath, type C2, type RC } from '../../render/base.ts';
+import { COL, HUE, HUE_DARK, brush, clamp, defineArt, stillArt, disc, ease, hash, hueMark, mix, rr, smoothPath, type C2, type RC } from '../../render/base.ts';
 
 const TAU = Math.PI * 2;
 const line = (c: C2, p: number[], col: string, w: number, smooth = false) => { c.strokeStyle = col; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.beginPath(); if (smooth) smoothPath(c, p); else { c.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); } c.stroke(); };
@@ -61,6 +61,7 @@ function pup(c: C2, x: number, y: number, s: number, r: RC, n: number, o: { asle
 }
 const cross = (c: C2, x: number, y: number, R: number) => { for (const s of [-1, 1]) line(c, [x - R, y - R * s, x + R * .1, y + .05, x + R, y + R * s], '#a3202c', .15, true); };
 
+stillArt('span', 'frieze', 'archway', 'shutter', 'lever', 'landing', 'perch');
 defineArt({
   flags: {
     z: -5, draw(c, v, r) {

@@ -1,5 +1,5 @@
 /** Pictures of this place's things, for Wick's half. */
-import { COL, HUE, HUE_DARK, brush, clamp, defineArt, disc, hash, hueMark, rr, type C2, type Palette, type RC } from '../../render/base.ts';
+import { COL, HUE, HUE_DARK, brush, clamp, defineArt, stillArt, disc, hash, hueMark, rr, type C2, type Palette, type RC } from '../../render/base.ts';
 import { dressPlace } from '../../render/backdrop.ts';
 import { drawGrumble } from '../../render/things.ts';
 import { curve, drawPup, drawRide, drawWeary, fur, limb } from './fur.ts';
@@ -60,6 +60,7 @@ function decor(c: C2, v: any, r: RC) {
   } else if (v.type === 'roots') { c.lineCap = 'round'; for (let k = 0; k < 6; k++) { const l = h * (.45 + hash(k * 3 + x) * .55), o = x + w * (k + .5) / 6, sw = r.calm ? 0 : Math.sin(r.t * .7 + k) * .05; c.strokeStyle = k % 2 ? '#4a3a44' : '#5d4650'; c.lineWidth = .3 - k * .03; c.beginPath(); c.moveTo(o, y - .4); c.bezierCurveTo(o + .4, y + l * .35, o - .5, y + l * .6, o + sw + (hash(k) - .5) * .7, y + l); c.stroke(); if (k % 3 === 0) { disc(c, o + sw + (hash(k) - .5) * .7, y + l + .08, .11, '#ffdf8c'); } } }
 }
 
+stillArt('denBuried', 'denFur', 'denShells', 'denTooth', 'denRootDoor');
 defineArt({
   denBuried: { z: 1, draw: decor },
   denDecor: { z: -2, draw: decor, glow: v => v.type === 'shroom' ? { x: v.x + v.w / 2, y: v.y + v.h * .3, r: 1.6 + v.h, c: '#ffd9a8' } : null },

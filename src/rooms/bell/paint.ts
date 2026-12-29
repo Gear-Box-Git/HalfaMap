@@ -1,5 +1,5 @@
 /** Brushes shared by the Bell's pictures: lanterns, villagers, travellers, houses and the bell itself. */
-import { COL, HUE, HUE_DARK, brush, canvas, clamp, disc, hash, hueMark, rr, smoothPath, type C2, type Palette } from '../../render/base.ts';
+import { COL, HUE, HUE_DARK, brush, canvas, clamp, disc, hash, hueMark, rr, smoothPath, sprite as keep, type C2, type Palette } from '../../render/base.ts';
 
 export const DUSK = { night: '#0b3b3a', roof: '#8a4a3c', roofLit: '#c9705a', wall: '#d9b987', wallDark: '#a8824f', beam: '#6e4a22', beamLit: '#a8743a', rope: '#caa468', ropeDark: '#7d5c2c', glow: '#ffd98a', bronze: '#a87436', bronzeLit: '#e6b868', bronzeDark: '#5f3f1c' };
 
@@ -19,7 +19,10 @@ export function rope(c: C2, p: number[], w = .13) {
 export function lamp(c: C2, x: number, y: number, s: number, hue: string, lit = 1, tilt = 0, mark = false) {
   c.save(); c.translate(x, y); c.rotate(tilt);
   if (lit > 0) halo(c, 0, s * .6, s * 1.9, .6 * lit);
-  line(c, s * .06, DUSK.ropeDark, 0, 0, 0, s * .2);
+  const L = Math.round(clamp(lit) * 20) / 20; keep(c, `lamp ${s.toFixed(3)} ${hue} ${L} ${mark}`, -s * .7, -s * .1, s * 1.4, s * 1.45, q => lampBody(q, s, hue, L, mark)); c.restore();
+}
+function lampBody(c: C2, s: number, hue: string, lit: number, mark: boolean) {
+  c.save(); line(c, s * .06, DUSK.ropeDark, 0, 0, 0, s * .2);
   c.beginPath(); c.moveTo(-s * .2, s * .2); c.bezierCurveTo(-s * .56, s * .36, -s * .5, s * .86, -s * .18, s * .98); c.lineTo(s * .18, s * .98); c.bezierCurveTo(s * .5, s * .86, s * .56, s * .36, s * .2, s * .2); c.closePath();
   c.fillStyle = lit > .05 ? HUE[hue] : '#7f8f82'; c.fill();
   c.save(); c.clip(); c.fillStyle = lit > .05 ? HUE_DARK[hue] : '#55685f'; c.globalAlpha *= .75; c.fillRect(-s * .6, 0, s * .32, s * 1.2); c.globalAlpha /= .75;
@@ -117,6 +120,10 @@ export function drawFolk(c: C2, x: number, y: number, h: number, face: number, n
 
 /** Lantern-village house. (x, y) top left of the box it fills. */
 export function drawHouse(c: C2, x: number, y: number, w: number, h: number, seed: number, lit: number, t: number) {
+  c.save(); c.translate(x, y); keep(c, `house ${w} ${h} ${seed}`, -.6, -.4, w + 1.2, h + 1, q => house(q, 0, 0, w, h, seed), true); c.restore(); const ry = y + h * .34;
+  void t; if (lit > 0) halo(c, x + w / 2, ry + (y + h - ry) * .45, w * .6, .3 * lit);
+}
+function house(c: C2, x: number, y: number, w: number, h: number, seed: number) {
   const g = y + h, wx = x + w * .1, ww = w * .8, ry = y + h * .34, st = Math.floor(seed) % 3, wall = st === 1 ? '#c98f72' : st === 2 ? '#9db58f' : DUSK.wall, dark = st === 1 ? '#94604a' : st === 2 ? '#6c8a69' : DUSK.wallDark;
   for (const k of [.16, .84]) line(c, .2, DUSK.beam, x + w * k, ry, x + w * k, g + .2);
   rr(c, wx, ry - .2, ww, g - ry + .2 - .5, .3); c.fillStyle = wall; c.fill(); c.save(); c.clip(); c.fillStyle = dark; c.fillRect(wx, ry - 1, ww * .22, h); c.restore(); rr(c, wx, ry - .2, ww, g - ry - .3, .3); brush(c, wx, ry, ww, g - ry, seed, '#fff', '#5a3010', 46);
@@ -124,7 +131,6 @@ export function drawHouse(c: C2, x: number, y: number, w: number, h: number, see
   // drooping shell-shaped roof
   c.beginPath(); c.moveTo(x - .3, ry + .25); c.bezierCurveTo(x + w * .16, ry - .1, x + w * (.3 + st * .06), y + .5, x + w * (.42 + st * .08), y); c.bezierCurveTo(x + w * (.6 + st * .05), y + .6, x + w * .84, ry - .15, x + w + .3, ry + .25); c.quadraticCurveTo(x + w / 2, ry - .25, x - .3, ry + .25); c.fillStyle = [DUSK.roof, '#3f6f66', '#7c4c62'][st]; c.fill();
   c.save(); c.clip(); c.strokeStyle = ['#c9705a', '#7fb5a2', '#b98098'][st]; c.globalAlpha *= .55; c.lineWidth = .07; for (let j = 0; j < 7; j++) for (let i = -1; i < w * 1.6; i++) { c.beginPath(); c.arc(x + i * .8 + (j % 2) * .4, y + j * h * .06 + .2, .4, .3, 2.84); c.stroke(); } c.restore();
-  void t; if (lit > 0) halo(c, x + w / 2, ry + (g - ry) * .45, w * .6, .3 * lit);
 }
 export function windowGlow(c: C2, x: number, y: number, r: number, lit: number, shape = 0) {
   const p = (q: number) => { c.beginPath(); if (shape === 0) c.arc(x, y, r + q, 0, 7); else c.roundRect(x - r - q, y - r * 1.2 - q, (r + q) * 2, (r * 1.2 + q) * 2, r * .5); };
