@@ -80,7 +80,7 @@ const room: RoomDef = {
       if (n > 12) throw new Error('never sorted'); yield* b.until(() => P().every(e => e.m >= 1), 5); yield* b.wait(.1); if (V.sorted) break;
       const wrong = P().filter(e => e.slot !== e.stage).sort((x, y) => x.stage - y.stage)[0]; if (!wrong) continue;
       yield* b.both(b.walk('pom', X(wrong.slot)), b.walk('wick', X(wrong.stage)));
-      b.latch('pom', { use: true }); b.latch('wick', { use: true }); yield* b.wait(.6); b.release('pom'); b.release('wick'); yield* b.wait(.1);
+      b.latch('pom', { use: true }); b.latch('wick', { use: true }); for (let i = 0; i < 90 && !V.wait; i++) yield; b.release('pom'); b.release('wick'); yield* b.wait(.1);
     }
     while (V.told < N) {
       const i: number = V.told, e = P().find(e => e.slot === i) as Ent, left = i < 1;

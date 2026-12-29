@@ -54,8 +54,8 @@ const room: RoomDef = {
   update(g) {
     const s = g.s, V = s.vars, m = g.ent('mat');
     if (m.flat) m.open = Math.min(1, m.open + DT * 4);
-    else for (const who of FRIENDS) {                            // never let the roll close over somebody: they pop up on top
-      const a = s[who]; if (a.poof <= 0 && a.x + a.w / 2 > m.x + .05 && a.x - a.w / 2 < m.x + 1.15 && a.y > m.y + .2 && a.y - a.h < m.y + 1) { a.y = m.y; a.vy = 0; }
+    else for (const who of FRIENDS) {                            // never let the roll close over somebody: they are lifted on top
+      const a = s[who]; if (a.poof <= 0 && a.x + a.w / 2 > m.x + .05 && a.x - a.w / 2 < m.x + 1.15 && a.y > m.y + .2 && a.y - a.h < m.y + 1) { a.y = Math.max(m.y, a.y - 14 * DT); a.vy = 0; }
     }
     V.oops = Math.max(0, V.oops - DT);
     for (const t of g.all('shellTile')) {

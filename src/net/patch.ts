@@ -2,9 +2,9 @@
 const isObj = (v: unknown): v is Record<string, any> => !!v && typeof v === 'object';
 const BAD = new Set(['__proto__', 'constructor', 'prototype']);
 
-/** Copy with numbers rounded for the wire (a hundred-thousandth of a unit) and nothing JSON cannot carry. */
+/** Copy with numbers rounded for the wire (a hundred-thousandth of a unit) and nothing JSON cannot carry (-0 included). */
 export function tidy(v: any): any {
-  if (typeof v === 'number') return Number.isInteger(v) ? v : Number.isFinite(v) ? Math.round(v * 1e5) / 1e5 : v > 0 ? 1e9 : v < 0 ? -1e9 : 0;
+  if (typeof v === 'number') return Number.isInteger(v) ? v + 0 : Number.isFinite(v) ? Math.round(v * 1e5) / 1e5 + 0 : v > 0 ? 1e9 : v < 0 ? -1e9 : 0;
   if (Array.isArray(v)) return v.map(x => x === undefined ? null : tidy(x));
   if (isObj(v)) { const o: any = {}; for (const k in v) if (v[k] !== undefined && typeof v[k] !== 'function') o[k] = tidy(v[k]); return o; }
   return v;
