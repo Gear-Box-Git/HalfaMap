@@ -35,6 +35,7 @@ jobs:
           - node tests/browser/webrtc.mjs
           - node tests/browser/webrtc.mjs --local
           - node tests/browser/webzip.mjs
+          - sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 && xvfb-run -a node tests/browser/closing.mjs --no-build      # the desktop shell
           - node tools/play.mjs couch --no-build
           - node tools/play.mjs solo --no-build
           - node tools/play.mjs online --no-build

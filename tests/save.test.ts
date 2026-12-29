@@ -53,6 +53,9 @@ test('two windows on one journey lose nothing between them, and never write over
   await a.save({ ...s, next: 'rim-6', done: ['rim-1', 'rim-2', 'rim-3', 'rim-4', 'rim-5'], words: [1, 2, 3], keepsakes: [4], seconds: 900 });
   assert.equal(await b.save({ ...old, next: 'rim-4', done: [...old.done, 'rim-3'], keepsakes: [1], seconds: 60 }), true);
   const now = (await a.load(1)).save!; assert.equal(now.next, 'rim-6'); assert.equal(now.done.length, 5); assert.deepEqual(now.words, [1, 2, 3]); assert.deepEqual(now.keepsakes, [1, 4]); assert.equal(now.seconds, 900);
+  // And the window that was behind goes on saving without forgetting what it was told.
+  const mine = { ...old, next: 'rim-4', done: [...old.done, 'rim-3'] }; await a.save({ ...now, done: [...now.done, 'fog-1'], keepsakes: [...now.keepsakes, 7] });
+  await b.save(mine); mine.next = 'rim-5'; await b.save(mine); const later = (await a.load(1)).save!; assert.ok(later.done.includes('fog-1')); assert.ok(later.keepsakes.includes(7));
   // One window going back to the start on purpose is not a clash.
   assert.equal(await a.save({ ...now, next: 'opening', runs: 1 }), true); assert.equal((await a.load(1)).save!.next, 'opening');
   await b.load(1); await a.remove(1); const other = a.fresh(1, 'opening'); await a.save(other);

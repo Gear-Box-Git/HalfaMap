@@ -76,9 +76,17 @@ export class Saves {
       if (!o) return false;
       const there = open(await this.store.read('slot' + s.slot), s.slot); if (there === 'newer') return false;
       const clash = there && there.updated !== this.seen.get(s.slot); if (clash && there.created !== o.created) return false;
-      const ok = await this.keep('slot' + s.slot, wrap(clash ? both(o, there) : o), t => !!open(t, s.slot)); if (ok) this.seen.set(s.slot, o.updated); return ok;
+      const all = clash ? both(o, there) : o, ok = await this.keep('slot' + s.slot, wrap(all), t => !!open(t, s.slot)); if (!ok) return false;
+      this.seen.set(s.slot, o.updated);
+      if (clash) {                                                         // this window knows it too now, or its next save would forget it again
+        s.done = [...new Set([...s.done, ...all.done])]; s.skipped = [...new Set([...s.skipped, ...all.skipped])].filter(x => !s.done.includes(x));
+        s.words = [...new Set([...s.words, ...all.words])]; s.keepsakes = [...new Set([...s.keepsakes, ...all.keepsakes])]; s.finished ||= all.finished;
+      }
+      return true;
     });
   }
+  /** Settles when everything asked for so far has been done. The desktop shell waits for this before the window goes. */
+  idle(): Promise<void> { return this.turn(async () => {}); }
   remove(slot: Slot): Promise<void> { return this.turn(async () => { for (const x of ['', '.bak', '.broken']) await this.store.remove(`slot${slot}${x}`); }); }
 
   /** Settings are the page's own shape: anything missing or of the wrong type comes from `defaults`. */

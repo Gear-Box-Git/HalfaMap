@@ -63,6 +63,12 @@ function open() {
   wc.on('console-message', e => { if (e.level === 'error' && problems.length < 200) problems.push(String(e.message).slice(0, 500)); });
   wc.on('preload-error', (_, p, e) => problems.push('preload: ' + e.message));
   wc.on('render-process-gone', (_, d) => { problems.push('page gone: ' + d.reason); if (!SMOKE && d.reason !== 'clean-exit') { lan.stop(); wc.reload(); } });
+  // A save takes several steps between the page and the disk, so the page is asked to finish what it began before it goes.
+  let closing = false;
+  win.on('close', e => {
+    e.preventDefault(); if (closing) return; closing = true; const w = win; w.hide();
+    Promise.race([wc.executeJavaScript('window.__settled?.()'), new Promise(r => setTimeout(r, 3000))]).catch(() => {}).finally(() => { if (!w.isDestroyed()) w.destroy(); });
+  });
   win.on('closed', () => { win = null; });
   win.loadURL(HOME);
 }
