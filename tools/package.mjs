@@ -34,7 +34,7 @@ function licenses(dir, groups) {
 }
 const HOW = {
   windows: 'Unzip the whole folder somewhere, then open "Half a Map.exe".\nWindows may say it does not know the publisher, because the game is not signed.\nChoose "More info", then "Run anyway".\nThe first time you host a game on your own network, Windows asks whether to allow it.\nSay yes for private networks.',
-  linux: 'Unzip the whole folder somewhere, then run ./start.sh\n\nSome systems (Ubuntu 23.10 and later among them) stop programs from setting up\ntheir own safety sandbox. If the game says so, run this once in this folder:\n    sudo chown root:root chrome-sandbox && sudo chmod 4755 chrome-sandbox',
+  linux: 'Unzip the whole folder somewhere, then run ./start.sh\n\nSome systems (Ubuntu 23.10 and later among them) stop programs from setting up\ntheir own safety sandbox. If the game says so, run this once in this folder:\n    sudo chown root:root sandbox-helper && sudo chmod 4755 sandbox-helper',
   web: 'Open index.html in Chrome, Edge or another recent browser, or put the folder on\nany web host. A browser can host and join internet games. To host a game on your\nown network, use the desktop version.',
 };
 const SAVES = { windows: '%APPDATA%\\Half a Map\\saves', linux: '~/.config/Half a Map/saves', web: "the browser's own storage, so clearing site data clears them" };
@@ -64,18 +64,19 @@ const START = `#!/bin/sh
 cd "$(dirname "$0")" || exit 1
 no() { [ "$(cat "$1" 2>/dev/null)" = "$2" ]; }
 if { no /proc/sys/kernel/apparmor_restrict_unprivileged_userns 1 || no /proc/sys/kernel/unprivileged_userns_clone 0 || no /proc/sys/user/max_user_namespaces 0; } \\
-   && ! { [ -u chrome-sandbox ] && [ "$(stat -c %u chrome-sandbox)" = 0 ]; }; then
+   && ! { [ -u sandbox-helper ] && [ "$(stat -c %u sandbox-helper)" = 0 ]; }; then
   say="This system stops games from setting up their safety sandbox. Run this once in the folder $(pwd), then start again:
 
-sudo chown root:root chrome-sandbox && sudo chmod 4755 chrome-sandbox"
+sudo chown root:root sandbox-helper && sudo chmod 4755 sandbox-helper"
   echo "$say" >&2
   if command -v zenity >/dev/null; then zenity --error --no-markup --title="Half a Map" --text="$say"; elif command -v kdialog >/dev/null; then kdialog --title "Half a Map" --error "$say"; fi
   exit 1
 fi
-# The engine cannot start its sandbox helper from a folder with a space in its name, so give it another road there.
-if [ -u chrome-sandbox ]; then case "$(pwd)" in *" "*)
-  road="\${XDG_RUNTIME_DIR:-$HOME/.cache}/half-a-map-here"; mkdir -p "$(dirname "$road")" && ln -sfn "$(pwd)" "$road" && export CHROME_DEVEL_SANDBOX="$road/chrome-sandbox";;
-esac; fi
+# The engine cannot start its helper from a path with a space in it, as this folder has, so give it another road there. It only
+# takes that road if there is no "chrome-sandbox" beside the game, which is why the helper goes by another name here.
+if [ -u sandbox-helper ]; then
+  road="\${XDG_RUNTIME_DIR:-$HOME/.cache}/half-a-map-here"; mkdir -p "$(dirname "$road")" && ln -sfn "$(pwd)" "$road" && export CHROME_DEVEL_SANDBOX="$road/sandbox-helper"
+fi
 exec ./half-a-map "$@"
 `;
 
@@ -110,6 +111,7 @@ async function desktop(os) {
   licenses(join(dir, 'LICENSES'), ['fonts', 'page', 'desktop']);
   renameSync(join(dir, 'LICENSES.chromium.html'), join(dir, 'LICENSES/chromium.html')); rmSync(join(dir, 'LICENSE'), { force: true }); rmSync(join(dir, 'version'), { force: true });
   writeFileSync(join(dir, 'README.txt'), crlf(os, readme(os)));
+  if (os === 'linux') renameSync(join(dir, 'chrome-sandbox'), join(dir, 'sandbox-helper'));
   if (!win) { writeFileSync(join(dir, 'start.sh'), START); chmodSync(join(dir, 'start.sh'), 0o755); cpSync('assets/icon.png', join(dir, 'icon.png')); }
   zip(join(tmp, os, 'zip'), `half-a-map-${v}-${os}-x64.zip`);
 }

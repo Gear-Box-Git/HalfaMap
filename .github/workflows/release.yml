@@ -73,7 +73,7 @@ jobs:
         run: |
           (cd zips && sha256sum --check SHA256SUMS.txt)
           clean="$RUNNER_TEMP/Zoës games 遊び"; mkdir "$clean"; unzip -q zips/*-linux-x64.zip -d "$clean"; cd "$clean/Half a Map"
-          sudo chown root:root chrome-sandbox; sudo chmod 4755 chrome-sandbox      # what README.txt tells players on this system
+          sudo chown root:root sandbox-helper; sudo chmod 4755 sandbox-helper      # what README.txt tells players on this system
           code=0; timeout 150 xvfb-run -a ./start.sh --smoke --smoke-out="$RUNNER_TEMP/smoke.json" || code=$?
           cat "$RUNNER_TEMP/smoke.json" || true; exit $code
 
