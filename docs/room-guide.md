@@ -29,7 +29,7 @@ Read `src/core/types.ts`, `src/core/game.ts`, `src/core/bot.ts` and the example 
 ## Checking your work
 ```
 npx tsc --noEmit
-ROOM=reed-3 node --test 'tests/rooms.test.ts'          # FULL=1 for every variant
+ROOM=reed-3 node --test 'tests/rooms/*.test.ts'          # FULL=1 for every variant
 NODE_PATH=$(npm root -g) node tools/shot.mjs reed-3 --at 2,10,25      # writes shots/, then look at them
 ```
 Look at real pictures at several moments, in both halves, and fix what looks wrong: floating things, clipped things, unreadable clues, empty stretches, clutter. The pictures are the product.
