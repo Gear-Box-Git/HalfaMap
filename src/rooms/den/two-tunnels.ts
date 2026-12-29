@@ -121,6 +121,7 @@ const room: RoomDef = {
     // the last knot of roots lets go when a note and a blink reach it together
     const h = g.ent('heart'); h.p = Math.max(0, h.p - DT); h.w = Math.max(0, h.w - DT);
     if (!V.free && h.p > 0 && h.w > 0) { V.free = true; V.locked = false; g.solve(); g.fx('open', 60, 9); g.fx('chime', 60, 9); }
+    if (V.free && wick.x > 61.4 && pom.x > 61.4) V.joined = true;    // together again, so the picture is too
     if (V.free) { h.open = Math.min(1, h.open + DT * .9); g.slide(g.ent('rd0'), 59.4, 3 - 4.2, 4.5); g.slide(g.ent('rd1'), 59.4, 13.1, 1.8); }
   },
   answer: v => { const w = which(v), f = facts(v); return `cords ${w.cord.map(i => i + 1).join('')}, levers ${w.lever.map(i => i + 1).join('')}, teeth ${f.teeth.slice(0, 4).join(' ')}, puffs ${f.puffs.slice(0, 4).join(' ')}`; },

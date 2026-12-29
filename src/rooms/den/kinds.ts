@@ -88,7 +88,31 @@ defineKinds({
   denTooth: { echo: e => ({ hot: e.warn > 0, always: e.warn > 0, lines: [{ p: [e.x, e.y, e.x, e.y + e.h - .7, e.x + e.w * .25, e.y + e.h, e.x + e.w / 2, e.y + e.h - .5, e.x + e.w * .75, e.y + e.h, e.x + e.w, e.y + e.h - .7, e.x + e.w, e.y] }], ...(e.warn > 0 && { label: 'rrr' + (e.warn > .5 ? 'RR!' : ''), lx: e.x + .9, ly: 4.1, sound: { x: e.x + .9, y: 2.3, k: 'rumble', rate: 2 + e.warn * 3, amp: .5 + e.warn * .5 } }) }), light: e => e.out > 0 ? { out: Math.round(e.out * 100) / 100 } : null },
   /** Puffballs make no noise until too late. */
   denPuff: { echo: e => ({ lines: [{ p: [e.x, e.y + .7, e.x + .1, e.y + .25, e.x + .8, e.y, e.x + 1.5, e.y + .25, e.x + 1.6, e.y + .7], smooth: true }] }), light: e => ({ swell: e.swell, burst: e.burst }) },
-  heartRoot: { echo: e => ({ sound: { x: e.x + .5, y: 9.2, k: 'heart', rate: 1, amp: .6 }, hot: e.p > 0, always: e.p > 0, lines: [{ p: [e.x + .5, 10.2, e.x - .5, 9.1, e.x - .2, 8.3, e.x + .5, 8.8, e.x + 1.2, 8.3, e.x + 1.5, 9.1, e.x + .5, 10.2] }] }), light: e => ({ glow: e.w > 0 ? 1 : 0, open: e.open }) },
+  heartRoot: { echo: e => ({ sound: { x: e.x + .5, y: 9.2, k: 'heart', rate: 1, amp: .6 }, hot: e.p > 0, always: e.p > 0, lines: [{ p: [e.x + .5, 10.2, e.x - .5, 9.1, e.x - .2, 8.3, e.x + .5, 8.8, e.x + 1.2, 8.3, e.x + 1.5, 9.1, e.x + .5, 10.2], smooth: true }] }), light: e => ({ glow: e.w > 0 ? 1 : 0, open: e.open }) },
   denRootDoor: { echo: e => ({ lines: [rectLine(e.x, e.y, e.w, e.h)] }), light: () => ({}) },
+
+  // ---- den-5
+  denWeary: {
+    echo: (e, g) => { const V = g.s.vars, zz = V.v > 2 && V.done > 2; return { lines: [{ p: grumblePath(e as any), smooth: true }], ...(zz && { always: true, hot: true }), sound: { x: e.x + e.w * .5, y: e.y + (zz ? 2 : e.h * .6), k: 'breath', rate: zz ? .22 : .55 - V.v * .1, amp: zz ? 1 : .35 }, ...((e.wince > 0 || V.pause > 0 || zz) && { label: zz ? 'zzzz…' : e.wince > 0 ? 'mmf!' : 'haaah…', lx: e.x + e.w * .5, ly: e.y + (zz ? .8 : 2) }) }; },
+    light: e => ({ lid: Math.round(e.lid * 100) / 100, look: Math.round(e.look * 100) / 100, mouth: e.mouth, wince: e.wince > 0 ? 1 : 0, cosy: e.cosy }),
+  },
+  /** A sore place. The sigh is Pom's, the glow is Wick's. */
+  furPatch: {
+    echo: e => { const m = e.x + .9, y = e.y + .9; return { hot: e.ring > 0, always: e.ring > 0, lines: [{ p: Array.from({ length: 18 }, (_, i) => i).flatMap(i => [m + Math.cos(i * .62) * (.15 + i * .04), y + Math.sin(i * .62) * (.15 + i * .04)]), smooth: true }], sound: { x: m, y, k: 'sigh', rate: .35, amp: .3 }, ...(e.ring > 0 && { label: NOTE_NAME[e.note], lx: m, ly: y - 1.1 }) }; },
+    light: e => ({ glow: Math.round(e.glow * 100) / 100, calm: e.calm > 0 ? 1 : 0, sore: e.sore > 0 ? 1 : 0, n: e.n }),
+  },
+  denArm: { echo: e => ({ lines: [{ p: [e.x, e.y + 8, e.x, e.y + .9, e.x + .9, e.y, e.x + 1.8, e.y + .9, e.x + 1.8, e.y + 8], smooth: true }] }), light: () => ({}) },
+
+  // ---- den-6
+  denRide: {
+    echo: e => ({ sound: { x: e.x + 3.7 + e.f * 8.6, y: e.y + .2, k: e.sing > 0 ? 'song' : 'purr', rate: e.sing > 0 ? 2 : .6, amp: e.sing > 0 ? 1 : .3 }, ...(e.sing > 0 && { label: 'awoooo!', lx: e.x + 3.7 + e.f * 6, ly: e.y - 3.6, hot: true }) }),
+    light: e => ({ f: e.f, lie: e.lie, awake: e.awake, tilt: e.tilt, air: e.air, fall: e.fall ?? 0, run: e.run, sp: e.sp ?? 0, sing: e.sing > 0 ? 1 : 0, got: e.got }),
+  },
+  /** Fruit that chimes and has no colour at all. */
+  bellFruit: { echo: e => { const x = e.x + .6, y = e.y; return { always: true, hot: true, lines: [{ p: [x - .6, y + 1, x - .4, y + .65, x - .34, y + .3, x, y + .05, x + .34, y + .3, x + .4, y + .65, x + .6, y + 1, x - .6, y + 1], smooth: true }, { p: [x, y + 1.05, x, y + 1.25] }], sound: { x, y: y + .7, k: 'chime', rate: e.ring ? 2 : .8, amp: .7 } }; } },
+  sleepLantern: { light: e => ({ hue: e.hue, wake: e.wake }) },
+  rideShroom: { light: (e, g) => { const r = g.ent('ride'); return { n: e.n, near: Math.round(Math.max(0, 1 - Math.hypot(r.x + 3.7 - e.x, r.y + 2 - e.y) / 11) * 50) / 50 }; } },
+  leafHeap: { light: e => ({ hit: e.hit }) },
+  homeLight: { light: () => ({}) },
 });
 void rectLine;

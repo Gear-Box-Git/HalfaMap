@@ -105,3 +105,51 @@ export function drawWeary(c: C2, v: { x: number; y: number; w: number; h: number
   o.patches?.(c);
   c.restore();
 }
+
+export interface RidePose { x: number; y: number; w: number; f: number; lie: number; awake: number; tilt: number; air: number; fall: number; run: number; sp: number; sing: number; got: string[] }
+/** The Grumble as nobody has seen it in years: awake, rested, and galloping. (x, y) is the left of its broad back. */
+export function drawRide(c: C2, v: RidePose, r: RC) {
+  const HU: Record<string, string> = { teal: '#7fe0cf', yellow: '#ffdf8c', coral: '#ff8f7d', bell: '#ffe9b0' };
+  const G = 3.4 - 2 * v.lie, up = v.air > 0 || v.fall > 0, go = clamp(v.sp / 4), ph = v.run * 1.35, breath = r.calm ? 0 : Math.sin(r.t * 1.8) * .05 * v.lie, asleep = v.awake < .5;
+  c.save(); c.translate(v.x + v.w / 2, v.y); c.scale(v.f, 1);
+  // a warm bloom behind it, brighter with every lantern
+  const g = c.createRadialGradient(0, .5, 1, 0, .5, 9); g.addColorStop(0, `rgba(255,200,140,${.32 + v.got.length * .022})`); g.addColorStop(1, 'rgba(255,200,140,0)'); c.fillStyle = g; c.fillRect(-10, -9, 20, 19);
+  const rot = v.lie > .5 ? 0 : v.tilt * .035 - (v.air ? .05 : 0) + (v.fall ? .16 * Math.sin(v.fall * 6) : 0) + Math.sin(ph) * .018 * go; c.rotate(rot);
+  const leg = (hx: number, hy: number, k: number, far: boolean) => {
+    const a = ph + k, sw = go * (up ? 0 : 1), px = hx + (up ? (hx > 0 ? 1.7 : -1.7) : Math.cos(a) * 1.35 * sw) + (v.lie > .3 ? .5 : 0), py = up ? 2.5 + (hx > 0 ? -.3 : .3) : G - .42 - Math.max(0, Math.sin(a)) * .95 * sw, kx = (hx + px) / 2 + (hx > 0 ? -.35 : .45), ky = (hy + py) / 2;
+    if (v.lie < .45) fur(c, limb(hx, hy, kx, ky, kx, ky + .4, px, py, t => .92 - t * .38, 9), { base: far ? '#4a1a25' : '#6b2735', light: far ? '#5a1f2a' : '#8d4152', dark: COL.plumDark, tuft: .2, hairs: far ? 0 : 26, seed: 40 + k, rim: '' });
+    c.fillStyle = far ? '#5a1f2a' : '#8d4152'; c.beginPath(); c.ellipse(px + .25, py + .1, .78, .42, 0, 0, 7); c.fill(); if (!far) { c.fillStyle = '#d9a090'; for (const q of [0, .3, .6]) { c.beginPath(); c.ellipse(px + .2 + q, py + .3, .12, .09, 0, 0, 7); c.fill(); } }
+  };
+  // tail, with somebody holding on to the end of it
+  const wv = r.calm ? 0 : Math.sin(r.t * 4.2) * (.35 + go * .4), tx = -8.2 - go * .8, ty = v.lie > .5 ? G - 1.05 : -1.1 + wv + v.air * .3;
+  fur(c, limb(-3.6, v.lie > .5 ? .45 : 1, -5.4, v.lie > .5 ? .3 : 1.5 - go, -6.4, v.lie > .5 ? ty : ty + 1.2 - wv, tx, ty, t => .62 + Math.sin(t * 2.9) * .42 - Math.max(0, t - .85) * 3, 16), { base: '#6b2735', light: '#a14c5a', tuft: .26, hairs: 70, seed: 50, rim: '' });
+  fur(c, limb(tx + 1.1, ty + .28, tx + .4, ty + .1, tx - .3, ty, tx - 1, ty - .2 + wv * .3, t => .74 * Math.sqrt(Math.min(1, t * 5 + .12)) * Math.sqrt(1 - t * .95), 14), { base: '#d9a090', light: '#f3cdb6', dark: '#b9606a', rim: '', tuft: .22, hairs: 14, seed: 51 });
+  leg(-2.5, 1.5, 2.2, true); leg(3.1, 1.5, .4 + Math.PI, true);
+  const body = curve([-4.3, 1.5, -4.2, .55, -3.4, .08, -1.8, .03, .4, .04, 2.6, .02, 3.8, .1, 4.8, .8, 4.7, 2, 3.3, 2.7 + breath, .6, 2.55 + breath, -2.2, 2.65 + breath, -3.8, 2.4].map((n, i) => i % 2 && n > 1 ? Math.min(n, G - .05) : n), 6, true);
+  fur(c, body, { tuft: .27, hairs: 170, seed: 44 });
+  c.fillStyle = 'rgba(201,112,122,.28)'; c.beginPath(); c.ellipse(.3, Math.min(2.2, G - .3), 3, .42, 0, 0, 7); c.fill();
+  leg(-3.1, 1.5, 0, false); leg(2.5, 1.6, .4, false);
+  // lanterns and bell-fruit strung along its side
+  c.strokeStyle = '#f3cdb6'; c.lineWidth = .06; c.beginPath(); for (let i = 0; i <= 24; i++) { const u = i / 24; c.lineTo(-3.9 + u * 7.9, .72 + Math.abs(Math.sin(u * Math.PI * 3)) * .62); } c.stroke();
+  v.got.forEach((h, i) => { const n = 18, u = (i + .5) / n, x = -3.9 + u * 7.9, y = .86 + Math.abs(Math.sin(u * Math.PI * 3)) * .62 + (r.calm ? 0 : Math.sin(r.t * 7 + i) * .04 * go), q = c.createRadialGradient(x, y + .1, 0, x, y + .1, .85); q.addColorStop(0, HU[h] + 'cc'); q.addColorStop(1, HU[h] + '00'); c.fillStyle = q; c.fillRect(x - 1, y - 1, 2, 2); c.fillStyle = HU[h]; c.beginPath(); if (h === 'bell') { c.moveTo(x - .2, y + .24); c.quadraticCurveTo(x - .16, y - .16, x, y - .18); c.quadraticCurveTo(x + .16, y - .16, x + .2, y + .24); } else c.ellipse(x, y + .06, .17, .22, 0, 0, 7); c.fill(); });
+  // head
+  const hy = v.lie > .5 && asleep ? G - 1.55 : -.35 + Math.sin(ph + 1) * .13 * go - (v.sing ? .35 : 0), hx = 5.4; c.save(); c.translate(hx, hy); c.scale(1.22, 1.22); c.rotate((v.sing ? -.32 : 0) - rot * .5);
+  const flap = r.calm ? 0 : Math.sin(r.t * 9) * .12 * go;
+  for (const k of [0, 1]) { const ex = -.15 - k * 1.05, S = asleep ? .35 : 0; c.fillStyle = k ? '#7d3040' : '#6b2735'; c.beginPath(); c.moveTo(ex - .55, -.95); c.quadraticCurveTo(ex - 1 - go * .7, -2 + S + flap, ex - 1 - go * 1.1, -2.45 + go * .5 + S + flap); c.quadraticCurveTo(ex + .3, -2.2 + S, ex + .55, -1.15); c.fill(); c.fillStyle = '#c9707a'; c.beginPath(); c.moveTo(ex - .25, -1.1); c.quadraticCurveTo(ex - .6 - go * .6, -1.8 + S + flap, ex - .75 - go * .9, -2.1 + go * .45 + S + flap); c.quadraticCurveTo(ex + .1, -1.85 + S, ex + .25, -1.15); c.fill(); }
+  const hd: number[] = []; for (let i = 0; i < 36; i++) { const a = i / 36 * 6.283; hd.push(Math.sin(a) * 1.75, -Math.cos(a) * 1.42); } fur(c, hd, { tuft: .24, hairs: 60, seed: 47, base: '#6b2735', light: '#a14c5a' });
+  c.fillStyle = 'rgba(217,144,128,.35)'; c.beginPath(); c.ellipse(.62, .5, .95, .62, 0, 0, 7); c.fill();
+  for (const ex of [-.12, 1.02]) {
+    if (asleep) { c.strokeStyle = COL.yellow; c.lineCap = 'round'; c.lineWidth = .11; c.beginPath(); c.arc(ex, -.36, .3, .4, 2.7); c.stroke(); }
+    else if (v.sing || v.air || v.fall) { c.strokeStyle = COL.yellow; c.lineCap = 'round'; c.lineWidth = .13; c.beginPath(); c.arc(ex, -.1, .31, 3.5, 5.9); c.stroke(); }
+    else { disc(c, ex, -.26, .38, COL.yellow); disc(c, ex + .1, -.24, .2, COL.ink); disc(c, ex + .02, -.36, .09, '#fff'); }
+  }
+  c.fillStyle = COL.plumDark; c.beginPath(); c.ellipse(.72, .16, .22, .15, 0, 0, 7); c.fill(); c.strokeStyle = COL.plumDark; c.lineWidth = .1; c.lineCap = 'round';
+  if (v.sing || v.air) { c.beginPath(); c.ellipse(.66, .72, .38, v.sing ? .42 : .3, 0, 0, 7); c.fill(); c.fillStyle = COL.coral; c.beginPath(); c.ellipse(.62, .92, .24, .16, 0, 0, 7); c.fill(); }
+  else { c.beginPath(); c.arc(.62, .34, .5, .35, 2.75); c.stroke(); if (!asleep && go > .4) { c.fillStyle = COL.coral; c.beginPath(); c.moveTo(.42, .82); c.quadraticCurveTo(.1 - go * .3, 1.35 + flap, -.15 - go * .3, 1.05 + flap); c.quadraticCurveTo(.05, .85, .3, .8); c.fill(); } }
+  c.fillStyle = 'rgba(255,143,125,.4)'; for (const ex of [-.62, 1.4]) { c.beginPath(); c.ellipse(ex, .2, .26, .17, 0, 0, 7); c.fill(); }
+  // the smallest one rides between the ears
+  drawPup(c, { x: -.55, y: -1.12, s: .72, face: 1, seed: 6, hue: 'coral', mood: asleep ? 'asleep' : 'joy' }, r); c.restore();
+  for (let k = 0; k < 4; k++) drawPup(c, { x: [-3.6, -2.75, -.35, 3.5][k], y: .14, s: [.78, .68, .62, .7][k], face: k % 2 ? 1 : -1, seed: k + 1, hue: ['teal', 'yellow', 'coral', 'teal'][k], mood: asleep ? 'asleep' : up || v.sing ? 'joy' : 'awake' }, r);
+  drawPup(c, { x: tx + .3, y: ty - .35, s: .74, face: 1, seed: 5, hue: 'yellow', mood: asleep ? 'asleep' : 'joy' }, r);
+  c.restore();
+}
