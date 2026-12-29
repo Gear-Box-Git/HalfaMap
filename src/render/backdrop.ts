@@ -3,7 +3,7 @@ import { COL, PALETTES, canvas, disc, hash, type C2, type Palette } from './base
 
 export interface Layer { depth: number; draw(c: C2, w: number, h: number, pal: Palette): void }   // depth 0 = fixed, 1 = moves with the room
 /** Extra shapes painted onto each range. x runs over the layer; y is up from the bottom, both in units. */
-export type Dressing = (c: C2, layer: 0 | 1 | 2, w: number, h: number, pal: Palette, ground: (x: number) => number) => void;
+export type Dressing = (c: C2, layer: 0 | 1 | 2, w: number, h: number, pal: Palette, ground: (x: number) => number, room: number) => void;   // room = 1..6 within the place
 export const DRESSING: (Dressing | undefined)[] = [rim];
 export function dressPlace(place: number, d: Dressing) { DRESSING[place] = d; }
 
@@ -27,7 +27,7 @@ export class Backdrop {
       c.scale(res, res);
       const g = ridge(seed + i * 5.3, vh * (.42 + i * .15), 1.5 - i * .15);
       c.fillStyle = pal.hills[i]; c.beginPath(); c.moveTo(0, vh); for (let x = 0; x <= w + .3; x += .3) c.lineTo(x, g(x)); c.lineTo(w, vh); c.fill();
-      DRESSING[place]?.(c, i as 0 | 1 | 2, w, vh, pal, g);
+      DRESSING[place]?.(c, i as 0 | 1 | 2, w, vh, pal, g, seed - 48);
       c.globalCompositeOperation = 'source-atop';
       for (let k = 0; k < w * 7; k++) { const x = hash(k * 1.1 + i) * w, y = hash(k * 2.7 + i) * vh, l = .5 + hash(k * 3.9) * 2.4; c.globalAlpha = .035 + hash(k) * .05; c.strokeStyle = k % 2 ? '#fff' : COL.deep; c.lineWidth = .05 + hash(k * 4.4) * .3; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + l / 2, y - .2, x + l, y + (hash(k * 8) - .5) * .4); c.stroke(); }
       c.globalAlpha = 1; const m = c.createLinearGradient(0, vh * (.5 + i * .12), 0, vh); m.addColorStop(0, 'rgba(255,255,255,0)'); m.addColorStop(1, pal.mist); c.globalAlpha = .34 - i * .08; c.fillStyle = m; c.fillRect(0, 0, w, vh);
