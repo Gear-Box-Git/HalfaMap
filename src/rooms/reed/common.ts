@@ -1,6 +1,6 @@
 /** Things every Reed Beds room shares: water that sends you back, and plants that answer an echo. */
 import type { Build } from '../../core/build.ts';
-import type { Ent, Variant } from '../../core/types.ts';
+import type { Ent, Variant, Who } from '../../core/types.ts';
 import { DT, RING_SPEED, type Game } from '../../core/game.ts';
 
 /** Open water from x to x+w with its surface at y. Falling in is a splash and a trip back to the bank. */
@@ -40,13 +40,16 @@ export function pairing<P, W>(np: number, nw: number, p: (i: number) => P, w: (i
   };
   return (v: Variant) => (ok ?? make()).has(v.p * nw + v.w);
 }
-/** A ride that waits for nobody: takes hoppers along in the air, and fishes out anyone who tumbles off. Moves `e`. */
-export function ferry(g: Game, e: Ent, x: number, y: number) {
+/** A ride that waits for nobody: takes hoppers along in the air, stops walkers at its edge, and fishes out anyone who tumbles off. Moves `e`. */
+export function ferry(g: Game, e: Ent, x: number, y: number, crew: readonly Who[] = ['pom', 'wick']) {
   const dx = x - e.x, dy = y - e.y;
   g.move(e, x, y);
-  for (const w of ['pom', 'wick'] as const) {
+  for (const w of crew) {
     const a = g.s[w]; a.sx = x + e.w * (w === 'pom' ? .66 : .33); a.sy = y;
-    if (!a.ground && a.poof <= 0) { a.x = Math.max(x + .3, Math.min(x + e.w - .3, a.x + dx)); a.y += Math.max(0, dy); }
-    if (a.poof <= 0 && a.y > y + 1.2) g.poof(a);
+    if (a.poof > 0) continue;
+    if (!a.ground) { a.x += dx; a.y += Math.max(0, dy); }
+    const over = Math.max(x + .3, Math.min(x + e.w - .3, a.x)) - a.x;            // faster than anyone walks, so nobody is ever yanked back
+    if (Math.abs(over) < 3) { a.x += Math.sign(over) * Math.min(Math.abs(over), 7 * DT); if (a.vx * over < 0) a.vx = 0; }
+    if (a.y > y + 1.2 || Math.abs(over) > 3) g.poof(a);                            // a tumble, or a trip back to the start: aboard again
   }
 }

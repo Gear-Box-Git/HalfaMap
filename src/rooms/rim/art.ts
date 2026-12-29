@@ -25,6 +25,28 @@ function snail(c: C2, x: number, y: number, w: number, h: number, eye: number, u
   c.restore();
 }
 
+/** The same family, only bigger, with a plank to sit on and its eyes out in front. It looks round at its riders when it stops. */
+function snailRide(c: C2, v: any, r: RC) {
+  const { x, y, w, h } = v, B = y + h, X = x + w, m = x + w * .46, my = y + 1.85, R = 1.72, inn = clamp(Math.min(v.tuck, 2.4 - v.tuck) * 5), g = v.gait * 2.4, S = '#c9a56a';
+  // the foot ripples as it goes
+  c.fillStyle = S; c.beginPath(); c.moveTo(x - .1, B); c.quadraticCurveTo(x + .5, B - .75, x + 1.2, B - .8); c.lineTo(X - .9, B - .8); c.bezierCurveTo(X - .5, B - 1.1, X - .2, y + 1.5 + inn, X + .15, y + 1.45 + inn); c.bezierCurveTo(X + .85, y + 1.5 + inn, X + .7, y + 2.4, X + .5 - inn * .5, B); c.closePath(); c.fill();
+  for (let i = 0; i < 11; i++) disc(c, x + .2 + i * (w + .1) / 10.4, B - .03 - Math.max(0, Math.sin(g * 2 - i * .8)) * .1, .16, '#a07d48');
+  disc(c, m, my, R, '#8d4a3f'); c.save(); c.beginPath(); c.arc(m, my, R, 0, TAU); c.clip(); disc(c, m + .2, my - .2, R * .95, '#d98a4e'); for (let i = 0; i < 11; i++) { const a = i * .571 + .3; line(c, [m + Math.cos(a) * .7, my + Math.sin(a) * .7, m + Math.cos(a + .25) * 1.9, my + Math.sin(a + .25) * 1.9], i % 3 ? COL.yellow : COL.cream, .15); } c.restore();
+  c.beginPath(); c.arc(m, my, R, 0, TAU); brush(c, m - R, my - R, R * 2, R * 2, 8, '#fff', '#401b10', 44);
+  const q: number[] = []; for (let i = 0; i <= 26; i++) { const a = -.6 + i * .44, k = R * .82 * (1 - i / 29); q.push(m + Math.cos(a) * k, my + Math.sin(a) * k); } line(c, q, '#7c3034', .15, true);
+  // plank, straps and a string of flags
+  for (const k of [-1, 1]) line(c, [m + k * 1.95, y + .15, m + k * 1.55, y + 1.1], COL.wood, .1); rr(c, x, y, w, .26, .1); c.fillStyle = COL.wood; c.fill(); rr(c, x, y, w, .26, .1); brush(c, x, y, w, .26, 3, '#ffe0a8', '#2a1405', 14); line(c, [x + .1, y + .05, X - .1, y + .05], COL.bronze, .06);
+  for (let i = 0; i < 7; i++) { const fx = x + .35 + i * (w - .7) / 6, s = sway(r, 2 + i * .1, .06); c.fillStyle = HUE[['cream', 'coral', 'yellow', 'teal'][i % 4]]; c.beginPath(); c.moveTo(fx - .2, y + .24); c.lineTo(fx + .2, y + .24); c.lineTo(fx + s, y + .68); c.fill(); }
+  // eyes
+  const lid = v.shut ? 1 : v.squint ? .55 : r.calm || (r.t % 4.3) > .14 ? 0 : 1;
+  for (const k of [0, 1]) {
+    const bx = X + .1 + k * .3, ex = bx + .1 + k * .28 + Math.sin(g + k) * .05, ey = mix(y - 1.78 + k * .22 + sway(r, 1.6 + k, .05) + (v.shut ? .35 : 0), y + 1.7, inn); line(c, [bx, y + 1.9, bx + .16, (ey + y + 1.9) / 2, ex, ey], S, .21, true);
+    disc(c, ex, ey, .34, '#d9b87c'); if (lid < 1) { disc(c, ex, ey, .27, COL.cream); const lx = v.still ? -.04 : .08, ly = v.still ? -.1 : .02; disc(c, ex + lx, ey + ly, .13, COL.ink); disc(c, ex + lx + .04, ey + ly - .06, .04, '#fff'); }
+    if (lid > 0) { c.save(); c.beginPath(); c.arc(ex, ey, .3, 0, TAU); c.clip(); c.fillStyle = '#b98f52'; c.fillRect(ex - .4, ey - .4, .8, .78 * lid); c.restore(); if (lid === 1) line(c, [ex - .2, ey + .06, ex, ey + .16, ex + .2, ey + .06], '#5c3d18', .07, true); }
+  }
+  line(c, v.shut ? [X + .3, y + 2.2 + inn * .4, X + .56, y + 2.2 + inn * .4] : [X + .22, y + 2.12 + inn * .4, X + .42, y + 2.27 + inn * .4, X + .62, y + 2.1 + inn * .4], '#6d4a20', .08, true);
+}
+
 /** Peeling paint on the wall that shows a thing to try. */
 const PICS: Record<string, (c: C2, r: RC) => void> = {
   hop: c => { line(c, [-.6, .5, .05, .5, .05, .15, .65, .15], COL.cream, .09); line(c, [-.35, .35, -.2, -.25, .1, -.42, .38, -.08], COL.yellow, .08, true); line(c, [.2, -.18, .39, -.05, .46, -.28], COL.yellow, .08); },
@@ -76,6 +98,7 @@ defineArt({
     },
   },
   snail: { z: 1, glow: v => v.eye ? { x: v.x + v.w * .2, y: v.y + v.h * .4, r: 2 } : null, draw: (c, v, r) => snail(c, v.x, v.y, v.w, v.h, v.eye, v.up, r) },
+  snailRide: { z: 1, glow: v => ({ x: v.x + v.w * .5, y: v.y + 1, r: 3 }), draw: snailRide },
   roll: {
     z: 2, draw(c, v, r) {
       const cx = v.x + v.w / 2, cy = v.y + v.h / 2 + .05, R = v.w * .48, y = v.y + v.h; line(c, [v.x - .2, y, v.x - .2, y - 1.5], COL.wood, .17); disc(c, v.x - .2, y - 1.55, .15, COL.yellow);
@@ -203,10 +226,22 @@ defineArt({
     },
   },
   cogdoor: {
-    z: -1, draw(c, v, r) {
-      const cx = v.x + v.w / 2, cy = v.y + v.h / 2, R = v.h / 2; c.save(); c.translate(cx, cy); c.rotate(v.turn);
-      c.beginPath(); const n = 14; for (let i = 0; i < n * 4; i++) { const a = i / (n * 4) * TAU, q = i % 4 < 2 ? R : R * .87; c.lineTo(Math.cos(a) * q, Math.sin(a) * q); } c.closePath(); c.fillStyle = COL.bronze; c.fill(); brush(c, -R, -R, R * 2, R * 2, 9, '#ffe6b0', '#2a1405', 110);
-      disc(c, 0, 0, R * .74, '#8d5f24'); for (let i = 0; i < 7; i++) { c.save(); c.rotate(i / 7 * TAU); rr(c, R * .26, -R * .085, R * .46, R * .17, .1); c.fillStyle = COL.amber; c.fill(); disc(c, R * .8, 0, .11, COL.yellow); c.restore(); }
+    z: -1, glow: v => v.open ? { x: v.x + v.w / 2, y: v.y + v.h - 1.2, r: 3 } : null,
+    draw(c, v, r) {
+      const cx = v.x + v.w / 2, cy = v.y + v.h / 2, R = v.h / 2, j = v.shake && !r.calm ? Math.sin(v.shake * 50) * .04 * v.shake : 0; c.save(); c.translate(cx, cy); c.rotate(v.turn * Math.PI / 2 + j);
+      c.beginPath(); const n = 16; for (let i = 0; i < n * 4; i++) { const a = (i + .5) / (n * 4) * TAU, q = i % 4 < 2 ? R : R * .92; c.lineTo(Math.cos(a) * q, Math.sin(a) * q); } c.closePath(); c.fillStyle = COL.bronze; c.fill(); brush(c, -R, -R, R * 2, R * 2, 9, '#ffe6b0', '#2a1405', 110);
+      disc(c, 0, 0, R * .86, '#8d5f24'); for (let i = 0; i < 4; i++) { c.save(); c.rotate((i + .5) * TAU / 4); rr(c, R * .26, -.2, R * .62, .4, .1); c.fillStyle = COL.amber; c.fill(); disc(c, R * .8, 0, .13, COL.yellow); c.restore(); }
+      for (let i = 0; i < 4; i++) {                             // door i stands at the bottom when the wheel has gone round i places
+        c.save(); c.rotate(-i * TAU / 4); const y0 = R - 2.6, y1 = R - .02, W = .95, arch = (d: number) => { c.beginPath(); c.moveTo(-W + d, y1); c.lineTo(-W + d, y0 + W); c.arc(0, y0 + W, W - d, Math.PI, 0); c.lineTo(W - d, y1); c.closePath(); };
+        arch(-.14); c.fillStyle = '#5d3b17'; c.fill();
+        if (v.open && ((Math.round(v.turn) - i) % 4 + 4) % 4 === 0) { arch(0); const g = c.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, '#ffe2a0'); g.addColorStop(1, '#f2a56b'); c.fillStyle = g; c.fill(); for (const k of [-1, 1]) { c.beginPath(); c.moveTo(k * W, y1); c.lineTo(k * W, y0 + W); c.lineTo(k * W * .72, y0 + W * .8); c.lineTo(k * W * .72, y1 - .12); c.fillStyle = HUE_DARK[v.hues[i]]; c.fill(); } }
+        else {
+          arch(0); c.fillStyle = HUE[v.hues[i]]; c.fill(); arch(0); brush(c, -W, y0, W * 2, 2.6, i * 3, '#fff', '#401b10', 22); line(c, [0, y0 + .05, 0, y1], HUE_DARK[v.hues[i]], .06); for (const q of [.3, .78]) line(c, [-W + .06, mix(y0, y1, q) + .25, W - .06, mix(y0, y1, q) + .25], HUE_DARK[v.hues[i]], .07);
+          disc(c, 0, y0 + 1.1, .4, HUE_DARK[v.hues[i]]); hueMark(c, v.hues[i], 0, y0 + 1.1, .25, COL.cream);
+          if (v.nailed.includes(i)) for (const k of [-1, 1]) { line(c, [-1.12, y0 + 1.25 - k * .62, 1.12, y0 + 1.25 + k * .62], '#3d2510', .4); line(c, [-1.1, y0 + 1.23 - k * .62, 1.1, y0 + 1.23 + k * .62], '#b98a4e', .3); for (const q of [-1, 1]) disc(c, q * .98, y0 + 1.24 + q * k * .56, .06, '#3d2510'); }
+        }
+        c.restore();
+      }
       disc(c, 0, 0, R * .3, COL.amber); disc(c, 0, 0, R * .2, r.pal.rockDark); hueMark(c, 'cream', 0, 0, R * .16, COL.yellow); c.restore();
     },
   },

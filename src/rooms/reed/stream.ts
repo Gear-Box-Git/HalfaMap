@@ -59,7 +59,7 @@ function stepRide(g: Game) {
   }
   if (V.ride === 2) { if (s.pom.x > 66.4 && s.wick.x > 66.4) g.solve(); return; }
   let nx = e.x, ny = RIVER;
-  if (V.back > 0) { V.back -= DT; nx -= 4 * DT; }
+  if (V.back > 0) { V.back -= DT; nx = Math.max(RIDE0 + .55, nx - 4 * DT); }
   else nx += SPEED * (V.hop > 0 ? 1.5 : 1) * (g.o.relaxed ? .75 : 1) * DT * (nx + e.w / 2 > FALL ? 2.4 : 1);
   const next = V.obs[V.k];
   if (V.hop > 0) { V.hop -= DT; ny = RIVER - Math.sin(Math.max(0, V.hop) / .8 * Math.PI) * .9; if (V.hop <= 0) g.fx('splash', e.x + e.w, RIVER); }

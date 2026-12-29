@@ -77,3 +77,20 @@ test('reed-5: blinking everything makes Wick dizzy, not lucky', () => {
     assert.ok(g.s.vars.dizzy > 0); finish(g);
   }
 });
+test('rim-1: a snail that is only looking tucks itself in when bothered, and a trip back to the start mid-ride is no trap', () => {
+  for (const i of five) {
+    const g = setup('rim-1', i), e = g.ent('ride'), put = (x: number) => { for (const a of [g.s.pom, g.s.wick]) Object.assign(a, { x: a.who === 'pom' ? x + 1 : x, y: 11.5, sx: x, sy: 11.5, vx: 0, vy: 0 }); };
+    put(e.x + 1.4);
+    after(g, function* (b) { yield* b.until(() => g.s.vars.ride === 1, 3); for (let k = 0; k < 60 * 40 && !e.tuck && g.s.vars.ride === 1; k++) { if (k % 60 === 0) yield* b.voice(0); else if (g.s.vars.halt === 'hums') yield* b.shineAt(e.x + e.w + .35, e.y - 1.75, .2); else yield; } });
+    assert.ok(e.tuck > 0, 'never tucked in');
+    g.home(); after(g, function* (b) { yield* b.wait(3); }); finish(g);
+  }
+});
+test('rim-4: letting go of the wheel at the wrong door only jams it for a moment', () => {
+  for (const i of five) {
+    const g = setup('rim-4', i), V = g.s.vars, d = g.ent('door'), bad = [1, 2, 3].find(k => k !== V.way)!, on = (who: 'pom' | 'wick', id: string) => { const l = g.ent(id); Object.assign(g.s[who], { x: l.x + .5, y: l.y + l.h, sx: l.x + .5, sy: l.y + l.h }); };
+    on('pom', V.idle === 0 ? 'c2' : 'c0'); on('wick', V.idle === 1 ? 'c2' : 'c1');
+    after(g, function* (b) { b.latch('pom', { use: true }); b.latch('wick', { use: true }); yield* b.until(() => d.turn >= bad, 20); b.release('pom'); b.release('wick'); yield* b.until(() => !V.spin, 5); });
+    assert.ok(!V.open && V.jam > 0 && d.turn === bad); finish(g);
+  }
+});

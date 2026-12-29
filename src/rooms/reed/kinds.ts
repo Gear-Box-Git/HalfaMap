@@ -13,6 +13,8 @@ export function curvePts(q: number[], n = 9): number[] {
   for (let i = 0; i <= n; i++) { const t = i / n, u = 1 - t; p.push(r3(u * u * q[0] + 2 * u * t * q[2] + t * t * q[4]), r3(u * u * q[1] + 2 * u * t * q[3] + t * t * q[5])); }
   return p;
 }
+/** The rolled-up tip of a young reed. */
+const curl = (x: number, y: number, d: number) => { const p: number[] = []; for (let i = 0; i <= 12; i++) { const a = i * .55, R = .3 * (1 - i / 15); p.push(r3(x + d * (.3 - Math.cos(a) * R)), r3(y - Math.sin(a) * R)); } return p; };
 const wave = (x: number, y: number, w: number) => { const p: number[] = []; for (let i = 0; i <= w * 2; i++) p.push(x + i / 2, y + (i % 2 ? .07 : -.07)); return p; };
 
 defineKinds({
@@ -24,10 +26,10 @@ defineKinds({
   reedClump: {
     echo: e => {
       const q = reedCurve(e as any), side = (d: number) => curvePts([q[0] + d, q[1], q[2] + d, q[3], q[4] + d * .5, q[5] - (e.bend > .5 ? d * .3 : 0)]);
-      return { lines: [{ p: side(-.22), smooth: true }, { p: side(0), smooth: true }, { p: side(.22), smooth: true }], hot: e.sung > 0, always: e.sung > 0,
-        ...(e.ring > 0 && { label: NOTE_NAME[e.note], lx: r3(q[4] - (e.bend > .5 ? e.dir * e.len * .5 : 0)), ly: r3(q[5] - .45) }) };
+      return { lines: [{ p: side(-.22), smooth: true }, { p: side(0), smooth: true }, { p: side(.22), smooth: true }, ...(e.jumpy ? [-.22, .22].map(d => ({ p: curl(q[4] + d * .5, q[5], e.dir), smooth: true })) : [])], hot: e.sung > 0, always: e.sung > 0,
+        ...(e.ring > 0 && { label: NOTE_NAME[e.note], lx: r3(q[4] + e.dir * .4 - (e.bend > .5 ? e.dir * e.len * .5 : 0)), ly: r3(q[5] - .45) }) };
     },
-    light: e => ({ rx: e.rx, ry: e.ry, dir: e.dir, len: e.len, bend: r3(e.bend), seed: e.seed, wake: e.sung > 0, lit: e.lit! > 0, coral: e.lit! > 0 || e.sting ? !!e.coral : undefined, spring: !!e.spring }),
+    light: e => ({ rx: e.rx, ry: e.ry, dir: e.dir, len: e.len, bend: r3(e.bend), seed: e.seed, wake: e.sung > 0, lit: e.lit! > 0, coral: e.lit! > 0 || e.sting ? !!e.coral : undefined, spring: !!e.spring, jumpy: !!e.jumpy, warm: !!e.warm }),
   },
   /** A little stream. Wick sees petals riding it; Pom hears only that it is wet. */
   brook: { echo: e => ({ lines: [{ p: wave(e.x + .1, e.y + .08, e.w - .2), smooth: true, w: .045 }] }), light: e => ({ flow: e.flow, seed: e.seed }) },

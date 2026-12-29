@@ -6,15 +6,15 @@ Phrasebook: hello (opening), go (rim-2), stop (rim-4), yes (camp 1), no (reed-3)
 Keepsakes (index): rim-1 0, rim-3 1, rim-6 2, reed-2 3, reed-3 4, reed-5 5, mirror-1 6, mirror-3 7, mirror-5 8, den-2 9, den-3 10, den-4 11, bell-1 12, bell-2 13, bell-4 14.
 
 ## The Rim (place 0): "don't trust one half alone"
-1. **The Cloth Bridge** (3 min). Gaps with an upper and a lower way. W: which way has a whole cloth bridge, which is torn. P: which landing is hollow and will drop you. In each gap only one player has the useful fact, so they must ask each other. Teaches move, hop, hum, shine, glide.
+1. **The Cloth Bridge** (5 min). Gaps with an upper and a lower way. W: which way has a whole cloth bridge, which is torn. P: which landing is hollow and will drop you. In each gap only one player has the useful fact, so they must ask each other. Teaches move, hop, hum, shine, glide. At the end a big snail carries both across and keeps stopping: eyes shut (W sees) wants a call, humming (P hears) wants light, and sometimes it only likes the view.
 2. **The Pipe Gate** (3). Built.
 3. **Hollow Doors** (4). Rows of doors. P: which sound hollow, and which has something breathing behind it. W: which paint is crossed out on the sign. Both open it together. The rule changes each row.
-4. **The Two Levers** (4). Levers around a shaft. P: which lever's gear train, hidden in the rock, runs to which gate. W: matching symbols on levers and gates. Two must be held at once by different friends.
+4. **The Two Levers** (6). Levers around a shaft. P: which lever's gear train, hidden in the rock, runs to which gate. W: matching symbols on levers and gates. Two must be held at once by different friends. That sets a great wheel turning with four doors: P hears which are hollow, W sees which are nailed shut, and letting go stops it at the right one.
 5. **Cracked and Icy** (5). A zigzag staircase of slabs. P: cracks inside. W: ice on top. Slabs shift after use, so they plan a route, then swap who leads.
 6. **Something Large, Asleep** (5). Built. First Grumble.
 
 ## The Reed Beds (place 1): "sound moves things"
-1. **Reeds That Bow** (4). P: which note bends which clump. W: which reeds are coral and sting. Sing a path flat without lowering a stinger onto a friend.
+1. **Reeds That Bow** (6). P: which note bends which clump. W: which reeds are coral and sting. Sing a path flat without lowering a stinger onto a friend. The last water grows curly young reeds that jump straight up again unless W's light rests on them: light walks Pom over, then Pom sings Wick over from the far bank.
 2. **Under the Stream** (5). P: stepping stones hidden under dark water. W: petals showing which way each current runs. Leaf boats and hops; both read the stream to cross.
 3. **Seedpod Lifts** (6). Pods rise when their note is sung. P: each pod's note. W: which pods are ripe (hold) or green (pop), and where the wind will take them. Wick rides while Pom sings, then the reverse with Wick's light warming pods.
 4. **The Frog Choir** (6). P: each frog's voice. W: the conductor heron's coloured cues and whose throat is lit. Conduct a round; frogs who sing out of turn giggle.

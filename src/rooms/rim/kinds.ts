@@ -23,6 +23,16 @@ defineKinds({
     },
     light: e => ({ eye: e.eye > 0 || e.up ? 1 : 0, up: !!e.up }),
   },
+  /** The big one that carries people. Humming is Pom's to hear; closed eyes are Wick's to see; both see it stop, or tuck itself in. */
+  snailRide: {
+    echo: e => {
+      const x = e.x + e.w, y = e.y, m = e.x + e.w * .46, r = 1.62, p: number[] = [], out = e.tuck > 0 ? .1 : 1;
+      for (let i = 0; i <= 26; i++) { const a = -1.2 + i * .42, q = r * (1 - i / 30); p.push(m + Math.cos(a) * q, y + 1.8 + Math.sin(a) * q); }
+      return { lines: [rectLine(e.x, y, e.w, .22), { p, smooth: true }, { p: [e.x, y + e.h, x + .4, y + e.h] }, ...[0, .42].map(d => ({ p: [x - .1 + d, y + 2.6, x + .1 + d, y + 2.6 - 2 * out, x + .1 + d, y + 2.6 - 4.1 * out], smooth: true })), ...[0, .42].map(d => ring(x + .1 + d * 1.3, y + 2.6 - 4.4 * out + d * .4, .3))],
+        ...(e.hums && { always: true, hot: true, label: 'hm hm hmm', lx: x + .3, ly: y - 2.3 }), sound: { x: x + .2, y: y + 1, k: e.hums ? 'hum' : 'breath', rate: e.hums ? 1.2 : .4, amp: e.hums ? .8 : .2 } };
+    },
+    light: e => ({ shut: !!e.shut, tuck: Math.round(e.tuck * 50) / 50, squint: !!e.squint, still: !!e.still, gait: Math.round(e.gait * 100) / 100 }),
+  },
   /** Carved picture. Pom feels the cuts; from Wick's side it is only scratches in the dark. */
   carving: { echo: e => ({ always: true, lines: carve(e.pic, e.x, e.y, e.w) }) },
   /** Painted picture for Wick. */
@@ -82,7 +92,16 @@ defineKinds({
   prank: { echo: e => ({ lines: [rectLine(e.x, e.y + e.h - .2, e.w, .2), ...(e.up > .1 ? [{ p: [e.x + e.w / 2, e.y + e.h, e.x + e.w / 2, e.y + e.h - e.up * 1.2] }] : [])] }), light: e => ({ v: e.v, up: Math.round((e.up ?? 0) * 100) / 100 }) },
   /** Floor pin. Pom hears a socket; only Wick sees whether it is holding the door. */
   pin: { echo: e => ({ lines: [ring(e.x + e.w / 2, e.y + e.h, .4)] }), light: e => ({ up: Math.round(e.up * 100) / 100 }) },
-  cogdoor: { echo: e => ({ lines: [ring(e.x + e.w / 2, e.y + e.h / 2, e.h / 2, 18), ring(e.x + e.w / 2, e.y + e.h / 2, .8)] }), light: e => ({ turn: e.turn ?? 0 }) },
+  /** The great wheel, with four doors in its rim. Pom hears whether the lowest is hollow; Wick sees colours, and nails. */
+  cogdoor: {
+    echo: e => {
+      const cx = e.x + e.w / 2, cy = e.y + e.h / 2, k = Math.round(e.turn), near = Math.abs(e.turn - k) < .26, hollow = e.hollow.includes(k % 4), x = cx - .95, y = e.y + e.h - 2.6, lines: Line[] = [ring(cx, cy, e.h / 2, 18), ring(cx, cy, .8)];
+      for (let i = 0; i < 4; i++) { const a = (i + .5 + e.turn % 1) * Math.PI / 2, c = Math.cos(a), s = Math.sin(a); lines.push({ p: [cx + c * .8, cy + s * .8, cx + c * e.h / 2, cy + s * e.h / 2], w: .05 }); }
+      if (near) lines.push(archLine(x, y, 1.9, 2.6), ...(e.open ? [] : hollow ? [archLine(x + .3, y + .35, 1.3, 2.25, { dash: true })] : [.5, 1, 1.5, 2].map(q => ({ p: [x + .15, y + q, x + 1.75, y + q] }))));
+      return { lines, ...(e.knock > 0 && !e.open && { hot: true, always: true, label: hollow ? 'hollow' : 'solid', lx: cx, ly: y - .35 }) };
+    },
+    light: e => ({ turn: Math.round(e.turn * 1000) / 1000, hues: e.hues, nailed: e.nailed, open: !!e.open, shake: Math.round((e.shake ?? 0) * 50) / 50 }),
+  },
   /** Unseen body of the wheel door. */
   stopper: {},
   // ---- Cracked and Icy -------------------------------------------------------------
