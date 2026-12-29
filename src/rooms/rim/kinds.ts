@@ -92,7 +92,10 @@ defineKinds({
     light: e => ({ icy: !!e.icy, drop: e.drop ?? 0, jolt: e.jolt ?? 0 }),
   },
   landing: { echo: e => ({ lines: [rectLine(e.x, e.y, e.w, e.h)] }), light: () => ({}) },
-  icefall: { light: () => ({}) },
+  icefall: {                                                // silent while frozen; a roar of falling lines once it lets go
+    echo: (e, g) => e.thaw > .05 ? { always: true, hot: true, lines: Array.from({ length: 11 }, (_, i) => { const x = e.x + .7 + i * (e.w - 1.4) / 10, y = e.y + 1 + ((i * 5.3 + g.time * 9) % 17) * e.thaw; return { p: [x, y, x, y + 1.5], w: .06 }; }) } : null,
+    light: e => ({ thaw: Math.round(e.thaw * 50) / 50 }),
+  },
   flags: { light: e => ({ dip: e.dip ?? 1, s: e.s ?? 0 }) },
 });
 

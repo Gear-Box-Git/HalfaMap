@@ -230,7 +230,17 @@ defineArt({
   icefall: {
     z: -4, glow: v => ({ x: v.x + v.w / 2, y: v.y + 4, r: 6, c: '#8fd8dc' }), draw(c, v, r) {
       const { x, y, w, h } = v, g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#d9f6f0'); g.addColorStop(.5, '#8fcfd0'); g.addColorStop(1, 'rgba(110,180,185,.15)');
-      for (let i = 0; i < 9; i++) { const k = i / 9, px = x + k * w, pw = w / 9 * 1.35, l = h * (.62 + hash(i * 5.3) * .38); c.globalAlpha = .34 + (i % 3) * .1; c.fillStyle = g; c.beginPath(); c.moveTo(px, y); c.lineTo(px + pw, y); c.bezierCurveTo(px + pw * 1.05, y + l * .5, px + pw * .7, y + l * .8, px + pw * .5, y + l); c.bezierCurveTo(px + pw * .3, y + l * .8, px - pw * .05, y + l * .5, px, y); c.fill(); c.globalAlpha = .5; line(c, [px + pw * .35, y + .4, px + pw * .3, y + l * .4, px + pw * .45, y + l * .72], '#fff', .05, true); }
+      if (v.thaw > 0) {                                                  // it lets go at last, and falls
+        const q = ease(v.thaw), H = 19.5 * q, wg = c.createLinearGradient(0, y, 0, y + 19.5); wg.addColorStop(0, '#e9fffb'); wg.addColorStop(1, '#5fb9bd'); c.fillStyle = wg;
+        for (const [a, inset] of [[.3, 0], [.35, .7], [.4, 1.7]]) {
+          c.globalAlpha = a * q; const edge = (k: number, s: number) => inset + Math.sin(k * 1.1 + s * 2 + inset * 3 + (r.calm ? 0 : r.t * -3)) * .16 + (1 - k / 10) * .5; c.beginPath(); c.moveTo(x + edge(0, 0), y);
+          for (let k = 0; k <= 10; k++) c.lineTo(x + edge(k, 0), y + H * k / 10); for (let k = 10; k >= 0; k--) c.lineTo(x + w - edge(k, 1), y + H * k / 10); c.fill();
+        }
+        c.globalAlpha = .8 * q;
+        for (let i = 0; i < 26; i++) { const lx = x + .5 + hash(i * 3.7) * (w - 1), ly = y + ((hash(i * 9.1) * 19 + (r.calm ? 0 : r.t * (7 + hash(i) * 5))) % 19) * q; line(c, [lx, ly, lx, Math.min(y + H, ly + 1.1 + hash(i * 2))], '#fff', .07); }
+        for (let i = 0; i < 9; i++) disc(c, x + w * (i + .5) / 9, y + H - .1 + sway(r, 5 + i % 3, .12), .55 + hash(i) * .35, '#e9fffb'); c.globalAlpha = 1;
+      }
+      for (let i = 0; i < 9; i++) { if (v.thaw > i * 7 % 9 / 9) continue; const k = i / 9, px = x + k * w, pw = w / 9 * 1.35, l = h * (.62 + hash(i * 5.3) * .38); c.globalAlpha = .34 + (i % 3) * .1; c.fillStyle = g; c.beginPath(); c.moveTo(px, y); c.lineTo(px + pw, y); c.bezierCurveTo(px + pw * 1.05, y + l * .5, px + pw * .7, y + l * .8, px + pw * .5, y + l); c.bezierCurveTo(px + pw * .3, y + l * .8, px - pw * .05, y + l * .5, px, y); c.fill(); c.globalAlpha = .5; line(c, [px + pw * .35, y + .4, px + pw * .3, y + l * .4, px + pw * .45, y + l * .72], '#fff', .05, true); }
       for (let i = 0; i < 12; i++) { const t = r.calm ? .5 : (Math.sin(r.t * 1.8 + i * 2.4) + 1) / 2; c.globalAlpha = t * .8; hueMark(c, 'cream', x + hash(i * 3) * w, y + hash(i * 7) * h * .8, .1 + hash(i) * .14, '#fff'); } c.globalAlpha = 1;
     },
   },

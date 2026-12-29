@@ -5,7 +5,8 @@ import { Rng, perm } from '../../core/rng.ts';
 
 /**
  * Pom follows gear trains through the rock to learn what each lever does. Wick sees which opening is
- * wanted and which pins hold the door. First one friend lifts the other ("stop!"), then the reverse,
+ * wanted and which pins hold the door. First one friend lifts the other ("stop!"), then the reverse, to a
+ * different opening that only the friend on the far side can read,
  * then both pull at once, on opposite sides of a hill only one of them fits through or over.
  */
 const FLOOR = 12.5, LEVEL = [10, 7, 4], START = [4.4, 7.2, 10], BACK = [23.2, 26], PRANK = [2, 12.2, 28.2], PINS = [37.4, 39, 40.6];
@@ -13,13 +14,13 @@ const PULL: [number, number][] = [[31.6, FLOOR], [33.4, 9], [35.6 + .4, FLOOR]];
 const LIFT_X = 14.2, SPEED = 1.7;
 const facts = (v: Variant) => {
   const r = new Rng(v.w * 13 + 3);
-  return { first: perm(v.p % 6, 3), back: Math.floor(v.p / 6) % 2, pins: perm(Math.floor(v.p / 12), 3), level: v.w % 3, loose: Math.floor(v.w / 3), hues: r.shuffle([...HUES]) };
+  return { first: perm(v.p % 6, 3), back: Math.floor(v.p / 6) % 2, pins: perm(Math.floor(v.p / 12), 3), level: v.w % 3, loose: Math.floor(v.w / 3) % 3, level2: (v.w % 3 + 1 + Math.floor(v.w / 9)) % 3, hues: r.shuffle([...HUES]) };
 };
 /** The lever of the last three that must be left alone. */
 const idle = (v: Variant) => { const f = facts(v); return f.pins.indexOf(f.loose); };
 
 const room: RoomDef = {
-  id: 'rim-4', place: 0, name: 'The Two Levers', size: [56, 16], variants: [72, 9], word: 3, minutes: 4,
+  id: 'rim-4', place: 0, name: 'The Two Levers', size: [56, 16], variants: [72, 18], word: 3, minutes: 6,
   build(b, v) {
     const f = facts(v);
     b.walls().floor([[0, FLOOR]]).ceil([[0, 2], [6, 1.5], [13.5, .5], [18, 1.5], [29, 2], [41.5, 5], [47, 2.5]]);
@@ -28,6 +29,7 @@ const room: RoomDef = {
     b.spawn(3.2, FLOOR, 2, FLOOR).exit(52, FLOOR);
     b.add('flags', .8, 2.4, 12, 2, { s: 1 }); b.add('flags', 20, 2, 10, 2, { s: 0 }); b.add('flags', 46, 3, 9, 1.4, { s: 2 });
     b.add('mural', 5.4, 5.2, 2.4, 2, { id: 'want', hues: [f.hues[f.level]], needBeam: true });
+    b.add('mural', 24.6, 5.2, 2.4, 2, { id: 'want2', hues: [f.hues[f.level2]], needBeam: true });
     b.add('lift', LIFT_X, FLOOR, 3.2, .5, { id: 'lift', solid: 2 });
     LEVEL.forEach((y, i) => b.add('shutter', 17.5, y - 2.5, .5, 2.5, { id: 'sh' + i, solid: 1, block: true, top: y - 2.5, hue: f.hues[i], peep: 0 }));
     PRANK.forEach((x, i) => b.add('prank', x - .6, FLOOR - 1.2, 1.2, 1.2, { id: 'k' + i, v: i % 2, up: 0 }));
@@ -40,10 +42,11 @@ const room: RoomDef = {
     f.pins.forEach((k, i) => lever('c' + i, ...PULL[i], 'p' + k, 13.4 + i * .75, PINS[k], FLOOR));
     PINS.forEach((x, i) => b.add('pin', x - .4, FLOOR - 1.7, .8, 1.7, { id: 'p' + i, up: f.loose === i ? 0 : 1, holds: f.loose !== i }));
     b.add('cogdoor', 41.2, 5, 5.4, 7.5, { id: 'door', turn: 0 }); b.add('stopper', 43, 5, 1.8, 7.5, { id: 'stop', solid: 1, block: true });
-    b.vars = { dir: -1, level: f.level, lifter: f.first.indexOf(0), back: f.back, idle: idle(v), both: 0, open: false, docked: -1, moved: 0 };
+    b.vars = { dir: -1, level: f.level, levels: [f.level, f.level2], lifter: f.first.indexOf(0), back: f.back, idle: idle(v), both: 0, open: false, docked: -1, moved: 0 };
   },
   update(g) {
     const s = g.s, V = s.vars, lift = g.ent('lift');
+    V.level = V.levels[s.wick.x > 19.6 && s.pom.x < 19.6 ? 1 : 0];              // the second rider is wanted somewhere else
     let drive = false;
     const levers = g.all('lever'), own = (who: 'pom' | 'wick') => levers.filter(l => g.holding(who, l)).sort((a, b) => Math.abs(s[who].x - a.x - .5) - Math.abs(s[who].x - b.x - .5) || Math.abs(s[who].y - a.y - a.h) - Math.abs(s[who].y - b.y - b.h))[0];
     const held = [own('pom'), own('wick')];
@@ -81,10 +84,10 @@ const room: RoomDef = {
     if (!V.open && V.both > .5) { V.open = true; g.fx('open', door.x + 2.7, door.y + 3.7); g.fx('boom', door.x + 2.7, door.y + 6); g.solve(); }
     if (V.open) { g.slide(door, door.x, -3.6, 3); g.slide(stop, stop.x, -3.6, 3); door.turn += (door.y > -3.5 ? 1 : 0) * DT * 1.1; }
   },
-  answer: v => { const f = facts(v); return `${['left', 'middle', 'right'][f.first.indexOf(0)]} to ${['low', 'middle', 'high'][f.level]}, not ${['crawl', 'hill', 'far'][idle(v)]}`; },
+  answer: v => { const f = facts(v); return `${['left', 'middle', 'right'][f.first.indexOf(0)]} to ${['low', 'middle', 'high'][f.level]} then ${['low', 'middle', 'high'][f.level2]}, not ${['crawl', 'hill', 'far'][idle(v)]}`; },
   hints: [
     { pom: 'Hum by a lever. Gears run through the rock. Where do they go?', wick: 'Shine on the sign. One opening in the shaft has the same mark.' },
-    { pom: 'Hold the lever that runs to the lift. Let go when Wick says stop!', wick: 'Ride up. Say stop! when you reach your mark. Then help Pom up the same way.' },
+    { pom: 'Hold the lever that runs to the lift. Let go when Wick says stop! When you ride, ask which opening is yours.', wick: 'Ride up. Say stop! when you reach your mark. Then Pom rides. Is there a new sign on your side?' },
     { pom: 'Follow each gear line to its pin. Tell Wick which lever moves which.', wick: 'Two gold pins hold the big wheel. Tell Pom which. Pull both at the same time.' },
   ],
   *bot(b, g) {
@@ -103,6 +106,7 @@ const room: RoomDef = {
       if (S.tick < 60) { yield* b.walk('wick', 3.6); yield* b.shineAt(6.6, 6.2, .8); yield* b.voice(1); }
       yield* send('wick', 'pom', g.ent('a' + V.lifter));
     }
+    if (S.wick.x > 19 && S.pom.x < 19) { yield* b.walk('wick', 23.6); yield* b.face('wick', 1); yield* b.shineAt(25.8, 6.2, .8); }
     if (S.pom.x < 19) yield* send('pom', 'wick', g.ent('b' + V.back));
     if (!V.open) {
       yield* b.walk('pom', 29.6); yield* b.voice(1);
