@@ -86,6 +86,22 @@ test('rim-1: a snail that is only looking tucks itself in when bothered, and a t
     g.home(); after(g, function* (b) { yield* b.wait(3); }); finish(g);
   }
 });
+test('reed-2, reed-3: after the crossing, a trip back to the start brings the boat back too', () => {
+  for (const [id, over] of [['reed-2', 'ride'], ['reed-3', 'fly']]) for (const i of five) {
+    const g = setup(id, i), b = new Bot(g), s = g.def.bot(b, g);
+    while (g.s.vars[over] !== 2) { assert.ok(!s.next().done); const k = b.take(); g.step(k.pom, k.wick); }
+    after(g, function* (b) { yield* b.wait(1); g.home(); yield* b.wait(3); }); assert.ok(g.s.pom.x < 20 && g.s.vars[over] === 0); finish(g);
+  }
+});
+test('reed-6: mud lets you down once, and then leaves you be', () => {
+  for (const i of five) for (const who of ['pom', 'wick'] as const) {
+    const g = setup('reed-6', i), t = g.all('tussock').find(e => e.id === 't00' ? e.soft : e.soft && e.id[1] === '0')!, a = g.s[who];
+    after(g, function* (b) {
+      Object.assign(a, { x: t.x + .6, y: t.y, sx: 8, sy: 10 }); yield* b.until(() => a.poof > 0, 3); yield* b.wait(1.2);
+      for (let k = 0; k < 180; k++) { assert.ok(a.poof <= 0, `${who} still sinking`); yield; } assert.ok(a.ground && a.x < 9);
+    }); finish(g);
+  }
+});
 test('rim-4: letting go of the wheel at the wrong door only jams it for a moment', () => {
   for (const i of five) {
     const g = setup('rim-4', i), V = g.s.vars, d = g.ent('door'), bad = [1, 2, 3].find(k => k !== V.way)!, on = (who: 'pom' | 'wick', id: string) => { const l = g.ent(id); Object.assign(g.s[who], { x: l.x + .5, y: l.y + l.h, sx: l.x + .5, sy: l.y + l.h }); };
@@ -110,6 +126,17 @@ test('den-2: a wrong shell starts the hiding again', () => {
       yield* b.both(b.walk('pom', c.x + .6), b.walk('wick', c.x + 1.4)); b.latch('pom', { use: true }); b.latch('wick', { use: true }); yield* b.wait(1); b.release('pom'); b.release('wick'); yield* b.wait(3);
     });
     assert.equal(g.s.vars.rd, 0); assert.equal(g.s.vars.again, 1); assert.equal(g.s.vars.st, 'hide'); finish(g);
+  }
+});
+test('mirror-3: a light that lingers after its colour is taken does not undo it', () => {
+  for (const i of five) {
+    const g = setup('mirror-3', i), V = g.s.vars, k = V.want[1][0], m = g.ent('m1' + k), x = m.x + 1.05, t = g.ent('t1');
+    g.ent('d0').open = true; g.s.pom.x = g.s.pom.sx = x; g.s.wick.x = g.s.wick.sx = x + (x > t.x + 1.2 ? -3 : 3);
+    after(g, function* (b) {
+      b.latch('pom', { use: true }); yield* b.shineAt(x, m.y + 1.05, .2, undefined, true); yield* b.until(() => V.got[1] === 1, 12);
+      yield* b.wait(3); assert.equal(V.got[1], 1, 'the petal stays'); b.release('pom'); b.release('wick'); yield* b.wait(.3);
+    });
+    finish(g);
   }
 });
 test('mirror-1: grabbing at thin air teaches the beetle a new round', () => {

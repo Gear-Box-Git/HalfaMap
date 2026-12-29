@@ -8,7 +8,7 @@ const N = ['', 'low', 'middle', 'high'];
 const FIXED: Record<string, string | null> = {
   land: null, hop: null, step: null, blink: null, glow: null, exit: null, lean: null, poof: null, sparkle: null,
   creak: 'something creaks', click: 'click', clack: 'clack', tick: 'tick', scrape: 'stone scrapes', thud: 'a heavy thud', open: 'something slides open', close: 'something slides shut', unsure: 'an unsure wobble', solved: 'everything chimes together',
-  keepsake: 'a keepsake chimes', crunch: 'crunch', boom: 'a hollow boom', crack: 'something cracks', stir: 'the Grumble stirs', wake: 'the Grumble snorts awake', settle: 'the Grumble settles back to sleep', caught: 'the Grumble huffs, and you scurry back', yawn: 'a very large yawn',
+  keepsake: 'a keepsake chimes', crunch: 'crunch', boom: 'a hollow boom', crack: 'something cracks', stir: 'the Grumble stirs', wake: 'the Grumble snorts awake', settle: 'the Grumble settles back to sleep', caught: 'the Grumble huffs, and you scurry back', home: 'you both walk back to the start', yawn: 'a very large yawn',
   chime: 'a small chime', splash: 'splash', whoosh: 'something swoops past', gust: 'a gust blows', pop: 'pop', rustle: 'a soft rustle', ring: 'something rings', bell: 'the great bell rings', drip: 'drip', squeak: 'squeak', purr: 'a deep purr', giggle: 'giggling', hiccup: 'hiccup', tok: 'tok', boing: 'boing', sting: null, buzz: 'buzzing', chirr: 'a chirring hiccup', crackle: 'crackling', exhale: 'a long breath out', rattle: 'a rattle',
 };
 /** Pitched things: "low pipe" and so on. */

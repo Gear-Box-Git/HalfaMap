@@ -16,7 +16,7 @@ interface Room { s: Space; in: GainNode; out: GainNode; conv: ConvolverNode; dea
 
 const AHEAD = 1.4, MAX_VOICES = 22;
 /** What Wick may feel through the ground on a separate screen: only things Wick's half also shows. */
-const FELT = new Set(['hop', 'land', 'step', 'poof', 'solved', 'keepsake', 'exit', 'lean', 'say', 'blink', 'unsure', 'caught']);
+const FELT = new Set(['hop', 'land', 'step', 'poof', 'solved', 'keepsake', 'exit', 'lean', 'say', 'blink', 'unsure', 'caught', 'home']);
 const FADE: Partial<Record<MusicMode, number>> = { bell: 1, off: 1.5, fog: 4 };
 
 export class Sound {

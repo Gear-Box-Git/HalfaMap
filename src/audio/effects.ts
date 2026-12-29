@@ -124,6 +124,7 @@ const FIXED: Record<string, Recipe> = {
   wake: k => { k.grumble(0, .55, 72, 104, .42, 340, 640); k.grumble(.6, 1.2, 98, 66, .46, 600, 280); k.skin(.25, .55, .55); },
   settle: k => { k.grumble(0, 1.6, 84, 58, .3, 420, 190); k.air({ at: .9, f: 360, f2: 170, q: .7, d: 1.3, a: .34, atk: .4 }); },
   caught: k => { k.air({ f: 260, f2: 620, q: .7, d: .5, a: .5, atk: .1 }); k.grumble(.1, .7, 88, 74, .34, 480, 320); [74, 69, 62].forEach((m, i) => k.hit('kalimba', m, .22, .5 + i * .12)); },
+  home: k => { k.air({ f: 260, f2: 620, q: .7, d: .5, a: .4, atk: .1 }); [74, 69, 62].forEach((m, i) => k.hit('kalimba', m, .22, .3 + i * .12)); },       // the same trip, asked for, with no Grumble in it
   snore: (k, v = 1) => v ? (k.grumble(0, 1.3, 62, 76, .36, 240, 400), k.grumble(1.2, 1.7, 74, 58, .3, 380, 200), k.air({ at: 1.3, f: 380, f2: 200, q: .7, d: 1.5, a: .28, atk: .3 })) : (k.grumble(0, .3, 88, 104, .3, 420, 620), k.air({ at: .3, f: 620, f2: 380, d: .25, a: .16, atk: .05 })),
   yawn: k => { k.grumble(0, 1.9, 74, 112, .3, 260, 720); k.grumble(1.7, .9, 110, 62, .26, 640, 240); },
   bell: k => { k.great(.8); k.skin(.3, .6); },
