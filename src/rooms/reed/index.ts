@@ -3,5 +3,6 @@ import './kinds.ts';
 import bowing from './bowing.ts';
 import stream from './stream.ts';
 import seedpods from './seedpods.ts';
+import choir from './choir.ts';
 
-export const REED: RoomDef[] = [bowing, stream, seedpods];
+export const REED: RoomDef[] = [bowing, stream, seedpods, choir];

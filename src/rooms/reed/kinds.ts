@@ -59,7 +59,24 @@ defineKinds({
     echo: e => ({ sound: { x: e.x + .7, y: e.y + .7, k: 'buzz', rate: 1.6, amp: .9 }, label: 'bzz', lx: e.x + .7, ly: e.y + .9, hot: true }),
     light: e => e.bump > 0 ? { bump: r3(e.bump) } : null,
   },
+  frogPad: { echo: e => ({ lines: [{ p: [e.x, e.y, e.x + e.w, e.y, e.x + e.w - .3, e.y + .2, e.x + .3, e.y + .2], close: true }, ...(e.tall ? [{ p: [e.x + e.w / 2, e.y + .2, e.x + e.w / 2 + .2, e.y + 2.2, e.x + e.w / 2, e.y + 4.4], smooth: true, w: .06 }] : [])] }), light: e => ({ tall: e.tall, seed: e.seed }) },
+  /** `note` is Pom's: a frog croaks it when hopped on or hummed at. `hue` is Wick's, and only shows in the light. */
+  frog: {
+    echo: e => {
+      const d = e.duck > 0 ? .75 : e.squash > 0 ? .3 : 0, h = e.h - d, y = e.y + d, X = (k: number) => r3(e.x + e.w * k), Y = (k: number) => r3(y + h * k);
+      return { lines: [{ p: [X(0), Y(1), X(-.02), Y(.6), X(.14), Y(.25), X(.2), Y(0), X(.36), Y(.02), X(.42), Y(.16), X(.58), Y(.16), X(.64), Y(.02), X(.8), Y(0), X(.86), Y(.25), X(1.02), Y(.6), X(1), Y(1)], smooth: true }], hot: e.hold > 0 || e.ring > 0, always: e.hold > 0 || e.ring > 0,
+        ...((e.ring > 0 || e.hold > 0) && { label: NOTE_NAME[e.note], lx: X(.5), ly: r3(e.y - .35) }) };
+    },
+    light: e => ({ hue: e.lit! > 0 || e.hold > 0 ? e.hue : undefined, sing: e.hold > 0, giggle: r3(e.giggle), duck: e.duck > 0, squash: r3(e.squash), leap: r3(e.leap) }),
+  },
+  /** The heron holds up a painted leaf for the frog it wants. To Pom it is a tall shape tapping its foot. */
+  conductor: {
+    echo: e => ({ lines: [{ p: heronPts(e), smooth: true }, { p: [e.x + 1, e.y + 2.4, e.x + 1, e.y + 3.6] }], sound: { x: e.x + 1, y: e.y + 3.4, k: 'click', rate: 1, amp: .35 } }),
+    light: (e, g) => { const V = g.s.vars, i = V.rest > 0 || e.fly ? undefined : V.parts[V.part]?.find((i: number) => !(g.ent('f' + i).hold > 0)); return { cue: i === undefined ? '' : g.ent('f' + i).hue, mood: e.mood, fly: !!e.fly, right: e.x < 20 || !!e.fly, count: V.parts[V.part] ? V.parts[V.part].length : 0, done: V.parts[V.part] ? V.parts[V.part].filter((i: number) => g.ent('f' + i).hold > 0).length : 0 }; },
+  },
+  reedGate: { echo: e => ({ lines: [0, .33, .67, 1].map(k => ({ p: [r3(e.x + e.w * k), r3(e.y), r3(e.x + e.w * k), r3(e.y + e.h)] })) }), light: () => ({}) },
 });
+const heronPts = (e: Ent) => [[.1, 2.3], [.7, 1.7], [1.3, 1.7], [1.35, 1.2], [1.1, .7], [1.3, .25], [1.6, .15], [2.3, .3], [1.6, .4], [1.4, .8], [1.65, 1.3], [1.6, 2], [1.2, 2.4], [.1, 2.3]].flatMap(([x, y]) => [r3(e.x + 2 - x), r3(e.y + y)]);
 const ringPts = (x: number, y: number, r: number) => { const p: number[] = []; for (let i = 0; i < 10; i++) p.push(r3(x + Math.cos(i * .628) * r), r3(y + Math.sin(i * .628) * r)); return p; };
 function podLines(e: Ent, h: number) {
   const m = e.x + e.w / 2, w = e.w / 2;
