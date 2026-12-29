@@ -23,7 +23,8 @@ function along(s: number): { x: number; y: number; f: 1 | -1; k: number; fall: n
   const t = (d - RUN) / DROP, x = (right ? RIGHT : LEFT) + f * Math.sin(t * Math.PI) * 2.4;      // over the edge, turn, and down
   return { x, y: BASE + k * GAP - Math.sin(Math.min(1, t * 2) * Math.PI) * .9 + GAP * smooth(Math.max(0, t - .18) / .82) ** 1.25, f: (t < .5 ? f : -f) as 1 | -1, k, fall: t };
 }
-const slots = Array.from({ length: 24 }, (_, i) => ({ k: Math.floor(i / 6), x: 22 + (i % 6) * 11.6 })).filter((_, i) => i > 0);
+// the fourteenth stands aside so that no bell-fruit hides the mark on the great lantern
+const slots = Array.from({ length: 24 }, (_, i) => ({ k: Math.floor(i / 6), x: i === 13 ? 28.4 : 22 + (i % 6) * 11.6 })).filter((_, i) => i > 0);
 const facts = (v: Variant) => {
   const p = new Rng(v.p * 41 + 5), q = new Rng(v.w * 67 + 9), bell = slots.filter((_, i) => i % 2 === 0), lamp = slots.filter((_, i) => i % 2 === 1);
   return { bells: p.shuffle(bell).slice(0, 9).sort((a, b) => bell.indexOf(a) - bell.indexOf(b)), lamps: q.shuffle(lamp).slice(0, 9).sort((a, b) => lamp.indexOf(a) - lamp.indexOf(b)).map(s => ({ ...s, hue: HUES[q.int(3)] })), song: p.shuffle([1, 2, 3]), beat: q.shuffle([0, 1, q.int(2)]) };
