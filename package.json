@@ -12,11 +12,15 @@
     "build": "node tools/build.mjs",
     "dev": "node tools/build.mjs --serve",
     "check": "tsc --noEmit",
-    "test": "node --test --test-reporter=dot 'tests/**/*.test.ts'"
+    "test": "node --test --test-reporter=dot 'tests/**/*.test.ts'",
+    "desktop": "node tools/build.mjs && electron .",
+    "package": "node tools/package.mjs"
   },
   "devDependencies": {
+    "@electron/packager": "^20.3.1",
     "@types/node": "^26.6.12",
     "@types/ws": "^8.18.2",
+    "electron": "^45.8.2",
     "esbuild": "^0.28.2",
     "typescript": "^7.1.2",
     "ws": "^8.23.4"
