@@ -7,7 +7,7 @@ export const SHADE = new Path2D('M-36-34C-36-8-18-2 0-2 14-2 26-6 32-18 8-10-20-
 export const HORN = new Path2D('M-14-6C-12-32 4-40 30-60L58-20C34-16 20-14 14-4z');
 export const FOOT = new Path2D('M-9-9h13v5q11 0 11 11h-24q-9 0-6-7h6z');
 
-export function drawPom(c: C2, p: Pose, r: RC, o: { joy?: number; sleepy?: boolean } = {}) {
+export function drawPom(c: C2, p: Pose, r: RC, o: { joy?: number; sleepy?: boolean; tails?: number } = {}) {
   const t = r.t, run = clamp(Math.abs(p.vx) / 4), walk = p.ground ? run : 0, ph = p.x * 5.2;
   const breath = Math.sin(t * 2.1) * .02, air = p.ground ? 0 : clamp(p.vy / 12, -.12, .16);
   const chg = clamp(p.charge / .85), sing = p.acting > 0 ? 1 : 0, joy = o.joy ?? 0, sit = p.sit ?? 0;
@@ -18,9 +18,10 @@ export function drawPom(c: C2, p: Pose, r: RC, o: { joy?: number; sleepy?: boole
   // three ribbon tails, trailing behind
   c.lineCap = c.lineJoin = 'round'; c.strokeStyle = COL.coralDark;
   const drag = clamp(p.vx * p.face / 4, -1, 1) * 16, lift = clamp(-p.vy * 2.2, -22, 22), sway = r.calm ? 0 : 1;
-  for (let i = 0; i < 3; i++) {
+  const reach = o.tails ?? 1;
+  if (reach > .02) for (let i = 0; i < 3; i++) {
     const y0 = -34 - i * 9 + sit * 5, w = Math.sin(t * 2.4 + i * .9) * 5 * sway + Math.sin(ph * .5 + i) * 5 * walk;
-    const ex = -66 - i * 9 - drag, ey = -10 - i * 24 + w - lift * (.6 + i * .2);
+    const ex = -26 + (-40 - i * 9 - drag) * reach, ey = -10 - i * 24 + w - lift * (.6 + i * .2);
     c.lineWidth = 8 - i * .8; c.beginPath(); c.moveTo(-26 + i, y0); c.bezierCurveTo(-46, y0 - 6 - w * .5, ex + 22, ey - 16, ex, ey); c.stroke();
   }
   // feet

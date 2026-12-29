@@ -1,5 +1,5 @@
 /** Theatre machinery for the drawn story: a virtual stage 9 units high, cameras, dissolves and masks. */
-import { PALETTES, clamp, ease, mix, type C2, type RC } from '../render/base.ts';
+import { COL, PALETTES, clamp, ease, mix, type C2, type RC } from '../render/base.ts';
 import type { Pose } from '../core/scene.ts';
 import type { Who } from '../core/types.ts';
 
@@ -9,8 +9,10 @@ export interface Stage { c: C2; calm: boolean; contrast: boolean; cx: number; cy
 
 export function stage(c: C2, w: number, h: number, o: SceneOpts, draw: (s: Stage) => void) {
   const u = Math.min(h / 9, w / 13), dpr = Math.hypot(c.getTransform().a, c.getTransform().b) || 1;
-  c.save(); c.beginPath(); c.rect(0, 0, w, h); c.clip(); c.translate(w / 2, h / 2); c.scale(u, u); c.lineCap = c.lineJoin = 'round';
-  draw({ c, ...o, cx: 0, cy: 0, vw: w / u, vh: h / u, px: u * dpr }); c.restore();
+  const wide = Math.min(w, u * 23);                     // very wide windows get quiet dark wings
+  if (wide < w) { c.fillStyle = COL.ink; c.fillRect(0, 0, w, h); }
+  c.save(); c.beginPath(); c.rect((w - wide) / 2, 0, wide, h); c.clip(); c.translate(w / 2, h / 2); c.scale(u, u); c.lineCap = c.lineJoin = 'round';
+  draw({ c, ...o, cx: 0, cy: 0, vw: wide / u, vh: h / u, px: u * dpr }); c.restore();
 }
 /** Look at (x, y), magnified z times. */
 export function camera(s: Stage, x: number, y: number, z: number, draw: (s: Stage) => void) {

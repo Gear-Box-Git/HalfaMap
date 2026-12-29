@@ -70,7 +70,7 @@ export function bellGold(c: C2, x: number, y: number, s: number, swing: number, 
   c.strokeStyle = '#9a6426'; c.lineWidth = .045; for (const yy of [.72, 1.78, 1.9]) { c.beginPath(); c.moveTo(-1.1, yy); c.quadraticCurveTo(0, yy + .1, 1.1, yy); c.stroke(); }
   c.fillStyle = 'rgba(255,248,220,.5)'; c.beginPath(); c.moveTo(.3, .5); c.quadraticCurveTo(.5, 1, .5, 1.6); c.quadraticCurveTo(.36, 1.2, .22, .55); c.fill(); c.fillStyle = '#8a5a25'; c.beginPath(); c.ellipse(0, 2.3, .95, .08, 0, 0, 7); c.fill(); c.restore();
   // both peoples are on it: a wave, a joined pair, a sun
-  hueMark(c, 'teal', -.36, 1.28, .22, 'rgba(110,66,24,.75)'); hueMark(c, 'yellow', .36, 1.28, .22, 'rgba(110,66,24,.75)'); c.strokeStyle = 'rgba(110,66,24,.75)'; c.lineWidth = .05; for (const q of [-.06, .06]) { c.beginPath(); c.arc(q, 1.3, .1, 0, 7); c.stroke(); }
+  hueMark(c, 'teal', -.4, 1.28, .19, 'rgba(110,66,24,.75)'); hueMark(c, 'yellow', .4, 1.28, .19, 'rgba(110,66,24,.75)'); c.strokeStyle = 'rgba(110,66,24,.75)'; c.lineWidth = .05; for (const q of [-.06, .06]) { c.beginPath(); c.arc(q, 1.3, .085, 0, 7); c.stroke(); }
   if (shine > 0) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = shine * .4; c.fillStyle = '#ffce70'; c.fill(BELL); }
   c.restore();
 }
@@ -78,7 +78,7 @@ export function bellLine(c: C2, x: number, y: number, s: number, swing: number, 
   c.save(); c.translate(x, y); c.rotate(swing); c.scale(s, s); c.lineCap = c.lineJoin = 'round'; c.strokeStyle = col; const a = c.globalAlpha;
   if (fillCol) { c.fillStyle = fillCol; c.fill(BELL); }
   const all = () => { c.stroke(BELL); c.beginPath(); c.arc(0, .14, .16, 0, 7); c.stroke(); c.beginPath(); for (const yy of [.72, 1.78]) { const q = yy < 1 ? .56 : .8; c.moveTo(-q, yy); c.quadraticCurveTo(0, yy + .1, q, yy); } c.stroke(); c.save(); c.rotate(-swing * .6 + clap); c.beginPath(); c.arc(0, 2.38, .2, 0, Math.PI); c.stroke(); c.restore(); };
-  c.lineWidth = lw * 4 / s; c.globalAlpha = a * .15; all(); c.lineWidth = lw / s; c.globalAlpha = a; all(); hueMark(c, 'teal', -.36, 1.28, .2, col); hueMark(c, 'yellow', .36, 1.28, .2, col); c.lineWidth = .05; for (const q of [-.06, .06]) { c.beginPath(); c.arc(q, 1.3, .1, 0, 7); c.stroke(); } c.restore();
+  c.lineWidth = lw * 4 / s; c.globalAlpha = a * .15; all(); c.lineWidth = lw / s; c.globalAlpha = a; all(); hueMark(c, 'teal', -.4, 1.28, .19, col); hueMark(c, 'yellow', .4, 1.28, .19, col); c.lineWidth = .05; for (const q of [-.06, .06]) { c.beginPath(); c.arc(q, 1.3, .085, 0, 7); c.stroke(); } c.restore();
 }
 
 // ---- sound, light, fog ---------------------------------------------------------------
@@ -160,4 +160,9 @@ export function pup(c: C2, x: number, y: number, s: number, col: string, dark: s
   c.save(); c.clip(); c.strokeStyle = dark; c.globalAlpha *= .4; c.lineWidth = .03; for (let i = 0; i < 22; i++) { const px = -1 + hash(i * 1.7) * 2, py = -1 + hash(i * 3.1); c.beginPath(); c.moveTo(px, py); c.lineTo(px + (hash(i) - .5) * .06, py + .13); c.stroke(); } c.restore();
   c.translate(.42, -.42 - up * .34); c.rotate(.12 - up * .25); c.fillStyle = col; c.beginPath(); c.moveTo(-.5, -.18); c.lineTo(-.44, -.74); c.lineTo(-.12, -.44); c.lineTo(.18, -.44); c.lineTo(.5, -.7); c.lineTo(.52, -.14); c.bezierCurveTo(.6, .34, -.6, .36, -.5, -.18); c.fill(); c.strokeStyle = dark; c.globalAlpha *= .5; c.lineWidth = .03; c.beginPath(); c.arc(0, -.05, .53, .5, 2.7); c.stroke(); c.globalAlpha *= 2;
   c.strokeStyle = COL.yellow; c.lineWidth = .055; for (const e of [-.2, .22]) { c.beginPath(); c.arc(e, -.14, .1, .4, 2.75); c.stroke(); } c.strokeStyle = dark; c.lineWidth = .045; c.beginPath(); c.arc(.01, .03, .06, .3, 2.85); c.stroke(); c.restore();
+}
+/** Pom's three ribbon tails laid round Wick like an arm, tips curling up at the far side. Feet at y 0, Pom to the right. */
+export function ribbons(c: C2, px: number, wx: number, k: number, t: number) {
+  if (k <= 0) return; c.lineCap = 'round';
+  for (let i = 0; i < 3; i++) { const u = clamp((k - i * .12) / .76), e = u * u * (3 - 2 * u), o = i * .135, tx = mix(px - .5, wx - .4 - i * .035, e), ty = -.3 - o - Math.sin(e * Math.PI) * .3 + Math.sin(t * 1.6 + i) * .012; c.strokeStyle = i === 1 ? '#d3655a' : COL.coralDark; c.lineWidth = .112 - i * .008; c.beginPath(); c.moveTo(px - .2, -.4 - o * .8); c.bezierCurveTo(mix(px - .3, wx + .3, e), -.18 - o, mix(px - .4, wx - .1, e), -.12 - o, tx, ty); if (e > .6) c.quadraticCurveTo(tx - .1, ty - .06, tx - .06, ty - .17 * (e - .6) / .4); c.stroke(); }
 }
