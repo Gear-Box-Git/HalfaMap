@@ -27,11 +27,11 @@ const room: RoomDef = {
     const f = facts(v);
     b.rock(0, 12, 44, 4).rock(0, 0, .5, 16).rock(43.5, 0, .5, 16); b.spawn(3, 12, 1.8, 12).exit(40.6, 12);
     b.add('bellInside', -3, -14, 50, 26.2, { id: 'in', warm: 0 });
-    b.add('clapper', 21, -.6, 2, 5.4, { id: 'clap', a: 0, free: 0 }); b.add('clapperRope', 21.8, 8.6, .4, 2.6, { id: 'rope', free: 0, pull: 0, use: 'both' });
+    b.add('clapper', 21, -.6, 2, 5.4, { id: 'clap', a: 0, free: 0 }); b.add('clapperRope', 21.8, 8.6, .4, 2.6, { id: 'rope', free: 0, pull: 0 });
     for (let i = 0; i < N; i++) {
       const s = i === 0 || i === 6 ? i : f.at[i], end = s === 0 || s === 6;
       b.add('storyPlate', X(i) - R, Y - R, R * 2, R * 2, { id: 'q' + i, stage: s, slot: i, cut: end || f.cut.includes(s), paint: end || f.paint.includes(s), note: f.note[s], fixed: end, seed: i, m: 1, from: X(i), pull: false, shut: false });
-      b.add('plinth', X(i) - .5, 11, 1, 1, { id: 'p' + i, use: 'both', fixed: i === 0 || i === 6, i });
+      b.add('plinth', X(i) - .5, 11, 1, 1, { id: 'p' + i, use: i === 0 || i === 6 ? undefined : 'both', fixed: i === 0 || i === 6, i });
     }
     b.add('storyVision', 0, 0, 44, 10, { id: 'vis', t: -1, cp: 7, cw: 7 });
     villager(b, 38.2, 12, 7, 1.1, { id: 'a' }); villager(b, 1.4, 12, 5, 2.1, { id: 'b' });
@@ -49,7 +49,9 @@ const room: RoomDef = {
     const on = beamPick(g, P, 1.1); for (const e of P) { e.on = e === on; e.shake = Math.max(0, (e.shake ?? 0) - DT); }
     const slot = (w: 'pom' | 'wick') => g.all('plinth').find(p => g.input(w).use && s.phase === 'play' && Math.abs(s[w].x - mid(p)) < 1.15 && s[w].ground);
     const a = slot('pom'), b = slot('wick'); for (const p of g.all('plinth')) p.held = p === a || p === b;
-    for (const e of P) e.pull = !V.sorted && !e.fixed && ((!!a && a.i === e.slot) || (!!b && b.i === e.slot)) || e.shake > 0;
+    if (V.sorted) { V.beat = (V.beat ?? 0) + DT; for (const p of g.all('plinth')) p.use = undefined; }
+    // in order: from now on the next plate of the story stirs now and then, for both of them
+    for (const e of P) e.pull = !V.sorted && !e.fixed && ((!!a && a.i === e.slot) || (!!b && b.i === e.slot)) || e.shake > 0 || V.sorted && e.slot === V.told && V.beat % 4 > 3.3;
     if (!V.sorted) {
       if (!a || !b) { V.wait = false; V.hold = 0; }
       else if (a !== b && !a.fixed && !b.fixed && !V.wait) {
@@ -62,7 +64,7 @@ const room: RoomDef = {
     // the last knot
     // both halves at last: every lantern hung with love, and the bell a little quieter each time
     const vis = g.ent('vis'), look = (a: typeof s.pom) => Math.max(7, Math.min(37, a.x + a.face * 1.2)), near = vis.t < 0 ? 1 : DT * 6; vis.cp += (look(s.pom) - vis.cp) * near; vis.cw += (look(s.wick) - vis.cw) * near; if (V.told === N && !V.seen) { V.after = (V.after ?? 0) + DT; if (V.after > 1.6) { const o = visionAt(vis.t); vis.t = Math.max(0, vis.t) + DT; const n = visionAt(vis.t); if (n.rings !== o.rings && vis.t > .1) { g.fx(n.rings > o.rings ? 'ring' : 'chime', 21, 4, 'both', n.rings > o.rings ? 0 : n.lamps % 5); g.progress(); } if (vis.t > VISION) { vis.t = -1; V.seen = true; for (const n of ['a', 'b']) { g.ent(n).ask = ['heart']; g.ent(n).talk = 6; } } } }
-    const clap = g.ent('clap'), rope = g.ent('rope'), inside = g.ent('in'); rope.ready = V.told === N && !!V.seen && !V.free; rope.pull = (g.holding('pom', rope) ? .5 : 0) + (g.holding('wick', rope) ? .5 : 0);
+    const clap = g.ent('clap'), rope = g.ent('rope'), inside = g.ent('in'); rope.ready = V.told === N && !!V.seen && !V.free; rope.use = rope.ready ? 'both' : undefined; rope.pull = (g.holding('pom', rope) ? .5 : 0) + (g.holding('wick', rope) ? .5 : 0);
     if (rope.ready && rope.pull === 1) { V.tug = (V.tug ?? 0) + DT; if (V.tug > 1.1) { V.free = DT; g.progress(); g.fx('rustle', 21, 4); } } else V.tug = 0;
     if (V.free) {
       V.free += DT; clap.free = Math.min(1, V.free / 1.2); rope.free = clap.free; clap.a = V.free > 1 ? Math.sin((V.free - 1) * 2.1) * .42 * Math.min(1, (V.free - 1) / 1.5) * (V.free > 7 ? Math.exp(-(V.free - 7) * .5) : 1) : 0;
