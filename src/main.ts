@@ -388,7 +388,7 @@ void blurHold;
 // ---- for tests: `#drive` lets a script play the real game --------------------------------
 if (location.hash.includes('drive')) Object.assign(window, { half: {
   get state() { const g = current(); return { mode, stop: stop.id, scene: scene && { id: scene.id, t: scene.t }, menu: menu.open, paused, first, room: g && { id: g.def.id, v: g.v, phase: g.s.phase, tick: g.s.tick }, save, connected: hs?.connected ?? gs?.connected ?? null, rtt: hs?.rtt ?? gs?.rtt, listed: listed.map(l => l.state) }; },
-  game: current, enter, sceneOver, begin, sound, view, saves, menu, ctl, pause: setPause, frameMs: () => light,
+  game: current, net: () => hs ?? gs, enter, sceneOver, begin, sound, view, saves, menu, ctl, pause: setPause, frameMs: () => light,
   speed(n: number) { fast = n; },
   /** Stop the clock; from now on time passes only by `turn` (one tick) and `show` (a frame, for scenes and pictures). */
   hold(on = true) { byHand = on; fast = on ? 0 : 1; }, turn() { const g = current(); if (!paused && g && !scene && g.s.phase !== 'done') tick(); }, show: (dt: number) => step(dt),
