@@ -67,7 +67,8 @@ function pup(g: Game, e: Ent) {
   e.seen = Math.max(0, e.seen - DT); if (on) { if (!e.on2) { say(e, 'mrrp'); g.fx('purr', m, e.y); g.progress(); } e.on2 = true; } else e.on2 = false;
   const wall = p.x < W1 && p.x > W1 - 8 ? W1 : p.x < W2 && p.x > W2 - 8 ? W2 : 0, pit = p.x > PIT - 6 && p.x < FAR + .6 && p.y < HIGH + 1.5;
   if (on || e.ready && (wall && Math.abs(e.x + PW - wall) < .1 || pit && e.mode === 'bridge')) { e.solid = 2; if (e.mode === 'bridge') stretch(g, e, true); return; }
-  if (e.mode === 'bridge' && !pit) { e.ready = false; e.solid = 0; stretch(g, e, false); if (e.w > PW + .05) return; e.mode = 'walk'; e.w = PW; e.h = PH; e.x = Math.max(e.x, V.trust ? FAR + .2 : e.x); }
+  if (e.mode === 'bridge' && !pit && (e.rest = (e.rest ?? 0) + DT) > .7) { e.ready = false; e.solid = 0; stretch(g, e, false); if (e.w > PW + .05) return; e.mode = 'walk'; e.w = PW; e.h = PH; e.rest = 0; }
+  if (e.mode === 'bridge' && !pit) return;
   e.ready = false; e.solid = 0; const tx = pit ? PIT - PW - .1 : wall ? wall - PW : p.x > W2 ? Math.max(W2 + .3, p.x - 5) : Math.max(.8, p.x - 5.4), d = tx - e.x, lost = Math.abs(d) > 16 && !brave;
   const may = brave ? e.seen > 0 : e.seen <= 0; if (brave && e.seen <= 0) { e.lone += DT; if (e.lone > 3.4) { e.lone = 0; if (Math.abs(d) > 1.5) { say(e, 'mew?', 1.5); g.fx('squeak', m, e.y); } } }
   if (may && Math.abs(d) > .04) { const v = lost ? 14 : brave ? 4.2 : 3; e.x += Math.sign(d) * Math.min(Math.abs(d), v * DT); e.pat = .3; if (s.tick % 14 === 0) { g.fx('step', m, e.y + PH, 'both', 0); if (!brave && s.tick % 70 === 0) say(e, 'pat pat', .9); } }

@@ -34,8 +34,8 @@ const room: RoomDef = {
       t.on = e.play + .01; t.x = a[0] + (b[0] - a[0]) * m; t.y = a[1] + (b[1] - a[1]) * m - Math.sin(m * Math.PI) * 1.1;
       if (i !== was && i > 0 && i <= q.n) { const c = g.ent(`p${k}${i - 1}${V.path[k][i - 1]}`); c.show = .55; g.fx('chime', c.x + 1, c.y, 'both', 2 + (2 - c.r) * 2); }
     });
-    // one hum, one pane: the nearest to where the horn points
-    const e = s.echoes[s.echoes.length - 1]; if (e?.aim !== undefined && e.t < DT * 1.5) { let best = 9; V.hit = ''; for (const c of P) { if (c.ring > 0 && c.ring > c.full * .5 || c.x + PW < p.x) continue; const dx = c.x + PW / 2 - e.x, dy = c.y + .2 - e.y, d = Math.hypot(dx, dy), off = Math.abs(turn(Math.atan2(dy, dx) - e.aim)); if (d < 7 && off < FOG_CONE + .1 && off + d * .16 < best) { best = off + d * .16; V.hit = c.id; V.hitT = d / RING_SPEED; } } }
+    // one hum, one pane: the nearest one ahead to where the horn points
+    const e = s.echoes[s.echoes.length - 1]; if (e?.aim !== undefined && e.t < DT * 1.5) { let best = 9; V.hit = ''; for (const c of P) { if (c.ring > 0 && c.ring > c.full * .5 || c.x < p.x) continue; const dx = c.x + PW / 2 - e.x, dy = c.y + .2 - e.y, d = Math.hypot(dx, dy), off = Math.abs(turn(Math.atan2(dy, dx) - e.aim)); if (d < 7 && off < FOG_CONE + .1 && off + d * .16 < best) { best = off + d * .16; V.hit = c.id; V.hitT = d / RING_SPEED; } } }
     if (V.hit && (V.hitT -= DT) <= 0) {
       const c = g.ent(V.hit); V.hit = '';
       if (c.true) { c.ring = c.full = 6 * g.ease; g.fx('chime', c.x + 1, c.y, 'both', 2 + (2 - c.r) * 2); g.progress(); }
@@ -55,8 +55,8 @@ const room: RoomDef = {
       if (n > 12) throw new Error('panes ' + b.where()); if (s().x < q.from - 5) yield* b.walk('pom', q.from - 3.4); yield* b.until(() => V.seen[k] && g.ent('gb' + k).play === -1, 15, 'reflections');
       yield* b.walk('pom', q.from - .45, { eps: .08 }); yield* b.until(() => V.breath > 2.8, 20); let ok = true;
       for (let i = 0; i < q.n && ok; i++) {
-        const c = g.ent(`p${k}${i}${V.path[k][i]}`) as Ent; for (let h = 0; c.ring < 1.5 && h < 3; h++) { yield* humAt(b, g, c.x + PW / 2, c.y + .2); yield* b.wait(.3); }
-        if (s().poof > 0) { ok = false; break; } yield* b.leap('pom', c.x + PW / 2 + .1); ok = g.standing(s(), c); if (ok) yield* b.walk('pom', c.x + PW - .5, { eps: .08, hop: false });
+        const c = g.ent(`p${k}${i}${V.path[k][i]}`) as Ent; for (let h = 0; c.ring < 1.5 && h < 3; h++) { yield* humAt(b, g, c.x + PW / 2, c.y + .2); yield* b.wait(.6); }
+        if (s().poof > 0) { ok = false; break; } yield* b.leap('pom', c.x + PW / 2 + .1); ok = g.standing(s(), c); if (ok) yield* b.walk('pom', c.x + PW - .55, { eps: .15, hop: false });
       }
       if (ok) yield* b.leap('pom', q.to + 1); yield* b.until(() => s().poof <= 0 && s().ground, 8);
     }
