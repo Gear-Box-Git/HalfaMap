@@ -67,11 +67,11 @@ const room: RoomDef = {
     }
   },
   answer: v => { const f = facts(v); return `shine ${['left', 'middle', 'right'][f.spot]}, sing ${f.note}`; },
-  later: [[
+  later: g => [[
     { pom: 'Two old friends have met. Walk over to them.', wick: 'Two old friends have met. Walk over to them.' },
     { pom: 'The round marks are notes, and they are yours. The higher the mark, the higher the note.', wick: 'The bright bars are blinks, and they are yours. Tap for a short one, hold for a long one.' },
     { pom: 'Take turns, from the left. Wick blinks first, then you sing.', wick: 'Take turns, from the left. You blink first, then Pom sings.' },
-  ]],
+  ]][(g.s.vars.part ?? 0) - 1] as any ?? null,
   hints: [
     { pom: 'Two ropes, one on each side of the bell.', wick: 'Two ropes, one on each side of the bell.' },
     { pom: 'Take a rope each and hold on, both together.', wick: 'Take a rope each and hold on, both together.' },

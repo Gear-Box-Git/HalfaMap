@@ -109,11 +109,11 @@ const room: RoomDef = {
     { pom: 'Tell Wick which hook does not creak, which mirror is really there, and when it goes CLUNK.', wick: 'Tell Pom which way is dark, how many marks are on the sign, and the colour of the lantern\'s knot.' },
     { pom: 'At the basket, both hold a rope. If you hear a snort, say stop and let go.', wick: 'At the basket, both hold a rope. If an eye opens, say stop and let go.' },
   ],
-  later: [[
+  later: g => [[
     { pom: 'Carry the little flame. You will hear the wind coming before it blows.', wick: 'Shine at the painted sign. It shows which lamp comes first.' },
     { pom: 'Stop when you hear the wind. Tell Wick which side it is on.', wick: 'Stand close to Pom, on the side the wind comes from. Your wings keep it off the flame.' },
     { pom: 'Say "left" or "right" as soon as you hear it. Walk while it is calm.', wick: 'Tell Pom the way to the next lamp on the sign, and stay near for the next gust.' },
-  ]],
+  ]][(g.s.vars.part ?? 0) - 1] as any ?? null,
   *bot(b, g) {
     const V = g.s.vars, s = g.s;
     if (V.carry) yield* b.use('pom');

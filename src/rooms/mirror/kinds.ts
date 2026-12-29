@@ -45,6 +45,15 @@ defineKinds({
     light: e => ({ good: e.good, on: e.on, fill: r3(e.fill ?? 0), touch: r3(e.touch ?? 0), cough: r3(e.cough ?? 0), burn: r3(e.burn ?? 0), hx: e.hx - cx(e), hy: e.hy - cy(e) }),
   },
 
+  /** The last bay. Every hole rings alike; the web over it is only thread. */
+  peepHole: { echo: e => ({ lines: [ringLine(cx(e), cy(e), e.w / 2), ringLine(cx(e), cy(e), e.w / 2 - .22)] }), light: e => ({ open: e.open, touch: r3(e.touch) }) },
+  /** Six hard little feet behind the wall. Wick only meets it when it stops to stare into the light. */
+  stowaway: {
+    echo: e => e.fly ? null : { always: true, hot: e.t >= 0, lines: [{ p: [e.x + .1, e.y + .6, e.x + .15, e.y + .2, e.x + .45, e.y, e.x + .75, e.y + .2, e.x + .8, e.y + .6], close: true, smooth: true }, { p: [e.x + .45, e.y, e.x + .45, e.y + .6] }, { p: [e.x + .3, e.y + .05, e.x + .15, e.y - .25] }, { p: [e.x + .6, e.y + .05, e.x + .75, e.y - .25] }], label: e.shy > 0 ? 'hee hee' : e.t < 0 ? 'skitter' : 'tik tik', lx: e.x + .45, ly: e.y - .55, sound: { x: e.x + .45, y: e.y + .3, k: 'patter', rate: e.t < 0 ? 6 : 2, amp: e.t < 0 ? .7 : .4 } },
+    light: e => e.stare > 0 || e.fly > 0 ? { stare: r3(Math.min(1, e.stare * 4)), fly: r3(e.fly) } : null,
+  },
+  bugLamp: { echo: e => ({ lines: [archLine(e.x, e.y, e.w, e.h, { close: true })] }), light: e => ({ n: e.n }) },
+
   /** Two. To an ear a polished disc is a disc: which way it faces is Wick's to say. Its note is Pom's. */
   noteMirror: {
     echo: e => ({ lines: [ringLine(cx(e), cy(e), e.w / 2 + .1), ringLine(cx(e), cy(e), e.w / 2 - .3), { p: [cx(e), cy(e) + Math.sign(e.arm[1]) * 1.25, cx(e) + e.arm[0], cy(e) + e.arm[1]] }], hot: e.ring > 0, always: e.ring > 0, ...(e.ring > 0 && { label: NOTE_NAME[e.note], lx: cx(e), ly: cy(e) + .2 }) }),
@@ -54,6 +63,9 @@ defineKinds({
   gearRod: { echo: e => { const [[ax, ay], [bx, by]] = e.ends, a = Math.atan2(by - ay, bx - ax), c = Math.cos(a) * 1.3, s = Math.sin(a) * 1.3; return { lines: [{ p: [ax + c, ay + s, bx - c, by - s], w: .14 }, cogLine(ax + c, ay + s, .5, 0, 8), cogLine(bx - c, by - s, .5, 0, 8)] }; } },
   roseWindow: { echo: e => ({ lines: [ringLine(cx(e), cy(e), e.w / 2)] }), light: e => ({ hue: e.hue, fill: r3(e.fill), on: e.on, sneeze: r3(e.sneeze), floor: e.floor }) },
   dozyBird: { echo: e => ({ lines: [ringLine(cx(e), cy(e), .45), { p: [e.x, e.y + e.h, e.x + e.w, e.y + e.h] }] }), light: e => ({ up: r3(e.up) }) },
+
+  /** A hanging lamp. Glass rings the same whatever candle is in it. */
+  waxLamp: { echo: e => ({ lines: [archLine(e.x, e.y, e.w, e.h, { close: true }), { p: [cx(e), 0, cx(e), e.y] }] }), light: e => ({ thin: e.thin, burn: r3(e.burn), fill: r3(e.fill), kept: e.kept }) },
 
   /** Three. A picture of a mirror looks just like one, but nothing comes back when you call to it. */
   swingMirror: {

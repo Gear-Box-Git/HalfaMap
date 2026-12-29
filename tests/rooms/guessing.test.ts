@@ -94,3 +94,47 @@ test('rim-4: letting go of the wheel at the wrong door only jams it for a moment
     assert.ok(!V.open && V.jam > 0 && d.turn === bad); finish(g);
   }
 });
+test('den-2: remembering where you fell is no help, because the pups lay the shells afresh', () => {
+  for (const i of five) {
+    const g = setup('den-2', i), row = () => g.all('shellTile').filter(t => t.id.startsWith('s0-')).map(t => +!!t.crack).join(''), before = row(), bad = g.all('shellTile').find(t => t.crack)!;
+    g.s.wick.x = g.s.wick.sx = bad.x - .3;
+    after(g, function* (b) { for (let k = 0; k < 30; k++) { b.wick.mx = 1; yield; } });
+    assert.notEqual(row(), before); assert.equal(row().split('1').length - 1, 2); finish(g);
+  }
+});
+test('den-2: a wrong shell starts the hiding again', () => {
+  for (const i of five) {
+    const g = setup('den-2', i); g.s.pom.x = 69.6; g.s.wick.x = 71; g.s.pom.sx = g.s.wick.sx = 69.6;
+    after(g, function* (b) {
+      yield* b.use('pom'); yield* b.until(() => g.s.vars.st === 'pick', 20); const c = g.all('hideShell').find(e => !e.pup)!;
+      yield* b.both(b.walk('pom', c.x + .6), b.walk('wick', c.x + 1.4)); b.latch('pom', { use: true }); b.latch('wick', { use: true }); yield* b.wait(1); b.release('pom'); b.release('wick'); yield* b.wait(3);
+    });
+    assert.equal(g.s.vars.rd, 0); assert.equal(g.s.vars.again, 1); assert.equal(g.s.vars.st, 'hide'); finish(g);
+  }
+});
+test('mirror-1: grabbing at thin air teaches the beetle a new round', () => {
+  for (const i of five) {
+    const g = setup('mirror-1', i), bug = g.ent('bug'), was = bug.path.join(); for (const k of [0, 1, 2]) { const d = g.ent('d' + k); d.open = true; }
+    g.s.pom.x = g.s.pom.sx = 64.5; g.s.wick.x = g.s.wick.sx = 62;
+    after(g, function* (b) { yield* b.use('pom'); yield* b.wait(.5); });
+    assert.notEqual(bug.path.join(), was); assert.equal(g.s.vars.caught, 0); finish(g);
+  }
+});
+test('mirror-2: one pass at an even pace is not enough if the thin candles come first', () => {
+  for (const i of five) {
+    const g = setup('mirror-2', i); for (const k of [0, 1, 2]) g.ent('d' + k).open = true; g.s.pom.x = g.s.pom.sx = 60.5; g.s.wick.x = g.s.wick.sx = 62;
+    after(g, function* (b) {
+      const lamps = [0, 1, 2, 3].sort((x, y) => +g.ent('c' + y).thin - +g.ent('c' + x).thin);
+      for (const k of lamps) { const side = k >> 1, m = g.ent('t' + side); if (m.at !== k % 2) yield* b.sing(g.s.vars.turn[side]); yield* b.shineAt(m.x + 1.15, m.y + 1.15, 8, () => g.ent('c' + k).burn > .97); yield* b.wait(3.5); }
+    });
+    assert.ok(!g.ent('d3').open); finish(g);
+  }
+});
+test('den-1: scratching the wrong place, or at the wrong moment, moves the itch', () => {
+  for (const i of five) {
+    const g = setup('den-1', i), k = [0, 1, 2].find(k => k !== g.s.vars.itch[0][0])!, x = g.ent('i' + k).x + .7;
+    g.s.pom.x = g.s.pom.sx = x; g.s.wick.x = g.s.wick.sx = 64; g.s.vars.cp = 1;
+    after(g, function* (b) { b.latch('pom', { use: true }); yield* b.wait(1); b.release('pom'); yield* b.wait(1.5); });
+    assert.equal(g.s.vars.goes, 0); assert.equal(g.s.vars.again, 1); assert.ok(g.s.vars.itch[0].length === 3); finish(g);
+  }
+});

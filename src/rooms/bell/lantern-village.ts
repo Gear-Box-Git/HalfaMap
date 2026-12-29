@@ -115,11 +115,11 @@ const room: RoomDef = {
     { pom: 'Wick reads their little pictures. A lantern held high means a high note.', wick: 'Shine where Pom says. For pails, tell Pom which colour. They all feel the same to Pom.' },
     { pom: 'At the dance: sing the notes Wick reads out, then listen for the big TOK and say "now".', wick: 'Tell Pom: low, middle or high. When the floor glows, blink the moment Pom says "now".' },
   ],
-  later: [[
+  later: g => [[
     { pom: 'The pail is full, but the water still runs. Call at the wall and look for the pipes.', wick: 'There are three taps up on the planks. Pom can tell which one to turn.' },
     { pom: 'Follow the pipe up from the splashing. Tell Wick: left, middle or right tap.', wick: 'Hold on to turn a tap. It has one quiet spot, and only Pom can hear it.' },
     { pom: 'Say "stop" when the splashing goes quiet.', wick: 'Turn the tap Pom picks. Let go the moment Pom says "stop".' },
-  ]],
+  ]][(g.s.vars.part ?? 0) - 1] as any ?? null,
   *bot(b, g) {
     const V = g.s.vars;
     for (let i = 0; !V.k[0]; i++) {

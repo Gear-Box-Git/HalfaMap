@@ -56,7 +56,7 @@ export class Game {
   }
 
   /** The hints that fit the part of the room the friends have reached. */
-  get hints() { return this.def.later?.[(this.s.vars.part ?? 0) - 1] ?? this.def.hints; }
+  get hints() { return this.def.later?.(this) ?? this.def.hints; }
 
   // ---- helpers for rooms -------------------------------------------------------------
   get time() { return this.s.tick * DT; }

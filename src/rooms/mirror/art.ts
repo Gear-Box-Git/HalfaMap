@@ -48,6 +48,15 @@ function flame(c: C2, x: number, y: number, s: number, r: RC) {
   for (const [k, col] of [[1, '#ffb45e'], [.7, COL.yellow], [.4, '#fff']] as const) { c.fillStyle = col; c.beginPath(); c.moveTo(x + w * s, y - s * 1.35 * k - s * .1); c.bezierCurveTo(x + s * .75 * k, y - s * .3, x + s * .42 * k, y + s * .12, x, y + s * .1); c.bezierCurveTo(x - s * .42 * k, y + s * .12, x - s * .75 * k, y - s * .3, x + w * s, y - s * 1.35 * k - s * .1); c.fill(); }
 }
 
+/** A round-backed beetle with a lamp in its tail, seen from above and rather pleased. */
+function beetle(c: C2, s: number, wings: number) {
+  c.save(); c.scale(s, s); c.lineCap = 'round'; c.strokeStyle = COL.ink; c.lineWidth = .13; c.beginPath(); for (const q of [-1, 1]) for (const k of [-.35, .1, .5]) { c.moveTo(q * .5, k); c.lineTo(q * 1.05, k + .16); } for (const q of [-1, 1]) { c.moveTo(q * .2, -.85); c.quadraticCurveTo(q * .3, -1.3, q * .6, -1.35); } c.stroke();
+  halo(c, 0, .75, 1.3, '#ffdf6e', .95); c.fillStyle = '#fff3c4'; c.beginPath(); c.ellipse(0, .72, .42, .4, 0, 0, 7); c.fill();
+  disc(c, 0, -.62, .42, '#5b3a2a'); for (const q of [-1, 1]) { disc(c, q * .2, -.76, .16, '#fff'); disc(c, q * .2, -.78, .08, COL.ink); }
+  for (const q of [-1, 1]) { c.save(); c.rotate(-q * wings * .7); c.fillStyle = q < 0 ? '#e0764f' : '#ee8a5f'; c.beginPath(); c.moveTo(0, -.45); c.bezierCurveTo(q * .95, -.5, q * .85, .75, q * .06, .75); c.closePath(); c.fill(); disc(c, q * .36, -.02, .13, '#ffe9b0'); disc(c, q * .3, .4, .09, '#ffe9b0'); c.restore(); }
+  c.restore();
+}
+
 const pose = (who: 'pom' | 'wick', x: number, y: number, face: number, o: Partial<Pose> = {}): Pose => ({ who, x, y, vx: 0, vy: 0, face: face < 0 ? -1 : 1, ground: true, climb: false, glide: false, push: false, poof: 0, say: 0, still: 1, charge: 0, acting: 0, aim: 0, blink: 0, ...o });
 /** Silvered glass filling the current path. */
 function silver(c: C2, x: number, y: number, w: number, h: number) {
@@ -115,6 +124,37 @@ defineArt({
       if (v.cough > 0) for (let i = 0; i < 5; i++) { const k = 1 - v.cough / 1.2; c.globalAlpha = (1 - k) * .8; disc(c, x + Math.sin(i * 2.4) * .5 * (.4 + k), y - k * (1 + i * .25), .2 + k * .35, i % 2 ? SOOT : '#40555c'); } c.globalAlpha = 1;
     },
   },
+  peepHole: {
+    z: -1, glow: v => v.touch > 0 && v.open ? { x: v.x + .75, y: v.y + .75, r: 1.5, c: '#ffe9b0' } : null,
+    draw(c, v) {
+      const x = v.x + v.w / 2, y = v.y + v.h / 2, R = v.w / 2;
+      disc(c, x, y, R + .16, BRASS_DARK); disc(c, x, y, R + .08, BRASS); disc(c, x, y, R - .06, '#0d222b');
+      if (v.touch > 0) halo(c, x, y, R + .5, v.open ? '#ffdf8c' : '#a8c4c8', v.touch * .8);
+      if (v.open) { c.strokeStyle = '#2f5a68'; c.lineWidth = .07; c.beginPath(); c.arc(x, y, R * .66, 2.6, 5.2); c.stroke(); }
+      else {                                                          // webbed right over, long ago
+        c.save(); c.beginPath(); c.arc(x, y, R + .1, 0, 7); c.clip(); c.globalAlpha = .34; disc(c, x, y, R, '#cfe3e4'); c.globalAlpha = .95; c.strokeStyle = '#dcebea'; c.lineWidth = .045;
+        const sp = (i: number, q: number) => [x + Math.cos(i * .785 + v.x) * q, y + Math.sin(i * .785 + v.x) * q] as const;
+        for (let i = 0; i < 8; i++) { c.beginPath(); c.moveTo(x, y); c.lineTo(...sp(i, R + .1)); c.stroke(); }
+        for (const q of [.24, .46, .68]) { c.beginPath(); for (let i = 0; i < 8; i++) { const [a, b] = sp(i, q), m = sp(i + .5, q * .78), e = sp(i + 1, q); if (!i) c.moveTo(a, b); c.quadraticCurveTo(...m, ...e); } c.stroke(); } c.restore();
+      }
+      for (let i = 0; i < 4; i++) disc(c, x + Math.cos(i * 1.571 + .785) * (R + .1), y + Math.sin(i * 1.571 + .785) * (R + .1), .055, BRASS_LIT);
+    },
+  },
+  stowaway: {
+    z: 6, glow: v => ({ x: v.x + .45, y: v.y + .4, r: 1.6 + v.fly, c: '#ffe08a' }),
+    draw(c, v, r) {
+      const j = r.calm ? 0 : Math.sin(r.t * 22) * .03; c.translate(v.x + .45, v.y + .4 + j); if (v.fly) c.rotate(.3); beetle(c, .5, v.fly > 0 && !r.calm ? Math.abs(Math.sin(r.t * 34)) : 0);
+    },
+  },
+  bugLamp: {
+    z: 1, glow: v => v.n ? { x: v.x + v.w / 2, y: v.y + 1.2, r: 1.4 + v.n, c: '#ffe08a' } : null,
+    draw(c, v, r) {
+      const { x, y, w, h } = v, m = x + w / 2; chain(c, m, 0, y - .1); c.fillStyle = BRASS_DARK; c.beginPath(); c.moveTo(x - .1, y + .42); c.quadraticCurveTo(m, y - .5, x + w + .1, y + .42); c.fill();
+      if (v.n) halo(c, m, y + 1.2, 1.6, '#ffdf8c', .6); rr(c, x + .06, y + .4, w - .12, h - .6, .3); c.globalAlpha = .4; c.fillStyle = GLASS; c.fill(); c.globalAlpha = 1; c.strokeStyle = BRASS_LIT; c.lineWidth = .08; c.stroke();
+      rr(c, x - .06, y + h - .26, w + .12, .28, .1); c.fillStyle = BRASS; c.fill();
+      for (let i = 0; i < 2; i++) { c.save(); c.translate(x + .45 + i * .6, y + 1.45 - i * .35 + (r.calm ? 0 : Math.sin(r.t * 2 + i) * .05)); if (i < v.n) beetle(c, .32, 0); else { c.globalAlpha = .4; c.strokeStyle = GLASS; c.lineWidth = .05; c.setLineDash([.1, .1]); c.beginPath(); c.ellipse(0, 0, .22, .27, 0, 0, 7); c.stroke(); } c.restore(); }
+    },
+  },
   noteMirror: {
     z: 2, glow: v => ({ x: v.x + v.w / 2, y: v.y + v.h / 2, r: 2, c: '#cfeff2' }),
     draw(c, v, r) {
@@ -123,6 +163,21 @@ defineArt({
       rr(c, x + ax - (ay ? .6 : .14), y + ay - (ay ? .22 : .6), ay ? 1.2 : .28, ay ? .28 : 1.2, .1); c.fillStyle = BRASS; c.fill();
       gear(c, x + ax / d * (R + .25), y + ay / d * (R + .25), .42, 8, v.ang * 2, BRASS_LIT, BRASS_DARK, 4);
       mirrorPlate(c, x, y, R - .06, v.ang + (v.shake && !r.calm ? Math.sin(r.t * 34) * .05 : 0), r);
+    },
+  },
+  waxLamp: {
+    z: 1, glow: v => v.burn > 0 || v.fill > 0 ? { x: v.x + v.w / 2, y: v.y + .8, r: 1 + 1.9 * Math.max(v.burn, v.fill * .6) } : null,
+    draw(c, v, r) {
+      const { x, y, w, h } = v, m = x + w / 2, cw = v.thin ? .22 : .7, full = h - .75, tall = full * (v.kept ? 1 : v.burn > 0 ? .22 + .78 * v.burn : .8), by = y + h - .22;
+      chain(c, m, 0, y - .1); c.beginPath(); c.arc(m, y - .02, .17, 0, 7); c.strokeStyle = BRASS; c.lineWidth = .08; c.stroke();
+      c.beginPath(); c.moveTo(x + .06, y + h - .15); c.lineTo(x - .04, y + .5); c.quadraticCurveTo(m, y - .3, x + w + .04, y + .5); c.lineTo(x + w - .06, y + h - .15); c.closePath(); c.globalAlpha = .3; c.fillStyle = v.burn > 0 ? '#ffe9b0' : '#9fc9d2'; c.fill(); c.globalAlpha = 1; c.strokeStyle = v.burn > 0 ? BRASS_LIT : BRASS; c.lineWidth = .1; c.stroke();
+      rr(c, m - cw / 2, by - tall, cw, tall, .07); c.fillStyle = v.thin ? HUE.coral : COL.cream; c.fill(); c.globalAlpha = .35; c.fillStyle = '#7a4a2a'; c.fillRect(m + cw * .18, by - tall + .05, cw * .3, tall - .05); c.globalAlpha = 1;
+      if (v.thin) { c.strokeStyle = COL.cream; c.lineWidth = .05; for (let k = 0; k < 4; k++) { const q = by - .1 - k * .28; if (q - .1 < by - tall) break; c.beginPath(); c.moveTo(m - cw / 2, q); c.lineTo(m + cw / 2, q - .1); c.stroke(); } }
+      else { c.fillStyle = '#fff'; c.beginPath(); c.ellipse(m - .2, by - tall + .12, .09, .16, 0, 0, 7); c.fill(); }
+      c.strokeStyle = COL.ink; c.lineWidth = .05; c.beginPath(); c.moveTo(m, by - tall); c.lineTo(m, by - tall - .12); c.stroke();
+      const s = v.burn > 0 ? .2 + .2 * v.burn : v.fill * .26; if (s > .03) flame(c, m, by - tall - .06, v.burn > 0 && v.burn < .3 && !r.calm ? s * (.8 + Math.sin(r.t * 15) * .25) : s, r);
+      rr(c, x - .06, y + h - .24, w + .12, .26, .09); c.fillStyle = BRASS_DARK; c.fill(); rr(c, x - .02, y + h - .24, w + .04, .12, .05); c.fillStyle = BRASS; c.fill();
+      if (v.kept) glint(c, m, y + .35, .5, .8, COL.yellow);
     },
   },
   roseWindow: {

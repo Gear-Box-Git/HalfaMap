@@ -22,16 +22,16 @@ Keepsakes (index): rim-1 0, rim-3 1, rim-6 2, reed-2 3, reed-3 4, reed-5 5, mirr
 6. **Between Gusts** (8). A sleeping Grumble in the reeds. W: sees gusts coming across the reeds and its eyes. P: must call to find the way, only while a gust hides the noise.
 
 ## The Mirror Works (place 2): "timing"
-1. **One Clicking Mirror** (6). W aims a beam at a mirror that turns in steps. P hears which click means it has settled into its notch. Light a lamp to open the way.
-2. **Three Mirrors** (7). A chain. P hears and nudges each mirror by note; W sees where light lands and which lens colour is wanted.
+1. **One Clicking Mirror** (9). W aims a beam at a mirror that turns in steps. P hears which click means it has settled into its notch. Light a lamp to open the way. Last bay, the other way round: a beetle runs a fixed round behind the wall (P hears it), W sees which holes are webbed, creeps the mirror to one with short light, waits in the dark for "now", and P drops the glass. A grab at thin air changes the round.
+2. **Three Mirrors** (11). A chain. P hears and nudges each mirror by note; W sees where light lands and which lens colour is wanted. Second half: one beam, four lamps that burn down. P knows which note turns the left mirror, the right, or both; W sees which candles are thin and must come last.
 3. **False Reflections** (8). Glass shows mirrors that are not there. P: which are real by echo. W: what the picture wants lit. The friends' own reflections misbehave.
 4. **The Glass Organ** (8). Coloured panes sing when lit. P: hears the music box's tune hidden in the wall and what note each pane gives. W: aims at panes by colour.
 5. **Linked Lifts** (9). Pairs of lifts joined by hidden chains. P: hears which are joined. W: sees painted weights. Ride each other up.
 6. **A Steady Hand** (9). A sleeping Grumble. W must keep a beam on a drifting moth or lamp so bridges stay solid, while P crosses and hears its breath; then they trade places.
 
 ## The Grumble's Den (place 3): "tenderness"
-1. **Breath and Tail** (8). Move only with the breath (P hears in and out) and between tail sweeps (W sees). 
-2. **The Shell Floor** (9). P: which shells ring brittle. W: which carry fresh paint that sticks to feet or glow warnings. Lay a safe path by pushing a mat.
+1. **Breath and Tail** (11). Move only with the breath (P hears in and out) and between tail sweeps (W sees). At the end an itchy arm bars the way. P scratches where W sees fur stand up, on the in-breath only P hears; then W scratches where P hears it prickle, while the toes only W sees are spread.
+2. **The Shell Floor** (13). P: which shells ring brittle. W: which carry fresh paint that sticks to feet or glow warnings. Lay a safe path by pushing a mat. Treading on a bad shell makes the pups lay that stretch afresh, so guessing is no use. Then a hiding game: a pup under one of three shells that change places. One friend knows where it starts, the other can follow the moves (in silence for W, in dust for P), and in the last round they pass it over half way. Both lift the shell.
 3. **Lead the Pups Home** (9). Small lost grumblings each follow their own note (P) and belong in a nest of their own colour (W). Two walk at once.
 4. **Two Tunnels** (10). The friends are parted. Each tunnel's switches work the other tunnel's obstacles, and each sees or hears only the other's trouble.
 5. **The Lullaby** (10). It cannot sleep since the bell stopped. P: its sighs give the tune's shape. W: glowing fur gives the order and tempo. Sing and shine it to sleep.
