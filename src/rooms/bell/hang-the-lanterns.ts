@@ -3,11 +3,12 @@ import { DT, type Game } from '../../core/game.ts';
 import { HUES } from '../../core/kinds.ts';
 import { Rng, perm } from '../../core/rng.ts';
 import { beamPick, carryStep, carryUse, cy, fetch, mid, villager, villagers } from './common.ts';
+import { buildFlame, carryFlame, flameFacts, stepFlame, useFlame } from './flame.ts';
 
 /**
  * Five lanterns have to move so that the bell can swing. Each asks for something the friends learned on the way:
  * notes and a crank (the Rim), weights (this place), a mirror and a beam (the Mirror Works),
- * a blink in time (the Reeds) and a very quiet pull (the Den).
+ * a blink in time (the Reeds) and a very quiet pull (the Den). Then the bell breathes, and there is a flame to carry.
  */
 const ROWS = [8.1, 5.8, 3.5], LOW = 9.9, AX = 9.6, MIRRORS = [30.6, 35, 39.4], POSTS = [28, 33.2, 41.6], KNOTS = [45.6, 48, 50.4], BX = 60.4;
 const facts = (v: Variant) => ({
@@ -15,10 +16,10 @@ const facts = (v: Variant) => ({
   way: v.w % 3, mark: Math.floor(v.w / 3) % 3 + 3, post: (v.w + Math.floor(v.w / 3)) % 3, hues: perm((v.w * 7 + 1) % 6, 3), knot: (Math.floor(v.w / 6) + v.w) % 3,
 });
 const room: RoomDef = {
-  id: 'bell-5', place: 4, name: 'Hang the Lanterns', size: [70, 16], variants: [18, 18], minutes: 12,
+  id: 'bell-5', place: 4, name: 'Hang the Lanterns', size: [96, 16], variants: [18, 18], minutes: 12,
   build(b, v) {
-    const f = facts(v); b.walls().floor([[0, 12]]); b.spawn(3, 12, 1.8, 12).exit(67.4, 12);
-    b.add('haze', 0, -.5, 70, 1.6); b.add('valley', 0, 6, 70, 6, { id: 'val', n: 0 });
+    const f = facts(v); b.walls().floor([[0, 12]]); b.spawn(3, 12, 1.8, 12).exit(93.4, 12);
+    b.add('haze', 0, -.5, 96, 1.6); b.add('valley', 0, 6, 70, 6, { id: 'val', n: 0 });
     b.add('greatBell', 29.6, .35, 10.8, 6.2, { id: 'bell', rail: 6.95, a: 0, warm: 0, ropes: [[AX, 3, -.44], [24.2, 5, -.3], [35, 9, -.05], [48, 4.4, .3], [BX, 6, .44]].map(([x, y, f]) => ({ x, y, f, on: 1 })) });
     // 1: crank it up, sing it round
     b.add('threeWays', 6.4, 8.4, 6.4, 3.6, { id: 'ways', dark: f.way }); b.add('swingArm', AX - .2, 2.4, .4, 9.6, { id: 'arm', ly: LOW, dir: 0 });
@@ -33,7 +34,7 @@ const room: RoomDef = {
     // 5: hush
     b.add('pullRope', 57, 9.2, .4, 1.6, { id: 'ra', use: 'both' }); b.add('pullRope', 63.4, 9.2, .4, 1.6, { id: 'rb', use: 'both' }); b.add('napBasket', BX - 1.4, 10.4, 2.8, 1.1, { id: 'nap', snort: 0, peek: 0, woke: 0, on: 0 }); b.add('hangLantern', BX - .5, 11.3, 1, 1.6, { id: 'L4', hue: 'yellow', on: 0 });
     villager(b, 25.8, 12, 4, 1.8, { id: 'a' }); villager(b, 54.6, 12, 2, 1.7, { id: 'b' }); villager(b, 65.2, 12, 6, 1.3, { id: 'c' });
-    b.vars = { ...f, carry: '', done: [0, 0, 0, 0, 0], rest: 0, res: null, hold: 0, free: 0, calm: 0, busy: 0, locked: true };
+    b.vars = { ...f, ...buildFlame(b, v), carry: '', done: [0, 0, 0, 0, 0], rest: 0, res: null, hold: 0, free: 0, calm: 0, busy: 0, locked: true };
   },
   onNote(g, n) {
     const V = g.s.vars, x = g.s.pom.x;
@@ -46,7 +47,7 @@ const room: RoomDef = {
     if (late > -.32 * g.ease && late < .65 * g.ease) hung(g, 3); else { g.ent('b').no = .8; g.ent('L3').tilt = .5; g.fx('giggle', 48, 6); }
   },
   onUse(g, e, who) {
-    const V = g.s.vars;
+    const V = g.s.vars; if (who === 'pom' && !V.carry && (e.k === 'emberPot' || e.k === 'duskLamp')) return useFlame(g, e);
     if (who === 'pom' && (V.carry || e.k === 'parcel')) return carryUse(g, e, 'parcel', c => {
       const n = load(g).length, pan = g.ent('pan'); if (V.done[1] || n > 1 || Math.abs(g.s.pom.x - mid(pan)) > 1.9) return false;
       c.at = 'pan'; c.x = pan.x + .15 + (load(g).some(o => o !== c && o.x < mid(pan)) ? 1.2 : 0); c.y = pan.y - c.h + .05; return true;
@@ -99,14 +100,20 @@ const room: RoomDef = {
     // the bell remembers how to move
     const n = V.done.reduce((a: number, b: number) => a + b, 0), bell = g.ent('bell'); g.ent('val').n = n;
     V.amp = (V.amp ?? 0) + (n * .022 + (n === 5 ? .06 : 0) - (V.amp ?? 0)) * DT * .5; V.ph = (V.ph ?? 0) + DT * 1.15; bell.a = Math.sin(V.ph) * V.amp; bell.warm += (n / 5 - bell.warm) * DT; bell.ropes.forEach((r: any, i: number) => { if (V.done[i]) r.on = Math.max(0, r.on - DT * .8); });
-    if (n === 5) { V.end = (V.end ?? 0) + DT; if (V.end > 2.5) { V.locked = false; g.solve(); for (const k of ['a', 'b', 'c']) g.ent(k).joy = 9; } }
+    stepFlame(g, n === 5); V.part = n === 5 ? 1 : 0;
+    if (n === 5 && V.lit === 3) { V.end = (V.end ?? 0) + DT; if (V.end > 2.5) { V.locked = false; g.solve(); for (const k of ['a', 'b', 'c']) g.ent(k).joy = 9; } }
   },
-  answer: v => { const f = facts(v); return `hook ${f.row} way ${f.way} / ${f.weights.map((n, i) => 6 - n === f.mark ? i : '').join('')} / mirror ${f.mirror} lamp ${f.post} / knot ${f.knot} on ${f.strong}`; },
+  answer: v => { const f = facts(v); return `hook ${f.row} way ${f.way} / ${f.weights.map((n, i) => 6 - n === f.mark ? i : '').join('')} / mirror ${f.mirror} lamp ${f.post} / knot ${f.knot} on ${f.strong} / lamps ${flameFacts(v).order.join('')} wind ${flameFacts(v).winds.join('')}`; },
   hints: [
     { pom: 'Every lantern that moves lets the bell swing a little more. Try them in any order.', wick: 'Look for the small neighbour with a dark lantern. That is the way to light.' },
     { pom: 'Tell Wick which hook does not creak, which mirror is really there, and when it goes CLUNK.', wick: 'Tell Pom which way is dark, how many marks are on the sign, and the colour of the lantern\'s knot.' },
     { pom: 'At the basket, both hold a rope. If you hear a snort, say stop and let go.', wick: 'At the basket, both hold a rope. If an eye opens, say stop and let go.' },
   ],
+  later: [[
+    { pom: 'Carry the little flame. You will hear the wind coming before it blows.', wick: 'Shine at the painted sign. It shows which lamp comes first.' },
+    { pom: 'Stop when you hear the wind. Tell Wick which side it is on.', wick: 'Stand close to Pom, on the side the wind comes from. Your wings keep it off the flame.' },
+    { pom: 'Say "left" or "right" as soon as you hear it. Walk while it is calm.', wick: 'Tell Pom the way to the next lamp on the sign, and stay near for the next gust.' },
+  ]],
   *bot(b, g) {
     const V = g.s.vars, s = g.s;
     if (V.carry) yield* b.use('pom');
@@ -131,7 +138,7 @@ const room: RoomDef = {
       for (let i = 0; !V.done[4]; i++) { if (i > 60 * 120) throw new Error('nap'); const go = !nap.snort && !nap.peek && nap.woke <= 0; b.latch('pom', { use: go }); b.latch('wick', { use: go }); yield; }
       b.release('pom'); b.release('wick');
     }
-    yield* b.until(() => s.solved, 10, 'swing'); yield* b.leave();
+    yield* carryFlame(b, g); yield* b.until(() => s.solved, 10, 'swing'); yield* b.leave();
   },
 };
 const load = (g: Game): Ent[] => g.all('parcel').filter(c => c.at === 'pan' && !c.back);

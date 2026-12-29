@@ -106,6 +106,8 @@ export interface RoomDef {
   /** The answer for a variant, as text. Used to prove neither half is enough alone. */
   answer(v: Variant): string;
   hints: [Hint, Hint, Hint];
+  /** Hints for later parts of a room. `g.s.vars.part` = 1 uses the first of these, and so on. */
+  later?: [Hint, Hint, Hint][];
   /** Plays the room with real inputs. Used by proofs and full playthroughs. */
   bot(b: import('./bot.ts').Bot, g: import('./game.ts').Game): Generator<void, void, void>;
   /** Phrasebook word (1..12) learned on finishing. */

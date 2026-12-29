@@ -108,12 +108,22 @@ defineKinds({
     light: e => ({ peek: e.peek > 0, woke: e.woke, ok: !!e.ok, on: e.on }),
   },
   valley: { light: e => ({ n: e.n }) },
+  /** A clay pot with a flame in it. How the flame is doing is Wick's to see. */
+  emberPot: { echo: e => ({ always: !!e.held, lines: [{ p: [e.x + .1, e.y, e.x - .02, e.y + .45, e.x + .2, e.y + e.h, e.x + e.w - .2, e.y + e.h, e.x + e.w + .02, e.y + .45, e.x + e.w - .1, e.y], close: true, smooth: true }] }), light: e => ({ fl: Math.ceil(e.fl), lean: e.lean, held: !!e.held }) },
+  duskLamp: { echo: e => ({ lines: [{ p: [mid(e), e.y + e.h, mid(e), e.y + .8] }, ring(mid(e), e.y + .4, .4)] }), light: e => ({ hue: e.hue, on: e.on, sneeze: e.sneeze }) },
+  /** The bell breathing. Pom hears it draw in on one side; Wick sees only the gust itself, too late to move. */
+  bellBreath: {
+    echo: e => { if (!e.dir) return null; const lines: any[] = [], k = e.blow ? 1 : e.warn; for (let i = 0; i < 3; i++) { const y = e.y - .7 - i * .75, far = 5.4 - k * 3.2 + (i % 2) * .7; lines.push({ p: [0, .5, 1, 1.5, 2].flatMap(q => [e.x - e.dir * (far - q), y + Math.sin(q * 3 + i + k * 9) * .16]), smooth: true, w: .06 + .05 * k }); } return { lines, always: true, hot: !!e.blow, label: e.blow ? 'WHOOO' : 'hooo…', lx: e.x - e.dir * 4.2, ly: e.y - 3.2, sound: { x: e.x - e.dir * 4.2, y: e.y - 1.4, k: 'wind', rate: .5, amp: .4 + k * .6 } }; },
+    light: (e, g) => e.blow ? { dir: e.dir, t: e.blow, safe: !!e.safe, wx: g.s.wick.x, wy: g.s.wick.y } : null,
+  },
   // ---- bell-6
   /** Where the bell keeps its voice. Only Pom can hear it. */
   bellHeart: { echo: e => e.asleep ? { sound: { x: e.x, y: e.y, k: 'hum', rate: .5, amp: 1 }, label: 'hmmm', lx: e.x, ly: e.y - 1.1 } : null },
   /** Pom's people, coming home. */
   pomfolk: { echo: e => ({ lines: [{ p: [e.x + e.w * .1, e.y + e.h, e.x, e.y + e.h * .55, e.x + e.w * .4, e.y + e.h * .25, e.x + e.w * (e.face > 0 ? .9 : .1), e.y - e.h * .1, e.x + e.w * (e.face > 0 ? 1.1 : -.1), e.y + e.h * .2, e.x + e.w * .95, e.y + e.h * .6, e.x + e.w * .85, e.y + e.h], smooth: true }] }), light: e => ({ n: e.n, face: e.face, walk: e.walk, joy: e.joy }) },
   pathLamp: { echo: e => e.on > 0 ? { lines: [ring(mid(e), e.y + .45, .3)], hot: true, always: true } : null, light: e => ({ hue: e.hue, on: e.on }) },
+  /** The last word, half notes and half blinks. Shown only once there is no line down the middle. */
+  oldWord: { light: e => e.show > 0 ? { marks: e.marks, got: e.got, show: e.show, all: e.all, no: e.no } : null },
   gallery: { echo: e => ({ lines: [{ p: [e.x, e.y, e.x + e.w, e.y], w: .05 }] }), light: () => ({}) },
   homecoming: { light: e => ({ glow: e.glow }) },
 });

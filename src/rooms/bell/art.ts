@@ -237,7 +237,39 @@ haze: { z: 1, draw(c, v, r) { for (const [col, a] of [[r.pal.sky[0], 1], ['#7f65
   // ---- bell-6
   gallery: { z: -1, draw(c, v) { for (let x = v.x + 1.2; x < v.x + v.w; x += 4.2) { if (Math.abs(x - 58.6) < 1.9) continue; line(c, .3, DUSK.beam, x, v.y + .3, x, v.y + v.h); line(c, .16, DUSK.beam, x - .8, v.y + .4, x, v.y + 1.2, x + .8, v.y + .4); } plankArt(c, v.x, v.y, v.w, .4, 31); } },
   pomfolk: { z: 4, draw(c, v, r) { drawFolk(c, v.x + v.w / 2, v.y + v.h, v.h, v.face, v.n, r.t, v.walk, v.joy); } },
+  emberPot: {
+    z: 4, glow: v => v.fl ? { x: v.x + v.w / 2, y: v.y - .2, r: .9 + v.fl * .75 } : null,
+    draw(c, v, r) {
+      const x = v.x + v.w / 2, y = v.y + .12, f = v.fl / 3, w = r.calm ? 0 : Math.sin(r.t * 9) * .05;
+      if (v.fl) { halo(c, x, y - .25, .7 + f * 1.1, .75); for (const [k, col] of [[1, '#ff9d5c'], [.66, '#ffdf8c'], [.34, '#fffbe8']] as const) { const h = (.28 + f * .78) * k, q = (.13 + f * .2) * k, l = v.lean * h * 1.1 + w; c.fillStyle = col; c.beginPath(); c.moveTo(x - q, y); c.quadraticCurveTo(x - q * 1.3 + l * .3, y - h * .5, x + l, y - h); c.quadraticCurveTo(x + q * 1.3 + l * .3, y - h * .5, x + q, y); c.closePath(); c.fill(); } }
+      else for (let i = 0; i < 3; i++) { c.globalAlpha = .4 - i * .1; disc(c, x + Math.sin(r.t * 2 + i) * .12, y - .2 - i * .28, .1 + i * .05, '#cfd8cc'); } c.globalAlpha = 1;
+      c.fillStyle = DUSK.roof; c.beginPath(); c.moveTo(v.x + .06, y); c.quadraticCurveTo(v.x - .12, y + .5, v.x + .22, v.y + v.h); c.lineTo(v.x + v.w - .22, v.y + v.h); c.quadraticCurveTo(v.x + v.w + .12, y + .5, v.x + v.w - .06, y); c.closePath(); c.fill(); rr(c, v.x, y - .08, v.w, .17, .08); c.fillStyle = DUSK.roofLit; c.fill(); line(c, .06, '#ffe2ac', v.x + .1, y + .34, x, y + .44, v.x + v.w - .1, y + .34);
+    },
+  },
+  duskLamp: {
+    z: 1, glow: v => v.on > 0 ? { x: v.x + v.w / 2, y: v.y + .5, r: 1.6 + v.on * 2.6 } : null,
+    draw(c, v, r) { const x = v.x + v.w / 2, g = v.y + v.h, j = v.sneeze > 0 ? Math.sin(v.sneeze * 40) * .12 : 0; line(c, .2, DUSK.beam, x + .55, g, x + .55, v.y - .55); line(c, .14, DUSK.beam, x + .6, v.y - .45, x - .1, v.y - .45); line(c, .05, DUSK.ropeDark, x, v.y - .45, x, v.y - .1); lamp(c, x + j, v.y - .1, 1.25, v.hue, v.on, Math.sin(r.t * 1.4 + x) * .05 + j, true); },
+  },
+  /** The gust itself, and Wick leaning into it with both wings round the flame. */
+  bellBreath: {
+    z: 6, draw(c, v, r) {
+      const a = Math.sin(Math.PI * Math.min(1, v.t)); c.globalAlpha = a * .8; for (let i = 0; i < 7; i++) { const y = v.y - .3 - i * .55, x = v.x + v.dir * ((v.t * 15 + hash(i * 3) * 9) % 13 - 7), stop = v.safe && y > v.wy - 2.4 && (x - v.wx) * v.dir > 0; if (!stop) line(c, .07, '#eef6df', x - v.dir * 1.6, y, x - v.dir * .7, y - .12, x, y + .06); }
+      if (v.safe) { const x = v.wx - v.dir * .5, y = v.wy; c.globalAlpha = a; for (const [s, col] of [[1, '#d9b36a'], [.86, '#f7e2ac']] as const) { c.fillStyle = col; c.beginPath(); c.moveTo(x + v.dir * .7, y - 1.7); c.bezierCurveTo(x - v.dir * .5 * s, y - 2.7 * s, x - v.dir * 1.05 * s, y - 1.2, x - v.dir * .25, y - .15); c.quadraticCurveTo(x + v.dir * .15, y - .9, x + v.dir * .7, y - 1.7); c.fill(); } for (const k of [.25, .5, .75]) line(c, .035, '#b98f4a', x + v.dir * .5, y - 1.6, x - v.dir * (.75 - k * .5), y - 2 + k * 1.7); }
+      c.globalAlpha = 1; void r;
+    },
+  },
   pathLamp: { z: 2, glow: v => v.on > 0 ? { x: v.x + v.w / 2, y: v.y + .4, r: 1.6 + v.on * 1.4 } : null, draw(c, v, r) { const x = v.x + v.w / 2, g = v.y + v.h; c.strokeStyle = DUSK.beam; c.lineWidth = .11; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - .3, g); c.quadraticCurveTo(x - .4, v.y - .3, x, v.y); c.stroke(); lamp(c, x, v.y, .85 + v.on * .12, v.hue, v.on, Math.sin(r.t * 1.6 + x) * .06, v.on > .5); } },
+  oldWord: {
+    z: 7, draw(c, v, r) {
+      const n = v.marks.length, x0 = v.x + v.w / 2, y0 = v.y + v.h / 2, live = r.calm ? 0 : 1; c.globalAlpha = v.show * .42; rr(c, v.x - .5, v.y - .35, v.w + 1, v.h + .7, 1.2); c.fillStyle = '#0b3b3a'; c.fill();
+      v.marks.forEach((m: { note?: number; long?: boolean }, i: number) => {
+        const done = i < v.got, next = i === v.got, x = x0 + (i - (n - 1) / 2) * 1.2 + (next && v.no ? Math.sin(v.no * 40) * .08 : 0), y = y0 - (m.note ? (m.note - 2) * .5 : 0) - Math.max(0, Math.sin(Math.min(1, v.all / 1.4) * Math.PI)) * .3, s = next ? 1.1 + Math.sin(r.t * 4) * .1 * live : 1, col = m.note ? COL.coral : '#fff0bd';
+        c.globalAlpha = v.show; if (done || next) halo(c, x, y, done ? 1 : .7, done ? .8 : .35);
+        c.save(); c.translate(x, y); c.scale(s, s); c.beginPath(); if (m.note) c.arc(0, 0, .3, 0, 7); else { const h = m.long ? 1.15 : .5; c.roundRect(-.2, -h / 2, .4, h, .2); }
+        if (done) { c.fillStyle = col; c.fill(); } else { c.globalAlpha = v.show * (next ? 1 : .55); c.strokeStyle = col; c.lineWidth = .09; c.stroke(); } c.restore();
+      }); c.globalAlpha = 1;
+    },
+  },
   /** Sunset pouring into the valley once the bell has rung, with the road that brings the travellers home. */
   homecoming: {
     z: -7,

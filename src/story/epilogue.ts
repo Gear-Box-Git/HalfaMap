@@ -7,8 +7,8 @@ import { COL, PALETTES, clamp, disc, hash, mix, poly, rr } from '../render/base.
 import { drawPom, drawWick, wickHalo } from '../render/friends.ts';
 import { drawGrumble } from '../render/things.ts';
 import { WORDS } from '../render/words.ts';
-import { bake, camera, down, fill, keys, over, pose, rc, sheet, shots, spring, stage, stroll, swell, type Stage } from './stage.ts';
-import { LAMPS, VELU, bellGold, bellLine, blinkMark, closing, lamp, land, lanterns, noteMark, puff, pup, ranges, rays, ribbons, ring, stars, velu } from './cast.ts';
+import { bake, camera, down, fill, keys, over, pose, rc, shots, spring, stage, stroll, swell, type Stage } from './stage.ts';
+import { LAMPS, VELU, bellGold, blinkMark, closing, lamp, land, lanterns, noteMark, puff, pup, ranges, rays, ribbons, ring, stars, velu } from './cast.ts';
 import type { StoryScene } from './scenes.ts';
 
 const RING = [1.6, 4.6, 7.6, 10.6, 13.6, 16.6, 19.6, 22.6, 25.6, 28.6], P4 = PALETTES[4], since = (t: number) => { let b = 99; for (const r of RING) if (t >= r) b = Math.min(b, t - r); return b; };
@@ -16,9 +16,9 @@ const swing = (t: number, calm: boolean) => Math.cos((t - 1.6) * Math.PI / 3) * 
 const EARTH = { rock: '#1c5650', lit: '#3f8272', dark: '#0a3635', moss: '#c79a4e', mossLit: '#ffdf8c' };
 function goldSky(s: Stage, dusk = 0) { fill(s, down(s, [0, '#f6d69a'], [.5, '#cfd09c'], [1, '#5aa592'])); if (dusk) fill(s, down(s, [0, '#1d5560'], [.45, '#4f8f80'], [.8, '#f0b77e'], [1, '#e09a70']), dusk); }
 
-// ---- 1. it rings, and the line between them lets go --------------------------------------
+// ---- 1. it rings. The line between them went in the last room, and it does not come back ----
 function rings(s: Stage, t: number, sw: boolean) {
-  const { c } = s, HY = -4.35, S = 2.05, a = swing(t, s.calm), q = since(t), hit = Math.exp(-q * 1.3), grow = over(t, 1.6, 4.4), G = (x: number) => 3.3 + .03 * x * x * .3;
+  const { c } = s, HY = -4.35, S = 2.05, a = swing(t, s.calm), q = since(t), hit = Math.exp(-q * 1.3), G = (x: number) => 3.3 + .03 * x * x * .3;
   const z = 1 + over(t, 1.6, 9.5) * .05;
   camera(s, 0, .0, z, v => {
     const colour = (u: Stage) => {
@@ -26,14 +26,11 @@ function rings(s: Stage, t: number, sw: boolean) {
       rays(u.c, 0, HY + 3, 14, (u.calm ? 0 : t * .05), 11, (.35 + hit * .65) * over(t, 1.6, 2.4)); puff(u.c, 0, HY + 2.6, 5.4, 5, '#ffdf8c', .35 + hit * .5);
       bake(u, 'ep-ag', -12, 2.3, 24, 3, d => land(d, -12, 12, G, 5.2, EARTH, 4)); bellGold(u.c, 0, HY, S, a, 0, hit * .8);
     };
-    const dark = (u: Stage) => { fill(u, COL.ink); puff(u.c, 0, -.6, 6, 5, '#0c4745', .9); u.c.strokeStyle = COL.teal; u.c.lineWidth = .045; u.c.globalAlpha = .5; const p: number[] = []; for (let x = -10; x <= 0; x += .4) p.push(x, G(x)); poly(u.c, p); u.c.stroke(); u.c.globalAlpha = 1; bellLine(u.c, 0, HY, S, a, 0, COL.teal, .06, '#072f2f'); };
     colour(v);
-    if (grow < 1) sheet(v, 'light', 1, dark, u => { const R = grow * 12; u.c.beginPath(); u.c.rect(-20, -20, 20, 40); u.c.fill(); if (R > 0) { u.c.globalCompositeOperation = 'destination-out'; const g = u.c.createRadialGradient(0, -.4, R * .7, 0, -.4, R); g.addColorStop(0, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); u.c.fillStyle = g; u.c.fillRect(-20, -20, 40, 40); } });
     for (const r of RING) if (t > r && t < r + 5) ring(c, Math.sin(-swing(r, s.calm)) * 4, HY + S * 2.2, t - r, 3.6, 12, '#fff0bd', .09, .9);
     // both of them on the one rope
     const pull = Math.max(0, Math.sin((t - 1.6) * Math.PI / 1.5 + 1.2)) * over(t, 0, 1), hx = Math.sin(-a) * 1.2, ry = 1.72 + pull * .22; c.strokeStyle = COL.wood; c.lineWidth = .075; c.beginPath(); c.moveTo(Math.sin(-a) * S * 2.4, HY + Math.cos(a) * S * 2.4); c.quadraticCurveTo(hx, .9, 0, ry); c.lineTo(0, 2.7); c.stroke(); for (const y of [ry, ry + .55]) disc(c, 0, y, .1, COL.amber);
     const m = sw ? -1 : 1, joy = over(t, 4.8, 5.4) * (s.calm ? .4 : .7); c.save(); c.scale(1.35, 1.35); drawPom(c, pose('pom', -.66 * m, G(0) / 1.35 + pull * .02, { face: m as 1, aim: -.5, tilt: -.1 * m * (1 - pull) }), rc(s, t), { joy }); wickHalo(c, .62 * m, G(0) / 1.35); drawWick(c, pose('wick', .62 * m, G(0) / 1.35, { face: -m as 1, aim: -.3, tilt: .1 * m * (1 - pull) }), rc(s, t), { joy }); c.restore();
-    const line = 1 - over(t, 1.7, 3); if (line > 0) { c.fillStyle = COL.cream; c.globalAlpha = line; const h = .054 + (1 - line) * .5; c.fillRect(-h / 2, -6, h, 12); c.globalAlpha = 1; }
   });
   fill(s, COL.ink, 1 - over(t, 0, .8));
 }

@@ -55,6 +55,9 @@ export class Game {
     for (;;) { const v = { p: r.int(def.variants[0]), w: r.int(def.variants[1]) }; if (!def.valid || def.valid(v)) return v; }
   }
 
+  /** The hints that fit the part of the room the friends have reached. */
+  get hints() { return this.def.later?.[(this.s.vars.part ?? 0) - 1] ?? this.def.hints; }
+
   // ---- helpers for rooms -------------------------------------------------------------
   get time() { return this.s.tick * DT; }
   /** Multiply any timing window by this. */
