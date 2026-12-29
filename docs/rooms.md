@@ -6,7 +6,7 @@ Phrasebook: hello (opening), go (rim-2), stop (rim-4), yes (camp 1), no (reed-3)
 Keepsakes (index): rim-1 0, rim-3 1, rim-6 2, reed-2 3, reed-3 4, reed-5 5, mirror-1 6, mirror-3 7, mirror-5 8, den-2 9, den-3 10, den-4 11, bell-1 12, bell-2 13, bell-4 14.
 
 ## The Rim (place 0): "don't trust one half alone"
-1. **The Cloth Bridge** (3 min). Gaps with an upper and a lower way. W: which way has a whole cloth bridge, which is torn. P: which landing is hollow and will drop you. In each gap only one player has the useful fact, so they must ask each other. Teaches move, hop, hum, shine, glide.
+1. **The Cloth Bridge** (5 min). Gaps with an upper and a lower way. W: which way has a whole cloth bridge, which is torn. P: which landing is hollow and will drop you. In each gap only one player has the useful fact, so they must ask each other. Teaches move, hop, hum, shine, glide. At the end a big snail carries both across and keeps stopping: eyes shut (W sees) wants a call, humming (P hears) wants light, and sometimes it only likes the view.
 2. **The Pipe Gate** (3). Built.
 3. **Hollow Doors** (4). Rows of doors. P: which sound hollow, and which has something breathing behind it. W: which paint is crossed out on the sign. Both open it together. The rule changes each row.
 4. **The Two Levers** (4). Levers around a shaft. P: which lever's gear train, hidden in the rock, runs to which gate. W: matching symbols on levers and gates. Two must be held at once by different friends.

@@ -23,6 +23,16 @@ defineKinds({
     },
     light: e => ({ eye: e.eye > 0 || e.up ? 1 : 0, up: !!e.up }),
   },
+  /** The big one that carries people. Humming is Pom's to hear; closed eyes are Wick's to see; both see it stop, or tuck itself in. */
+  snailRide: {
+    echo: e => {
+      const x = e.x + e.w, y = e.y, m = e.x + e.w * .46, r = 1.62, p: number[] = [], out = e.tuck > 0 ? .1 : 1;
+      for (let i = 0; i <= 26; i++) { const a = -1.2 + i * .42, q = r * (1 - i / 30); p.push(m + Math.cos(a) * q, y + 1.8 + Math.sin(a) * q); }
+      return { lines: [rectLine(e.x, y, e.w, .22), { p, smooth: true }, { p: [e.x, y + e.h, x + .4, y + e.h] }, ...[0, .42].map(d => ({ p: [x - .1 + d, y + 2.6, x + .1 + d, y + 2.6 - 2 * out, x + .1 + d, y + 2.6 - 4.1 * out], smooth: true })), ...[0, .42].map(d => ring(x + .1 + d * 1.3, y + 2.6 - 4.4 * out + d * .4, .3))],
+        ...(e.hums && { always: true, hot: true, label: 'hm hm hmm', lx: x + .3, ly: y - 2.3 }), sound: { x: x + .2, y: y + 1, k: e.hums ? 'hum' : 'breath', rate: e.hums ? 1.2 : .4, amp: e.hums ? .8 : .2 } };
+    },
+    light: e => ({ shut: !!e.shut, tuck: Math.round(e.tuck * 50) / 50, squint: !!e.squint, still: !!e.still, gait: Math.round(e.gait * 100) / 100 }),
+  },
   /** Carved picture. Pom feels the cuts; from Wick's side it is only scratches in the dark. */
   carving: { echo: e => ({ always: true, lines: carve(e.pic, e.x, e.y, e.w) }) },
   /** Painted picture for Wick. */

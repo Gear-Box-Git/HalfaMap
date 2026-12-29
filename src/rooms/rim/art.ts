@@ -25,6 +25,28 @@ function snail(c: C2, x: number, y: number, w: number, h: number, eye: number, u
   c.restore();
 }
 
+/** The same family, only bigger, with a plank to sit on and its eyes out in front. It looks round at its riders when it stops. */
+function snailRide(c: C2, v: any, r: RC) {
+  const { x, y, w, h } = v, B = y + h, X = x + w, m = x + w * .46, my = y + 1.85, R = 1.72, inn = clamp(Math.min(v.tuck, 2.4 - v.tuck) * 5), g = v.gait * 2.4, S = '#c9a56a';
+  // the foot ripples as it goes
+  c.fillStyle = S; c.beginPath(); c.moveTo(x - .1, B); c.quadraticCurveTo(x + .5, B - .75, x + 1.2, B - .8); c.lineTo(X - .9, B - .8); c.bezierCurveTo(X - .5, B - 1.1, X - .2, y + 1.5 + inn, X + .15, y + 1.45 + inn); c.bezierCurveTo(X + .85, y + 1.5 + inn, X + .7, y + 2.4, X + .5 - inn * .5, B); c.closePath(); c.fill();
+  for (let i = 0; i < 11; i++) disc(c, x + .2 + i * (w + .1) / 10.4, B - .03 - Math.max(0, Math.sin(g * 2 - i * .8)) * .1, .16, '#a07d48');
+  disc(c, m, my, R, '#8d4a3f'); c.save(); c.beginPath(); c.arc(m, my, R, 0, TAU); c.clip(); disc(c, m + .2, my - .2, R * .95, '#d98a4e'); for (let i = 0; i < 11; i++) { const a = i * .571 + .3; line(c, [m + Math.cos(a) * .7, my + Math.sin(a) * .7, m + Math.cos(a + .25) * 1.9, my + Math.sin(a + .25) * 1.9], i % 3 ? COL.yellow : COL.cream, .15); } c.restore();
+  c.beginPath(); c.arc(m, my, R, 0, TAU); brush(c, m - R, my - R, R * 2, R * 2, 8, '#fff', '#401b10', 44);
+  const q: number[] = []; for (let i = 0; i <= 26; i++) { const a = -.6 + i * .44, k = R * .82 * (1 - i / 29); q.push(m + Math.cos(a) * k, my + Math.sin(a) * k); } line(c, q, '#7c3034', .15, true);
+  // plank, straps and a string of flags
+  for (const k of [-1, 1]) line(c, [m + k * 1.95, y + .15, m + k * 1.55, y + 1.1], COL.wood, .1); rr(c, x, y, w, .26, .1); c.fillStyle = COL.wood; c.fill(); rr(c, x, y, w, .26, .1); brush(c, x, y, w, .26, 3, '#ffe0a8', '#2a1405', 14); line(c, [x + .1, y + .05, X - .1, y + .05], COL.bronze, .06);
+  for (let i = 0; i < 7; i++) { const fx = x + .35 + i * (w - .7) / 6, s = sway(r, 2 + i * .1, .06); c.fillStyle = HUE[['cream', 'coral', 'yellow', 'teal'][i % 4]]; c.beginPath(); c.moveTo(fx - .2, y + .24); c.lineTo(fx + .2, y + .24); c.lineTo(fx + s, y + .68); c.fill(); }
+  // eyes
+  const lid = v.shut ? 1 : v.squint ? .55 : r.calm || (r.t % 4.3) > .14 ? 0 : 1;
+  for (const k of [0, 1]) {
+    const bx = X + .1 + k * .3, ex = bx + .1 + k * .28 + Math.sin(g + k) * .05, ey = mix(y - 1.78 + k * .22 + sway(r, 1.6 + k, .05) + (v.shut ? .35 : 0), y + 1.7, inn); line(c, [bx, y + 1.9, bx + .16, (ey + y + 1.9) / 2, ex, ey], S, .21, true);
+    disc(c, ex, ey, .34, '#d9b87c'); if (lid < 1) { disc(c, ex, ey, .27, COL.cream); const lx = v.still ? -.04 : .08, ly = v.still ? -.1 : .02; disc(c, ex + lx, ey + ly, .13, COL.ink); disc(c, ex + lx + .04, ey + ly - .06, .04, '#fff'); }
+    if (lid > 0) { c.save(); c.beginPath(); c.arc(ex, ey, .3, 0, TAU); c.clip(); c.fillStyle = '#b98f52'; c.fillRect(ex - .4, ey - .4, .8, .78 * lid); c.restore(); if (lid === 1) line(c, [ex - .2, ey + .06, ex, ey + .16, ex + .2, ey + .06], '#5c3d18', .07, true); }
+  }
+  line(c, v.shut ? [X + .3, y + 2.2 + inn * .4, X + .56, y + 2.2 + inn * .4] : [X + .22, y + 2.12 + inn * .4, X + .42, y + 2.27 + inn * .4, X + .62, y + 2.1 + inn * .4], '#6d4a20', .08, true);
+}
+
 /** Peeling paint on the wall that shows a thing to try. */
 const PICS: Record<string, (c: C2, r: RC) => void> = {
   hop: c => { line(c, [-.6, .5, .05, .5, .05, .15, .65, .15], COL.cream, .09); line(c, [-.35, .35, -.2, -.25, .1, -.42, .38, -.08], COL.yellow, .08, true); line(c, [.2, -.18, .39, -.05, .46, -.28], COL.yellow, .08); },
@@ -76,6 +98,7 @@ defineArt({
     },
   },
   snail: { z: 1, glow: v => v.eye ? { x: v.x + v.w * .2, y: v.y + v.h * .4, r: 2 } : null, draw: (c, v, r) => snail(c, v.x, v.y, v.w, v.h, v.eye, v.up, r) },
+  snailRide: { z: 1, glow: v => ({ x: v.x + v.w * .5, y: v.y + 1, r: 3 }), draw: snailRide },
   roll: {
     z: 2, draw(c, v, r) {
       const cx = v.x + v.w / 2, cy = v.y + v.h / 2 + .05, R = v.w * .48, y = v.y + v.h; line(c, [v.x - .2, y, v.x - .2, y - 1.5], COL.wood, .17); disc(c, v.x - .2, y - 1.55, .15, COL.yellow);

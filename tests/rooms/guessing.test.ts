@@ -77,3 +77,12 @@ test('reed-5: blinking everything makes Wick dizzy, not lucky', () => {
     assert.ok(g.s.vars.dizzy > 0); finish(g);
   }
 });
+test('rim-1: a snail that is only looking tucks itself in when bothered, and a trip back to the start mid-ride is no trap', () => {
+  for (const i of five) {
+    const g = setup('rim-1', i), e = g.ent('ride'), put = (x: number) => { for (const a of [g.s.pom, g.s.wick]) Object.assign(a, { x: a.who === 'pom' ? x + 1 : x, y: 11.5, sx: x, sy: 11.5, vx: 0, vy: 0 }); };
+    put(e.x + 1.4);
+    after(g, function* (b) { yield* b.until(() => g.s.vars.ride === 1, 3); for (let k = 0; k < 60 * 40 && !e.tuck && g.s.vars.ride === 1; k++) { if (k % 60 === 0) yield* b.voice(0); else if (g.s.vars.halt === 'hums') yield* b.shineAt(e.x + e.w + .35, e.y - 1.75, .2); else yield; } });
+    assert.ok(e.tuck > 0, 'never tucked in');
+    g.home(); after(g, function* (b) { yield* b.wait(3); }); finish(g);
+  }
+});
