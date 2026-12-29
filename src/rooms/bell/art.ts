@@ -71,8 +71,8 @@ defineArt({
       for (let k = 0; k < 3; k++) lamp(c, x + w / 2, y + h - 5.6 + k * 1.75, 1.35, ['yellow', 'teal', 'coral'][k], k < v.n ? 1 : 0, Math.sin(r.t * 1.3 + k) * .04);
     },
   },
-  /** Evening haze over the top edge, where open sky meets the picture's frame. */
-haze: { z: 1, draw(c, v, r) { for (const [col, a] of [[r.pal.sky[0], 1], ['#7f6568', v.dusk]] as [string, number][]) { if (!a) continue; c.globalAlpha = a; const g = c.createLinearGradient(0, v.y, 0, v.y + v.h); g.addColorStop(0, col); g.addColorStop(.6, col); g.addColorStop(1, col + '00'); c.fillStyle = g; c.fillRect(v.x, v.y, v.w, v.h); } } },
+  /** Evening haze over the top edge, where open sky meets the picture's frame, and on up for windows taller than the room. */
+haze: { z: 1, draw(c, v, r) { for (const [col, a] of [[r.pal.sky[0], 1], ['#7f6568', v.dusk]] as [string, number][]) { if (!a) continue; c.globalAlpha = a; const g = c.createLinearGradient(0, v.y, 0, v.y + v.h); g.addColorStop(0, col); g.addColorStop(.6, col); g.addColorStop(1, col + '00'); c.fillStyle = g; c.fillRect(v.x - 20, v.y - 40, v.w + 40, v.h + 40); } } },
   // ---- bell-2
   timbers: {
     z: -6,
@@ -142,7 +142,7 @@ haze: { z: 1, draw(c, v, r) { for (const [col, a] of [[r.pal.sky[0], 1], ['#7f65
     draw(c, v, r) {
       const cx = v.x + v.w / 2, B = new Path2D(); bellPath(B, cx, v.y, v.w, v.h); const g = c.createLinearGradient(cx - v.w / 2, 0, cx + v.w / 2, 0);
       g.addColorStop(0, '#6b4a22'); g.addColorStop(.18, '#96662c'); g.addColorStop(.38, '#7a5126'); g.addColorStop(.5, '#4f3a22'); g.addColorStop(.62, '#7a5126'); g.addColorStop(.82, '#9c6b30'); g.addColorStop(1, '#6b4a22'); c.fillStyle = g; c.fill(B); c.save(); c.clip(B);
-      const d = c.createLinearGradient(0, 0, 0, 12.4); d.addColorStop(0, 'rgba(9,38,38,.86)'); d.addColorStop(.55, 'rgba(20,44,38,.35)'); d.addColorStop(1, `rgba(255,190,96,${.28 + v.warm * .3})`); c.fillStyle = d; c.fillRect(v.x, -2, v.w, 18);
+      const d = c.createLinearGradient(0, 0, 0, 12.4); d.addColorStop(0, 'rgba(9,38,38,.86)'); d.addColorStop(.55, 'rgba(20,44,38,.35)'); d.addColorStop(1, `rgba(255,190,96,${.28 + v.warm * .3})`); c.fillStyle = d; c.fillRect(v.x, -42, v.w, 58);
       for (const y of [1.4, 1.75, 10.2, 10.6]) { c.strokeStyle = 'rgba(255,220,150,.16)'; c.lineWidth = .1; c.beginPath(); c.moveTo(v.x, y - .5); c.quadraticCurveTo(cx, y + .7, v.x + v.w, y - .5); c.stroke(); }
       sprite(c, `bellwall ${v.w}`, v.x, -.5, v.w + 6, 13, c => { c.lineCap = 'round'; for (let i = 0; i < 240; i++) { const x = v.x + hash(i * 1.9) * v.w, y = hash(i * 3.7) * 12; c.strokeStyle = i % 3 ? '#ffdc9a' : '#1c1408'; c.globalAlpha = .04 + hash(i * 7) * .07; c.lineWidth = .05 + hash(i) * .2; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + .6, y - .08, x + .5 + hash(i * 5), y + .05); c.stroke(); } });
       for (const s of [-1, 1]) { const x = cx + s * v.w * .47, q = c.createRadialGradient(x, 12, 0, x, 12, 9); q.addColorStop(0, 'rgba(255,214,130,.6)'); q.addColorStop(1, 'rgba(255,190,96,0)'); c.fillStyle = q; c.fillRect(x - 9, 2, 18, 12); }

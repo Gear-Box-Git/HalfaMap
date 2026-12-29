@@ -22,10 +22,10 @@ export function wordIcon(c: C2, w: number, x: number, y: number, s: number, col:
   else { disc(c, -.36, -.3, .24, col); disc(c, .36, -.3, .24, col); c.beginPath(); c.arc(0, .1, .6, .25, 2.9); c.stroke(); }
   c.restore();
 }
-/** Speech bubble. Pom's side shows the tune, Wick's side shows the blinks. */
-export function drawWord(c: C2, w: number, x: number, y: number, s: number, side: Who) {
+/** Speech bubble. Pom's side shows the tune, Wick's side shows the blinks. `tail` slides the point along, when the bubble has had to make room for another. */
+export function drawWord(c: C2, w: number, x: number, y: number, s: number, side: Who, tail = 0) {
   const W = WORDS[w]; if (!W) return;
-  c.save(); c.translate(x, y); c.scale(s, s); rr(c, -1.45, -.6, 2.9, 1.2, .5); c.fillStyle = side === 'pom' ? '#0f4f4c' : COL.cream; c.fill(); c.beginPath(); c.moveTo(-.2, .55); c.lineTo(0, .9); c.lineTo(.2, .55); c.fill();
+  c.save(); c.translate(x, y); c.scale(s, s); rr(c, -1.45, -.6, 2.9, 1.2, .5); c.fillStyle = side === 'pom' ? '#0f4f4c' : COL.cream; c.fill(); c.beginPath(); c.moveTo(tail - .2, .55); c.lineTo(tail, .9); c.lineTo(tail + .2, .55); c.fill();
   const ink = side === 'pom' ? COL.cream : COL.deep; wordIcon(c, w, -.82, 0, .42, ink);
   if (side === 'pom') W.notes.forEach((n, i) => disc(c, .02 + i * .46, .26 - (n - 1) * .26, .15, COL.coral));
   else { const g = 1.2 / W.blinks.length; W.blinks.forEach((q, i) => { rr(c, -.12 + i * g, q ? -.3 : -.12, g * .72, q ? .6 : .24, .12); c.fillStyle = COL.amber; c.fill(); }); }

@@ -81,6 +81,8 @@ export function drawWick(c: C2, p: Pose, r: RC, o: { joy?: number; closed?: bool
   else disc(c, 6 + clamp(p.vx * p.face, 0, 3), clamp(p.vy * .5, -3, 3), 8, '#fffbe8');
   c.restore(); c.restore();
 }
+/** Sitting folds the legs and leaning tips the back: where that puts a head that would stand at (x, y - up). */
+export function headAt(p: Pose, up: number): [number, number] { const sit = p.sit ?? 0, hip = .7 - sit * .59, r = up - .7, a = (p.tilt ?? 0) * (sit ? 1 : 0); return p.who === 'wick' ? [p.x + Math.sin(a) * r, p.y - hip - Math.cos(a) * r] : [p.x + Math.sin(a) * up, p.y - Math.cos(a) * up]; }
 /** Warm halo behind Wick's head. */
 export function wickHalo(c: C2, x: number, y: number, k = 1) {
   halo(c, x, y - 1.72, 1.6 * k, 'rgba(255,223,140,.42)', 'rgba(255,223,140,0)');

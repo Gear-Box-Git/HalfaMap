@@ -7,7 +7,7 @@ export interface Item {
   /** Shown at the end of the row. With `step`, left and right change it. */
   value?: () => string; step?: (d: 1 | -1) => void;
 }
-export interface Page { title?: string; body?: (Node | string)[]; items: Item[]; back?: () => void; cls?: string; wide?: boolean; /** Items side by side where there is room. */ two?: boolean }
+export interface Page { title?: string; body?: (Node | string)[]; items: Item[]; back?: () => void; cls?: string; wide?: boolean; /** Start at the first thing rather than the main button. */ top?: boolean; /** Items side by side where there is room. */ two?: boolean }
 const KEYPAD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 
 const steps = new WeakMap<Element, (d: 1 | -1) => void>();
@@ -40,7 +40,7 @@ export class Menus {
       list.append(b);
     }
     box.append(list); this.root.append(box);
-    const all = this.items(); (all[Math.min(at, all.length - 1)] ?? all.find(e => e.classList.contains('primary')) ?? all[0] ?? box).focus({ preventScroll: at < 0 });
+    const all = this.items(); (all[Math.min(at, all.length - 1)] ?? (page.top ? all[0] : undefined) ?? all.find(e => e.classList.contains('primary')) ?? all[0] ?? box).focus({ preventScroll: at < 0 });
   }
   private items(): HTMLElement[] { return [...this.root.querySelectorAll<HTMLElement>('button:not(:disabled),input,textarea')]; }
   nav(m: 'left' | 'right' | 'up' | 'down' | 'ok' | 'back') {
@@ -52,9 +52,9 @@ export class Menus {
     const go = (e?: HTMLElement | null) => { if (e) { e.focus(); e.scrollIntoView({ block: 'nearest' }); this.onSound('move'); } };
     // rows that change with left and right cannot be left sideways, so there up and down visit everything in order
     if ((m === 'up' || m === 'down') && cur.classList.contains('item') && this.root.querySelector('.two .row')) return go(all[(i + (m === 'down' ? 1 : -1) + all.length) % all.length]);
-    // otherwise the nearest thing in that direction
+    // otherwise the nearest thing in that direction; below a full-width button that is the left one, where reading starts
     const a = cur.getBoundingClientRect(), cx = a.x + a.width / 2, cy = a.y + a.height / 2; let best: HTMLElement | null = null, bd = 1e9;
-    for (const e of all) { if (e === cur) continue; const r = e.getBoundingClientRect(), dx = r.x + r.width / 2 - cx, dy = r.y + r.height / 2 - cy, along = m === 'left' ? -dx : m === 'right' ? dx : m === 'up' ? -dy : dy, off = Math.abs(m === 'left' || m === 'right' ? dy : dx); if (along < 4 || (m === 'left' || m === 'right') && off > (a.height + r.height) / 2) continue; const d = along + off * 2; if (d < bd) { bd = d; best = e; } }
+    for (const e of all) { if (e === cur) continue; const r = e.getBoundingClientRect(), dx = r.x + r.width / 2 - cx, dy = r.y + r.height / 2 - cy, along = m === 'left' ? -dx : m === 'right' ? dx : m === 'up' ? -dy : dy, off = Math.abs(m === 'left' || m === 'right' ? dy : dx); if (along < 4 || (m === 'left' || m === 'right') && off > (a.height + r.height) / 2) continue; const side = m === 'up' || m === 'down' ? r.left < a.right && r.right > a.left ? r.left * .001 : off : off, d = along + side * 2; if (d < bd) { bd = d; best = e; } }
     if (!best && (m === 'up' || m === 'down')) best = m === 'down' ? all[0] : all.at(-1)!;
     go(best);
   }
