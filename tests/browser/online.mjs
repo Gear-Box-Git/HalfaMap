@@ -63,6 +63,12 @@ const cases = {
     await H.evaluate('half.enter("opening")'); await until(G2, 'half.state.scene?.id === "opening"', 'the opening'); await G2.close(); await says(H, 'dropped out'); await H.evaluate('half.sceneOver()'); await until(H, 'half.state.room?.id === "rim-1"', 'the next room'); await says(H, 'dropped out');
     const G3 = await open('guest once more', ctx); await joinWith(G3, H.code); await playing(H, G3, 'a room that began without them'); await over(H, G3);
   },
+  async 'drop and return at a campfire, at the very moment a room changes, and in the middle of a swap'() {
+    const [H, G] = await meet(); await room(H, G, 'camp-1'); cut(H); await says(G, 'line went quiet'); await playing(H, G, 'back at the fire'); assert.equal((await S(G)).room.id, 'camp-1'); await walks(H, G);
+    cut(H); await H.evaluate('half.enter("fog-1")'); await until(H, '!half.net().connected', 'the drop'); await playing(H, G, 'a new place, straight after a drop'); assert.equal((await S(G)).room.id, 'fog-1');
+    await room(H, G); await H.keyboard.press('Escape'); await click(H, 'Swap Pom and Wick'); cut(H); await until(H, '!half.net().connected', 'the drop'); await playing(H, G, 'back after a swap'); assert.deepEqual([(await S(H)).first, (await S(G)).first], ['wick', 'pom']); await walks(H, G);
+    await G.keyboard.press('Escape'); await click(G, 'Swap Pom and Wick'); await says(H, 'your friend asks'); cut(H); await says(H, 'dropped out'); await playing(H, G, 'back after asking'); assert.equal((await S(G)).first, 'pom'); await over(H, G);
+  },
   async 'swapping and skipping: the host just does it, the guest asks'() {
     const [H, G] = await meet(); await room(H, G); assert.deepEqual([(await S(H)).first, (await S(G)).first], ['pom', 'wick']);
     await H.keyboard.press('Escape'); await click(H, 'Swap Pom and Wick'); await until(G, 'half.state.first === "pom"', 'the swap'); await playing(H, G, 'after the swap'); assert.equal((await S(H)).first, 'wick'); await walks(H, G);
