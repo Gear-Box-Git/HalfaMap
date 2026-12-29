@@ -20,7 +20,7 @@ export function wordChip(w: number, size = 34): HTMLElement { const r = 2, [el, 
 export function wordCard(w: number, side: Who, px = 46): HTMLElement { const [el, c] = canvas(px * 3.2 * 2, px * 1.7 * 2); c.scale(px * 2, px * 2); drawWord(c, w, 1.6, .7, 1, side); el.style.width = px * 3.2 + 'px'; el.style.height = px * 1.7 + 'px'; el.setAttribute('role', 'img'); el.setAttribute('aria-label', `${WORDS[w]?.name}, ${side === 'pom' ? 'sung' : 'blinked'}`); return el; }
 export const keycaps = (caps: string[]) => caps.map(c => h('kbd', '', c));
 
-const CALL = .28, SHOUT = .85, CAPTION = 3.6;
+const CALL = .28, SHOUT = .85, CAPTION = 3.6, STUCK = 25;      // seconds without a step forward before leaning in is offered: it is for when talking has not been enough
 class Half {
   el: HTMLElement; chips: HTMLElement[]; caps: HTMLElement; hint: HTMLElement; keys: HTMLElement; wheel: HTMLElement; badge: HTMLElement; note1: HTMLElement;
   private lines: { text: string; n: number; t: number }[] = []; private was: Record<string, string> = {};
@@ -62,6 +62,8 @@ export class Hud {
   readonly el: HTMLElement; private pom = new Half('pom'); private wick = new Half('wick'); private lean = h('div', 'lean'); private toast = h('div', 'toast'); private toastT = 0; private was = ''; private leanWas = '';
   constructor(root: HTMLElement) { this.toast.setAttribute('role', 'status'); this.el = h('div', 'hud', this.pom.el, this.wick.el, this.lean, this.toast); root.append(this.el); }
   say(...c: (Node | string)[]) { this.toast.replaceChildren(...c); this.toast.classList.add('on'); this.toastT = 4.6; }
+  /** Keep what is being said up for longer. */
+  linger(sec: number) { this.toastT = sec; }
   heard(t: string, v: number | undefined, text: string | null) { this.pom.heard(t, v); if (text) this.pom.caption(text); }
   /** A new room: nothing left over from the last one. */
   fresh() { this.pom.forget(); this.wick.forget(); }
@@ -72,7 +74,7 @@ export class Hud {
     const s = i.game.s, fog = i.game.def.mode === 'fog', open = i.game.def.mode === 'open' || !!s.vars.joined, k = [i.show, fog, open, i.active].join();
     if (k !== this.was) { this.was = k; this.el.className = `hud show-${i.show} ${fog ? 'fog' : ''} ${open ? 'joined' : ''} ${i.active ? 'solo act-' + i.active : ''}`; }
     this.pom.frame(i, dt); this.wick.frame(i, dt);
-    const near = Math.abs(s.pom.x - s.wick.x) < 1.6 && Math.abs(s.pom.y - s.wick.y) < 1, l = fog || open ? '' : s.lean > 0 ? 'now' + Math.ceil(s.lean) : s.leanLeft > 0 ? near ? 'near' : 'have' : 'none', sig = l + i.leanCaps;
-    if (sig !== this.leanWas) { this.leanWas = sig; this.lean.className = 'lean ' + l.replace(/\d/, ''); this.lean.replaceChildren(...(l.startsWith('now') ? [l.slice(3)] : l === 'near' ? i.leanCaps.length ? [`Lean in: ${i.active ? 'hold' : 'both hold'} `, ...keycaps(i.leanCaps)] : ['Lean in'] : [])); }
+    const near = Math.abs(s.pom.x - s.wick.x) < 1.6 && Math.abs(s.pom.y - s.wick.y) < 1 && s.tick - s.progress > STUCK * 60, l = fog || open ? '' : s.lean > 0 ? 'now' + Math.ceil(s.lean) : s.leanLeft > 0 ? near ? 'near' : 'have' : 'none', sig = l + i.leanCaps;
+    if (sig !== this.leanWas) { this.leanWas = sig; this.lean.className = 'lean ' + l.replace(/\d/, ''); this.lean.replaceChildren(...(l.startsWith('now') ? [l.slice(3)] : l === 'near' ? i.leanCaps.length ? [`Lean in to see both halves: ${i.active ? 'hold' : 'both hold'} `, ...keycaps(i.leanCaps)] : ['Lean in'] : [])); }
   }
 }

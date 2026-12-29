@@ -84,8 +84,8 @@ function enter(id: string) {
 }
 /** A room has appeared, here or from the host. */
 function began(def: RoomDef) {
-  seenFx = 0; hud.visible(true); sceneCap.classList.remove('on'); const s = stopAt(def.id); stop = s; ctl.release(); hud.fresh();
-  hud.say(def.name, h('small', '', s.kind === 'fog' ? 'Pom hums, Wick steers' : s.kind === 'camp' ? 'Rest a while' : PLACE_NAMES[s.place]));
+  seenFx = 0; hud.visible(true); sceneCap.classList.remove('on'); const s = stopAt(def.id), opening = def.id === 'rim-1' && !(save ?? guestSave)?.done.includes('rim-1'); stop = s; ctl.release(); hud.fresh();
+  hud.say(def.name, h('small', '', s.kind === 'fog' ? 'Pom hums, Wick steers' : s.kind === 'camp' ? 'Rest a while' : opening ? 'Get to the glowing door, both of you' : PLACE_NAMES[s.place])); if (opening) hud.linger(8);
 }
 function playScene(id: string) {
   if (id !== 'title') tip = 5;
@@ -181,7 +181,7 @@ const setupPage = (n: Slot) => (): Page => {
   const dev = (k: 0 | 1): Item => ({ label: `Player ${k + 1} uses`, value: () => deviceName(ctl.devices[k]), step: d => { nextDevice(k, d); menu.render(true); } });
   const card = (w: Who) => { const k = set.first === w ? 0 : 1, d = alone ? ctl.lastUsed : ctl.devices[k]; return h('div', 'card who ' + w, friendPic(w), h('h3', '', `${cap(w)}${alone ? '' : ': player ' + (k + 1)}`), h('p', '', w === 'pom' ? 'Hears the world. Hums, sings and pushes.' : 'Sees the world. Shines, climbs and glides.'),
     h('div', 'how', ...linesFor(ctl, d, w, { fog: false, solo: false, words: false }).slice(0, 3).map(l => h('span', '', ...keycaps(l.caps), ' ' + l.text.split(',')[0])))); };
-  return { cls: 'setup', title: alone ? 'Playing alone' : 'Who is who?', two: true, body: [h('div', 'cards', card('pom'), card('wick'))], items: [
+  return { cls: 'setup', title: alone ? 'Playing alone' : 'Who is who?', two: true, body: [h('p', 'lead', alone ? 'Pom and Wick each know only half of what is there. Switch between them and put it together.' : 'You each get only half of what is there. Tell each other what you find!'), h('div', 'cards', card('pom'), card('wick'))], items: [
     { label: s ? 'Continue the journey' : 'Begin', note: s ? describe(s) : undefined, primary: true, on: () => begin(n) },
     { label: 'Players', value: () => alone ? 'One, switching' : 'Two, together', step: () => { setupMode = alone ? 'couch' : 'solo'; menu.render(true); } },
     ...(alone ? [] : [{ label: 'Swap Pom and Wick', on: () => { set.first = other(set.first); keepSettings(); menu.render(true); } }, dev(0), dev(1)]),

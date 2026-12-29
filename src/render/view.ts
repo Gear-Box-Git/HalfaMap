@@ -5,9 +5,10 @@ import type { EchoView, Fx, Level, Who } from '../core/types.ts';
 import { pomScene, wickScene, type PomScene, type Pose, type WickScene } from '../core/scene.ts';
 import { ART, COL, HUE, STILL, PALETTES, canvas, clamp, disc, dropSprites, halo, hash, mix, rr, smoothPath, sprite, type C2, type RC } from './base.ts';
 import { Backdrop, mist } from './backdrop.ts';
-import { drawPom, drawWick, outlinePom, outlineWick, wickHalo } from './friends.ts';
+import { drawPom, drawWick, headAt, outlinePom, outlineWick, wickHalo } from './friends.ts';
 import { hushBack, hushDust, type HushLook } from './hush.ts';
 import { paintEcho, paintRock, rockPath, trace, type Loop } from './rock.ts';
+import { Heard } from './heard.ts';
 import { Tiles } from './tiles.ts';
 import { drawWord } from './words.ts';
 
@@ -29,6 +30,8 @@ export class View {
   private level: Level | null = null; private loops: Loop[] = []; private path!: Path2D; private seed = 0; private place = 0; private glints: number[] = []; private turn = 0;
   private stone = new Tiles((c, a, b, d, e) => paintRock(c, this.level!, this.loops, this.path, PALETTES[this.place], this.seed, a, d, b, e), (a, b, d, e) => this.bare(a, b, d, e));
   private heard = new Tiles((c, a, b, d, e) => paintEcho(c, this.level!, this.path, a, d, b, e, this.lineWidth()), (a, b, d, e) => this.bare(a, b, d, e));
+  /** The rock that Pom's calls have found so far. */
+  private heardBefore = new Heard();
   /** Entering a room: rock is painted a little each frame behind the dark, which then lifts. */
   private readying = 0; private lifted = -9;
   private cams: Record<'pom' | 'wick' | 'all', Cam | null> = { pom: null, wick: null, all: null };
@@ -44,9 +47,9 @@ export class View {
 
   private setLevel(g: Game) {
     if (this.level === g.level) return; const L = g.level;
-    this.level = L; this.place = g.def.place; this.seed = g.def.id.length * 7 + g.def.place * 31 + L.w; this.loops = trace(L); this.path = rockPath(this.loops); this.stone.clear(); this.heard.clear(); dropSprites();
+    this.level = L; this.place = g.def.place; this.seed = g.def.id.length * 7 + g.def.place * 31 + L.w; this.loops = trace(L); this.path = rockPath(this.loops); this.stone.clear(); this.heard.clear(); this.heardBefore.clear(); dropSprites();
     this.cams = { pom: null, wick: null, all: null }; this.motes = { pom: [], wick: [] }; this.seen = g.s.fxN; this.readying = g.s.tick < 36 ? 1 : 0; this.lifted = -9;
-    this.glints = []; for (const l of this.loops) for (let i = 0; i < l.length; i += 2) { const x = l[i], y = l[i + 1], X = l[(i + 2) % l.length], Y = l[(i + 3) % l.length], n = Math.round(Math.hypot(X - x, Y - y) / .5); for (let k = 0; k < n; k++) { const f = (k + hash(x * 3 + y * 7 + k)) / n; this.glints.push(x + (X - x) * f, y + (Y - y) * f); } }
+    this.glints = []; for (const l of this.loops) for (let i = 0; i < l.length; i += 2) { const x = l[i], y = l[i + 1], X = l[(i + 2) % l.length], Y = l[(i + 3) % l.length]; if (Math.min(x, X) < -1 || Math.max(x, X) > L.w + 1 || Math.min(y, Y) < -1 || Math.max(y, Y) > L.h + 1) continue; const n = Math.round(Math.hypot(X - x, Y - y) / .5); for (let k = 0; k < n; k++) { const f = (k + hash(x * 3 + y * 7 + k)) / n; this.glints.push(x + (X - x) * f, y + (Y - y) * f); } }
   }
   private lineWidth() { return this.o.contrast ? .11 : .075; }
   /** No rock in or near this window. */
@@ -156,6 +159,7 @@ export class View {
     if (ie.width !== w || ie.height !== h) { ie.width = w; ie.height = h; } const mw = Math.ceil(w / 3), mh = Math.ceil(h / 3); if (me.width !== mw || me.height !== mh) { me.width = mw; me.height = mh; }
     c.save(); c.setTransform(px, 0, 0, px, X, Y); c.beginPath(); c.rect(0, 0, vw, vh); c.clip();
     if (!over) hushBack(c, vw, vh, cam.x, P.pom.x - cam.x, P.pom.y - 1 - cam.y, look);
+    if (!fog) { this.heardBefore.listen(P.echoes, g.level, this.path); if (!over) { c.setTransform(px, 0, 0, px, X - cam.x * px, Y - cam.y * px); this.heardBefore.draw(c, this.o.contrast ? .42 : .26); } }
     const [bx, by, bw, bh] = this.maskEchoes(m, P, cam, vw, vh, fog), quiet = over ? P.items.filter(v => !v.always && this.hears(v, bx, by, bw, bh)) : P.items;
     // the room as the echoes find it, drawn only where one has been
     const ax = Math.floor((bx - cam.x) * px), ay = Math.floor((by - cam.y) * px), aw = Math.min(w - ax, Math.ceil(bw * px) + 2), ah = Math.min(h - ay, Math.ceil(bh * px) + 2);
@@ -234,17 +238,18 @@ export class View {
     const vis = K.items.filter(v => v.x + v.w > cam.x - 3 && v.x < cam.x + vw + 3 && v.y + v.h > cam.y - 8 && v.y < cam.y + vh + 8).map(v => [ART[v.k], v] as const).filter(a => a[0]).sort((a, b) => (a[0].z ?? 0) - (b[0].z ?? 0));
     let i = 0; const paint = (to: number) => { for (; i < vis.length && (vis[i][0].z ?? 0) < to; i++) { const [a, v] = vis[i]; c.save(); if (STILL.has(v.k)) sprite(c, JSON.stringify(v) + r.place + r.calm + r.contrast, v.x - 3, v.y - 3, v.w + 6, v.h + 6, q => a.draw(q, v, r), true); else a.draw(c, v, r); c.restore(); } };
     paint(0); this.stone.draw(c, cam.x, cam.y, vw, vh, px, ''); paint(10);
-    wickHalo(c, K.wick.x, K.wick.y); drawPom(c, K.pom, r); drawWick(c, K.wick, r); paint(99);
+    const [hx, hy] = headAt(K.wick, 1.72); wickHalo(c, hx, hy + 1.72); drawPom(c, K.pom, r); drawWick(c, K.wick, r); paint(99);
     // light: multiply a small dark picture with holes of warmth
     const [le, l] = this.lightmap, lw = Math.ceil(W / 6), lh = Math.ceil(H / 6); if (le.width !== lw || le.height !== lh) { le.width = lw; le.height = lh; }
     l.setTransform(1, 0, 0, 1, 0, 0); l.globalCompositeOperation = 'source-over'; l.fillStyle = this.o.contrast ? '#e4e4e4' : pal.ambient; l.fillRect(0, 0, lw, lh);
     l.setTransform(lw / vw, 0, 0, lw / vw, -cam.x * lw / vw, -cam.y * lw / vw); l.globalCompositeOperation = 'lighter';
     const glow = (x: number, y: number, R: number, a: number, col = '#ffdf8c') => { l.globalAlpha = a; halo(l, x, y, R, col); l.globalAlpha = 1; };
-    glow(K.wick.x, K.wick.y - 1.6, 5.4, .6); glow(K.pom.x + K.pom.face * .1, K.pom.y - .8, 2.3, .34, '#ffd9cc');   // a friend never sinks into the dark
+    glow(hx, hy + .12, 5.4, .6); glow(K.pom.x + K.pom.face * .1, K.pom.y - .8, 2.3, .34, '#ffd9cc');   // a friend never sinks into the dark
     for (const [a, v] of vis) { const q = a.glow?.(v); if (q) glow(q.x, q.y, q.r, .5, q.c); }
-    this.beam(l, K.beam, .5, '#ffdf8c');
+    const beam = K.beam.length ? [hx + K.wick.face * .14, hy, ...K.beam.slice(2)] : K.beam;      // out of the lantern itself, standing or seated
+    this.beam(l, beam, .5, '#ffdf8c');
     c.setTransform(1, 0, 0, 1, X, Y); c.globalCompositeOperation = 'multiply'; c.imageSmoothingEnabled = true; c.drawImage(le, 0, 0, W, H);
-    c.globalCompositeOperation = 'screen'; c.setTransform(px, 0, 0, px, X - cam.x * px, Y - cam.y * px); this.beam(c, K.beam, .34, '#ffdf8c'); c.globalCompositeOperation = 'source-over';
+    c.globalCompositeOperation = 'screen'; c.setTransform(px, 0, 0, px, X - cam.x * px, Y - cam.y * px); this.beam(c, beam, .34, '#ffdf8c'); c.globalCompositeOperation = 'source-over';
     this.drawMotes(c, 'wick');
     c.setTransform(px, 0, 0, px, X, Y); if (!r.calm) { mist(c, vw, vh, vh * .95, this.t * .5, pal.mist, .17); mist(c, vw, vh, vh * .1, this.t * .3 + 5, pal.mist, .1); }
     void dt; void over; c.restore();
@@ -277,7 +282,7 @@ export class View {
   // ---- overlays ----------------------------------------------------------------------
   private words(p: Pose, w: Pose, X: number, Y: number, W: number, H: number, px: number, cam: Cam, side: Who | 'both') {
     const c = this.c; c.save(); c.setTransform(1, 0, 0, 1, X, Y); c.beginPath(); c.rect(0, 0, W, H); c.clip(); c.setTransform(px, 0, 0, px, X - cam.x * px, Y - cam.y * px);
-    for (const a of [p, w]) if (a.say) drawWord(c, a.say, a.x, a.y - (a.who === 'pom' ? 2.7 : 3.4), .9 * this.o.text, side === 'both' ? (a.who === 'pom' ? 'pom' : 'wick') : side);
+    for (const a of [p, w]) if (a.say) drawWord(c, a.say, ...headAt(a, a.who === 'pom' ? 2.7 : 3.4), .9 * this.o.text, side === 'both' ? (a.who === 'pom' ? 'pom' : 'wick') : side);
     c.restore();
   }
   /** A small marker at the edge when the partner is out of view. */
@@ -295,7 +300,7 @@ export class View {
       const col = who === 'pom' ? COL.teal : g.def.place === 3 ? '#d9a090' : COL.cream;
       if (f.t === 'land') this.burst(who, f.x, f.y, 7, col, 1.6, 2); else if (f.t === 'step') this.burst(who, f.x, f.y, 2, col, .7, 1, .045);
       else if (f.t === 'poof') this.burst(who, f.x, f.y, 20, col, 2.6, 0, .12); else if (f.t === 'keepsake' || f.t === 'solved') this.burst(who, f.x, f.y, 26, COL.yellow, 3.4, 1.5, .09);
-      else if (f.t === 'note' && who === 'pom') this.burst(who, f.x, f.y, 9, COL.yellow, 2.2 + f.v! * .5, -1.5); else if (f.t === 'blink' && who === 'wick') this.burst(who, f.x, f.y, f.v ? 18 : 8, COL.yellow, 3); else if (f.t === 'crunch') this.burst(who, f.x, f.y, 14, who === 'wick' ? COL.coral : COL.teal, 2.2, 4, .1);
+      else if (f.t === 'note' && who === 'pom') this.burst(who, f.x, f.y, 9, COL.yellow, 2.2 + f.v! * .5, -1.5); else if (f.t === 'blink' && who === 'wick') { const [x, y] = headAt(K.wick, 1.72); this.burst(who, x, y, f.v ? 18 : 8, COL.yellow, 3); } else if (f.t === 'crunch') this.burst(who, f.x, f.y, 14, who === 'wick' ? COL.coral : COL.teal, 2.2, 4, .1);
       else if (f.t === 'open') this.burst(who, f.x, f.y, 16, COL.yellow, 2.4, 2);
     } };
     each('pom', P.fx); each('wick', K.fx); this.seen = g.s.fxN;

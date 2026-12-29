@@ -36,5 +36,5 @@ input[type=text],textarea { width:100%; font:600 1.2em Figtree; padding:12px 14p
 body.contrast { --deep:#000; --ink:#000; --panel:#0d3b39 } body.contrast .page { background:#000 } body.contrast .chip { background:#000 } body.calm * { transition:none!important; scroll-behavior:auto }
 @media (max-width:720px) { .cards,.two .items { grid-template-columns:1fr } .chip { padding:3px 8px 1px } }
 .keypad { display:grid; grid-template-columns:repeat(12,1fr); gap:5px; margin-bottom:10px } .keypad .tile { min-height:40px; padding:4px; text-align:center; font-weight:600 } .check { min-height:3em; display:flex; align-items:start; flex-wrap:wrap; gap:8px; font-size:1.5em; margin-bottom:12px } .none { opacity:.75 }
-.tight .page.set .items { grid-template-columns:minmax(0,1fr) } .tight .setup .who p { display:none } .tight .setup .cards { margin-bottom:8px } .tight .page.setup { padding:14px 22px } .tight .setup h2 { margin-bottom:6px }
+.tight .page.set .items { grid-template-columns:minmax(0,1fr) } .tight .setup .who p { display:none } .setup .lead { font-weight:600 } .tight .setup .lead { margin-bottom:8px } .tight .setup .cards { margin-bottom:8px } .tight .page.setup { padding:14px 22px } .tight .setup h2 { margin-bottom:6px }
 .tight .lean.near { top:3.4em } .tight .toast { top:24% }
