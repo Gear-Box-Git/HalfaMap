@@ -58,7 +58,7 @@ let game: Game | null = null, scene: { def: StoryScene; t: number; beat: number;
 let first: Who = 'pom';                                                                     // who player 1 (or this player, online) is
 let hs: HostSync | null = null, gs: GuestSync | null = null, hosting: Hosting | null = null, joinCode = '', guestWords: number[] = [], guestSave: Save | null = null;
 const solo = new SoloHands(), wheels: Record<Who, SayWheel> = { pom: new SayWheel(), wick: new SayWheel() };
-let seenFx = 0, roomTime = 0;
+let seenFx = 0, roomTime = 0, leaning = false;
 const words = () => mode === 'guest' ? guestWords : save?.words ?? [1];
 const current = (): Game | null => mode === 'host' ? hs?.game ?? null : mode === 'guest' ? gs?.game ?? null : game;
 const online = () => mode === 'host' || mode === 'guest';
@@ -67,6 +67,7 @@ function options(): Options { return { solo: mode === 'solo', relaxed: set.relax
 function fresh(def: RoomDef): { v: Variant; state: State } {
   const v = Game.pick(def, (Math.random() * 2 ** 31) | 0), g = new Game(def, v, options());
   Object.assign(g.s.vars, { owned: save?.keepsakes ?? [], words: save?.words ?? [1] });
+  if (!single && save?.leaned) g.s.leanLeft = 0;                 // one look for each stretch between campfires
   return { v, state: g.s };
 }
 function enter(id: string) {
@@ -108,6 +109,7 @@ function finishStop(skipped = false) {
     if (g?.s.keepsake && def?.keepsake !== undefined && !save.keepsakes.includes(def.keepsake)) save.keepsakes.push(def.keepsake);
     if (!skipped && !save.done.includes(was.id)) save.done.push(was.id); if (skipped && !save.done.includes(was.id) && !save.skipped.includes(was.id)) save.skipped.push(was.id); if (!skipped) save.skipped = save.skipped.filter(x => x !== was.id);
     if (!single) save.next = after(was.id)?.id ?? 'credits';
+    if (was.kind === 'camp') save.leaned = false;
     if (was.id === 'epilogue') save.finished = true;
     void writeSave();
   }
@@ -192,7 +194,7 @@ const setupPage = (n: Slot) => (): Page => {
 function openSlot(n: Slot) { set.slot = n; keepSettings(); save = structuredClone(listed[n - 1]?.save) ?? saves.fresh(n, 'opening'); save.words = [...new Set([1, ...save.words])]; if (!JOURNEY.some(s => s.id === save!.next)) save.next = JOURNEY.find(s => !save!.done.includes(s.id) && !save!.skipped.includes(s.id))?.id ?? 'credits'; }
 function begin(n: Slot) { openSlot(n); mode = setupMode; first = set.first; single = false; bridge()?.awake(true); void writeSave(); enter(save!.next === 'credits' && save!.finished ? 'epilogue' : save!.next); }
 /** `two`: on two screens, so it waits for the friend again instead of starting here. */
-const replayPage = (s: Save, two = false): Page => ({ title: 'The other way round', body: ['Start again from the rim with Pom and Wick swapped. Your words, keepsakes and room list stay.'], items: [{ label: 'Start again', primary: true, on: () => { const n = s.slot; openSlot(n); Object.assign(save!, { next: 'opening', swapped: !s.swapped, runs: s.runs + 1 }); set.first = other(set.first); keepSettings(); if (two) { void writeSave(); void hostStart(n); return; } mode = setupMode; first = set.first; void writeSave(); enter('opening'); } }, { label: 'Back', on: () => menu.back() }] });
+const replayPage = (s: Save, two = false): Page => ({ title: 'The other way round', body: ['Start again from the rim with Pom and Wick swapped. Your words, keepsakes and room list stay.'], items: [{ label: 'Start again', primary: true, on: () => { const n = s.slot; openSlot(n); Object.assign(save!, { next: 'opening', leaned: false, swapped: !s.swapped, runs: s.runs + 1 }); set.first = other(set.first); keepSettings(); if (two) { void writeSave(); void hostStart(n); return; } mode = setupMode; first = set.first; void writeSave(); enter('opening'); } }, { label: 'Back', on: () => menu.back() }] });
 const finishedPage = (s: Save, two = false): Page => ({ title: 'You rang the bell', body: [`${s.keepsakes.length} of 15 keepsakes found.`, 'You can now visit any room, or make the journey again with Pom and Wick swapped.'], items: [{ label: 'Lovely', primary: true, on: () => menu.back() }, { label: 'The other way round', on: () => menu.push(() => replayPage(s, two)) }] });
 /** Hosting a journey that has already rung the bell. */
 const hostAgain = (s: Save): Page => ({ title: 'You rang the bell', body: ['This journey is finished. Make it again together?'], items: [{ label: 'The other way round', note: 'Again, with Pom and Wick swapped', primary: true, on: () => menu.push(() => replayPage(s, true)) }, { label: 'See the ending again', on: () => void hostStart(s.slot) }, { label: 'Back', on: () => menu.back() }] });
@@ -425,6 +427,8 @@ function step(dt: number) {
   watchSpeed(performance.now() - t0, dt); listenTo(g);
   const both = <T,>(f: (w: Who) => T) => ({ pom: f('pom'), wick: f('wick') });
   const info: HudInfo = { game: g, show: online() ? first : 'both', words: words(), wheels, keys: both(w => keysFor(w, g)), badges: menu.open ? {} : both(w => badgeFor(w, g)), captions: set.captions, hints: set.hints && stop.kind !== 'camp', hushCaps: ctl.caps(deviceFor('pom'), 'down'), leanCaps: g.s.leanLeft > 0 && learned.knows('pom', 'lean') || set.showKeys === 'never' ? [] : leanCaps(), ...(solo1 && { active: solo.active, holding: solo.holding }) }; hud.frame(info, dt);
+  if (save && !single && mode !== 'guest' && stop.kind === 'room' && !g.s.leanLeft && !save.leaned) { save.leaned = true; void writeSave(); }
+  if (leaning && !g.s.lean && g.s.phase === 'play' && stop.kind === 'room') hud.say('That was your look', h('small', '', single ? 'Now talk it over' : 'You get another after each campfire')); leaning = g.s.lean > 0;
   if (g.s.phase === 'done' && mode !== 'guest') finishStop();
 }
 /** Automatic picture detail: if frames keep running late, draw a little smaller. */

@@ -59,6 +59,8 @@ export interface Echo { x: number; y: number; r: number; t: number; loud: Loud; 
 export interface Fx { n: number; tick: number; t: string; x: number; y: number; to: Who | 'both'; v?: number; s?: string }
 
 export interface EchoView {
+  /** In fog only: x of something crossing ahead that the picture should keep in view along with the friends. */
+  watch?: number;
   lines?: { p: number[]; close?: boolean; smooth?: boolean; dash?: boolean; w?: number }[];
   label?: string; lx?: number; ly?: number;   // e.g. 'low'
   sound?: { x: number; y: number; k: string; rate: number; amp: number }; // audible without an echo

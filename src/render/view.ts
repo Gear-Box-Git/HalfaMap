@@ -267,7 +267,8 @@ export class View {
 
   // ---- fog ---------------------------------------------------------------------------
   private fogView(g: Game, P: PomScene, W: number, H: number, dt: number) {
-    const px = Math.min(H / 14, W / 20), vw = W / px, vh = H / px, cam = this.cam('all', P.pom.x + P.pom.face * 1.5, P.pom.y, vw, vh, g, dt), c = this.c;
+    const px = Math.min(H / 14, W / 20), vw = W / px, vh = H / px, ahead = P.items.find(v => v.watch !== undefined)?.watch, x0 = P.pom.x + P.pom.face * 1.5;
+    const tx = ahead === undefined ? x0 : Math.min(Math.max(x0, ahead + 4 - vw / 2), P.pom.x + vw / 2 - 3), cam = this.cam('all', tx, P.pom.y, vw, vh, g, dt), c = this.c;       // lean ahead just far enough to keep both in sight
     this.echoHalf(g, P, 0, 0, W, H, px, cam, false, true);
     c.setTransform(px, 0, 0, px, 0, 0); if (!this.o.calm) {                                            // fog is all softness: heaped up small, then copied once
       const [fe, f] = this.fogbank, fw = Math.ceil(W / 5), fh = Math.ceil(H / 5); if (fe.width !== fw || fe.height !== fh) { fe.width = fw; fe.height = fh; } f.setTransform(1, 0, 0, 1, 0, 0); f.clearRect(0, 0, fw, fh); f.setTransform(fw / vw, 0, 0, fh / vh, 0, 0);

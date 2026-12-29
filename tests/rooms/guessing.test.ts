@@ -90,7 +90,7 @@ test('reed-2, reed-3: after the crossing, a trip back to the start brings the bo
   for (const [id, over] of [['reed-2', 'ride'], ['reed-3', 'fly']]) for (const i of five) {
     const g = setup(id, i), b = new Bot(g), s = g.def.bot(b, g);
     while (g.s.vars[over] !== 2) { assert.ok(!s.next().done); const k = b.take(); g.step(k.pom, k.wick); }
-    after(g, function* (b) { yield* b.wait(1); g.home(); yield* b.wait(3); }); assert.ok(g.s.pom.x < 20 && g.s.vars[over] === 0); finish(g);
+    after(g, function* (b) { yield* b.wait(1); g.home(); yield* b.wait(12); }); assert.ok(g.s.pom.x < 20 && g.s.vars[over] === 0); finish(g);
   }
 });
 test('reed-6: mud lets you down once, and then leaves you be', () => {

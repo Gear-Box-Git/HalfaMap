@@ -56,6 +56,12 @@ await check('two controllers, one unplugged, another taking over', async () => {
   await g.get('window.plug(2, "Pro Controller 057e")'); await nap(120); await g.pad(2, 0); await g.is('!half.state.paused'); assert.ok(await g.get('half.game().s.wick.ground'), 'the button that carried on did not also hop'); assert.equal(await g.get('half.ctl.devices.join()'), 'pad0,pad2');
   await g.pad(0, 9); await g.is('half.state.paused'); await g.pad(0, 13); await g.pad(0, 1); await g.is('!half.state.paused');
 });
+await check('one look for each stretch between campfires', async () => {
+  const g = await open(), look = async () => { await g.get('Object.assign(half.game().s.wick, { x: half.game().s.pom.x + 1, y: half.game().s.pom.y })'); await g.p.keyboard.down('r'); await g.p.keyboard.down(','); await nap(700); await g.p.keyboard.up('r'); await g.p.keyboard.up(','); return g.get('half.game().s.lean > 4'); };
+  await g.keys('Enter', 'Enter'); await g.room('rim-2'); assert.ok(await look()); await g.room('rim-4'); assert.ok(!await look(), 'used up, and the next room knows');
+  await g.p.reload(); await g.p.waitForFunction('window.__ready'); assert.ok(await g.p.evaluate(async () => (await half.saves.load(1)).save.leaned), 'starting again does not bring it back');
+  await g.keys('Enter', 'Enter', 'Enter'); await g.is('half.state.save'); await g.room('camp-1'); await g.get('void (half.game().s.phase = "done")'); await g.is('half.state.room?.id === "reed-1" && half.state.room.tick > 5'); assert.ok(await look(), 'a campfire gives another');
+});
 await check('alone: switching, holding on, badges', async () => {
   const g = await open(); await g.keys('Enter'); await g.to('Players', 'ArrowDown'); await g.keys('ArrowRight'); await g.to('Begin', 'ArrowUp'); await g.keys('Enter'); await g.is('half.state.mode === "solo"'); await g.room('rim-4');
   await g.p.keyboard.down('d'); await g.is('!!document.querySelector(".pom .badge.on")'); await g.p.keyboard.up('d'); assert.equal(await g.get('document.querySelector(".pom .badge").textContent'), 'Euse'); await nap(200);

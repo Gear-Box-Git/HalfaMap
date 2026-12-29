@@ -15,6 +15,7 @@ export interface Save {
   done: string[]; skipped: string[];
   words: number[]; keepsakes: number[];  // phrasebook 1..12, keepsakes 0..14
   swapped: boolean; finished: boolean; runs: number; seconds: number;
+  leaned: boolean;                       // the one look since the last campfire has been used
 }
 /** What came back from a slot, and anything the player should be told. */
 export interface Loaded { save: Save | null; state: 'ok' | 'empty' | 'restored' | 'lost' | 'newer'; note?: string }
@@ -51,7 +52,7 @@ export class Saves {
   private turn<T>(f: () => Promise<T>): Promise<T> { const p = this.line.then(f, f); this.line = p.catch(() => {}); return p; }
 
   fresh(slot: Slot, first: string, name?: string): Save {
-    return clean({ v: 1, slot, name, created: this.now(), updated: this.now(), next: first, done: [], skipped: [], words: [], keepsakes: [], swapped: false, finished: false, runs: 0, seconds: 0 }, slot)!;
+    return clean({ v: 1, slot, name, created: this.now(), updated: this.now(), next: first, done: [], skipped: [], words: [], keepsakes: [], swapped: false, finished: false, runs: 0, seconds: 0, leaned: false }, slot)!;
   }
   load(slot: Slot): Promise<Loaded> {
     return this.turn(async () => {
@@ -141,6 +142,6 @@ export function clean(o: any, slot: Slot): Save | null {
   const name = typeof o.name === 'string' ? [...o.name.replace(/[\p{C}<>]/gu, '')].slice(0, 24).join('').trim() : '';
   return {
     v: 1, slot, ...(name && { name }), created: count(o.created), updated: count(o.updated), next: o.next, done: ids(o.done), skipped: ids(o.skipped),
-    words: ints(o.words, 1, 12), keepsakes: ints(o.keepsakes, 0, 14), swapped: o.swapped === true, finished: o.finished === true, runs: Math.floor(count(o.runs, 1e6)), seconds: count(o.seconds, 1e9),
+    words: ints(o.words, 1, 12), keepsakes: ints(o.keepsakes, 0, 14), swapped: o.swapped === true, finished: o.finished === true, runs: Math.floor(count(o.runs, 1e6)), seconds: count(o.seconds, 1e9), leaned: o.leaned === true,
   };
 }

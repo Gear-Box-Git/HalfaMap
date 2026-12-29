@@ -380,6 +380,7 @@ export class Game {
   private progressSoft() { this.s.progress = Math.max(this.s.progress, this.s.tick - 45 * 60); }
   private leanIn(p: Input, w: Input) {
     const s = this.s, close = Math.abs(s.pom.x - s.wick.x) < 1.6 && Math.abs(s.pom.y - s.wick.y) < 1;
+    if (this.def.mode === 'open' || s.vars.joined) return;               // nothing is hidden from anyone
     if (s.lean > 0) { s.lean = Math.max(0, s.lean - DT); return; }
     s.vars.leanT = p.lean && w.lean && close && s.leanLeft > 0 ? (s.vars.leanT ?? 0) + DT : 0;
     if (s.vars.leanT > .4) { s.lean = 5; s.leanLeft--; s.vars.leanT = 0; this.fx('lean', (s.pom.x + s.wick.x) / 2, s.pom.y - 1.5); }
