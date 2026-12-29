@@ -129,10 +129,20 @@ const room: RoomDef = {
     type Go = Generator<void, void, void>;
     const m = g.ent('mat'), p = g.s.pom, cx = () => m.x + m.w / 2;
     const bad = (who: 'pom' | 'wick', t: Ent) => (who === 'wick' ? t.crack : t.wet && !t.dry) && !flatOver(m, t.x + 1);
-    /** Walk right to x, hopping single bad shells. */
+    /** Do something, but stop at once if it ends in a tumble. */
+    function* safely(who: 'pom' | 'wick', job: Go): Go { while (!job.next().done) { if (g.s[who].poof > 0) return; yield; } }
+    /** Walk right to x, hopping single bad shells. After a tumble the shells may lie differently, so look again. */
     function* cross(who: 'pom' | 'wick', to: number): Go {
-      for (const t of g.all('shellTile')) if (t.x + 1 < to && g.s[who].x < t.x + 1 && bad(who, t)) { yield* b.walk(who, t.x - .05, { eps: .06, hop: false }); yield* b.leap(who, t.x + T + .35); }
-      yield* b.walk(who, to, { hop: false });
+      for (let n = 0; n < 40; n++) {
+        yield* b.until(() => g.s[who].poof <= 0, 3); const x = g.s[who].x, t = g.all('shellTile').find(t => t.x + 1 < to && x < t.x + 1 && bad(who, t));
+        if (!t) { yield* safely(who, b.walk(who, to, { hop: !FIELDS.some(([x0, n]) => to > x0 && to < x0 + n * T) })); if (g.s[who].poof <= 0) return; continue; }
+        yield* safely(who, b.walk(who, t.x - .05, { eps: .06, hop: false })); if (g.s[who].poof <= 0) yield* safely(who, b.leap(who, t.x + T + .35));
+      }
+    }
+    /** The roll stands on a shell that Pom may not touch: hop on top of it and kick it open there. */
+    function* fromAbove(): Go {
+      const t = g.all('shellTile').find(t => t.x <= m.x - .5 && t.x + T > m.x - .5); if (m.flat || p.x > m.x || !t || !bad('pom', t)) return;
+      yield* cross('pom', t.x - .05); yield* b.leap('pom', cx() + .15); if (g.standing(p, m)) { yield* b.use('pom'); yield* b.wait(.3); }
     }
     function* side(left: boolean): Go {                         // over the roll by way of its top
       if (left ? p.x < m.x : p.x > m.x + m.w) return;
@@ -145,6 +155,7 @@ const room: RoomDef = {
     /** Lay the mat over shells c and c + 1. */
     function* lay(c: number): Go {
       if (m.flat && m.x === c) return;
+      yield* fromAbove(); if (m.flat && m.x === c) return;
       yield* pickUp(m.x > c ? -1 : 1);
       if (cx() < c + T) yield* shove(1, () => cx() > c + .2); else yield* shove(-1, () => cx() < c + 2 * T - .2);
       yield* b.use('pom'); yield* b.wait(.3);
@@ -157,6 +168,7 @@ const room: RoomDef = {
       for (const t of tiles) if (t.wet && !t.dry) yield* lay(t.x);                                 // mop as we go
       const run = tiles.find((t, i) => t.crack && tiles[i + 1]?.crack); if (run) yield* lay(run.x);
       else if (!m.flat && m.x + 1.2 > Math.max(x0 - 1, g.s.wick.x) && m.x < end) yield* lay(Math.max(x0, Math.min(end - 4, Math.floor(cx() / T) * T)));       // a roll left standing in Wick's way
+      if (!m.flat && m.x + 1.2 >= end - .2 && m.x < end + 2.6 && g.s.wick.x < m.x) yield* shove(1, () => m.x > end + 2.8);
       yield* cross('wick', end + 2.6);
     }
     yield* cross('pom', DRUM - .5);
