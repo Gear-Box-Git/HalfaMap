@@ -9,9 +9,10 @@ import { FRIENDS, putBack, voiceNow } from './help.ts';
  * It has slept, and it wants to run. One undivided picture, four long galleries down through the cave. Pom's voice makes
  * it leap for the bell-fruit that only Pom hears; Wick's blink wakes the paper lanterns that only Wick's folk hang. Where
  * the friends stand on its back leans it faster or slower. Nothing can be lost: whatever is missed follows them down.
+ * Half way it stops in the dark to teach them its own song, a note for Pom and a blink for Wick, and the cave lights up.
  */
 const W = 104, GAP = 14, BASE = 12, RUNS = 4, LEFT = 11, RIGHT = 93, BACK = 3.4, LONGBACK = 7.4, DROP = 11;
-const RUN = RIGHT - LEFT, LEG = RUN + DROP, END = LEG * (RUNS - 1) + RUN - 9;
+const RUN = RIGHT - LEFT, LEG = RUN + DROP, END = LEG * (RUNS - 1) + RUN - 9, STOP = LEG * 2 + 30;
 const smooth = (t: number) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
 /** Height of the ground in gallery k. Level at both ends, rolling between. */
 export const ground = (x: number, k: number) => BASE + k * GAP + (Math.sin(x * .13 + k * 2) * 1 + Math.sin(x * .31 + k) * .45) * smooth((x - 17) / 8) * smooth((87 - x) / 8);
@@ -25,7 +26,7 @@ function along(s: number): { x: number; y: number; f: 1 | -1; k: number; fall: n
 const slots = Array.from({ length: 24 }, (_, i) => ({ k: Math.floor(i / 6), x: 22 + (i % 6) * 11.6 })).filter((_, i) => i > 0);
 const facts = (v: Variant) => {
   const p = new Rng(v.p * 41 + 5), q = new Rng(v.w * 67 + 9), bell = slots.filter((_, i) => i % 2 === 0), lamp = slots.filter((_, i) => i % 2 === 1);
-  return { bells: p.shuffle(bell).slice(0, 9).sort((a, b) => bell.indexOf(a) - bell.indexOf(b)), lamps: q.shuffle(lamp).slice(0, 9).sort((a, b) => lamp.indexOf(a) - lamp.indexOf(b)).map(s => ({ ...s, hue: HUES[q.int(3)] })) };
+  return { bells: p.shuffle(bell).slice(0, 9).sort((a, b) => bell.indexOf(a) - bell.indexOf(b)), lamps: q.shuffle(lamp).slice(0, 9).sort((a, b) => lamp.indexOf(a) - lamp.indexOf(b)).map(s => ({ ...s, hue: HUES[q.int(3)] })), song: p.shuffle([1, 2, 3]), beat: q.shuffle([0, 1, q.int(2)]) };
 };
 
 function cave(b: Build) {
@@ -52,12 +53,17 @@ const room: RoomDef = {
     for (let k = 0; k < 3; k++) for (let i = 0; i < 8; i++) b.add('denBuried', 18 + i * 9.5 + k * 2, BASE + k * GAP + 1.5, 2, 2, { n: i + k * 3 });
     for (let i = 0; i < 12; i++) b.add('denBuried', 2 + i * 8.6, BASE + 3 * GAP + 1.8, 2, 2, { n: i });
     b.add('denFur', .5, BASE, 18, .5); b.add('denFur', .5, BASE + 3 * GAP, 24, .5);
+    b.add('howlCue', LEFT + 30 - 8.5, ground(LEFT + 22, 2) - 9.9, 2, 3, { id: 'howl', on: false, n: 0, note: f.song, blink: f.beat, t: 0, flash: 0, gotP: 0, gotW: 0, glory: 0, tog: [0, 0] });
     b.add('homeLight', .5, BASE + 3 * GAP - 9, 9, 9, { id: 'light' });
     b.vars = { locked: true, s: 0, sp: 0, jy: 0, jv: 0, voice: 0, blink: 0, on: 0, go: false, home: false, late: 0, echo: 0, note: 0 };
   },
-  onNote(g, n) { const V = g.s.vars; V.voice = 2; V.want = .35; V.echo = .55; V.note = n; },
-  onBlink(g) {
-    const V = g.s.vars, w = g.s.wick; V.blink = 2;
+  onNote(g, n) {
+    const V = g.s.vars, h = g.ent('howl');
+    if (h.on) { if (h.n > 2) h.tog[0] = 2.5 * g.ease; else if (n === h.note[h.n]) { if (!h.gotP) g.fx('chime', h.x + 14, h.y + 3); h.gotP = 1; } else { g.fx('giggle', h.x + 14, h.y + 3); h.t = 0; } }
+    V.voice = 2; V.want = .35; V.echo = .55; V.note = n; },
+  onBlink(g, long) {
+    const V = g.s.vars, w = g.s.wick, h = g.ent('howl'); V.blink = 2;
+    if (h.on) { if (h.n > 2) h.tog[1] = 2.5 * g.ease; else if (+long === h.blink[h.n]) { if (!h.gotW) g.fx('chime', h.x + 1, h.y + 1); h.gotW = 1; } else { g.fx('giggle', h.x + 1, h.y + 1); h.t = 0; } }
     for (const e of g.all('sleepLantern')) if (!e.wake && !e.fly && Math.hypot(e.x + .6 - w.x, e.y + .7 - w.y + 1.5) < 13) { e.wake = .01; g.fx('chime', e.x + .6, e.y); }
   },
   update(g) {
@@ -69,8 +75,21 @@ const room: RoomDef = {
     // a song and a light together: the kindest way to be woken
     if (!V.up && V.voice > 0 && V.blink > 0) { V.up = true; g.progress(); g.fx('hum-high', LEFT + 4, BASE - 3); g.fx('giggle', LEFT, BASE - 3); }
     if (V.up) e.awake = Math.min(1, e.awake + DT * .8);
-    if (V.echo > 0) { V.echo -= DT; if (V.echo <= 0 && V.up) { e.sing = 1.1; g.fx(['', 'hum-low', 'hum-mid', 'hum-high'][V.note], e.x + 4, e.y - 1); } }   // it sings back
+    if (V.echo > 0) { V.echo -= DT; if (V.echo <= 0 && V.up && !g.ent('howl').on) { e.sing = 1.1; g.fx(['', 'hum-low', 'hum-mid', 'hum-high'][V.note], e.x + 4, e.y - 1); } }   // it sings back
     e.sing = Math.max(0, e.sing - DT);
+
+    // its own song: three calls to answer, in either order and any time, then everybody at once
+    const howl = g.ent('howl');
+    howl.tog = howl.tog.map((x: number) => Math.max(0, x - DT)); howl.glory = howl.n > 3 ? Math.min(1, howl.glory + DT * .9) : 0;
+    if (howl.on) {
+      const was = howl.t; howl.t = (was + DT) % 3.4; const l = howl.n > 2 ? 3 : howl.blink[howl.n] ? 1.5 : .3;
+      howl.flash += ((howl.t > .6 && howl.t < .6 + l && !howl.gotW ? 1 : 0) - howl.flash) * Math.min(1, DT * 16);
+      if (was <= .6 && howl.t > .6 && !howl.gotP) { e.sing = .9; g.fx(howl.n > 2 ? 'hum-high' : ['', 'hum-low', 'hum-mid', 'hum-high'][howl.note[howl.n]], e.x + 4, e.y - 1); }
+      if (howl.n < 3 ? howl.gotP && howl.gotW : howl.tog[0] > 0 && howl.tog[1] > 0) {
+        howl.n++; howl.gotP = howl.gotW = 0; howl.t = 0; g.progress(); g.fx('chime', howl.x + 1, howl.y, 'both', howl.n);
+        if (howl.n > 3) { howl.on = false; howl.flash = 0; e.sing = 2.6; for (const q of ['hum-low', 'hum-mid', 'hum-high', 'solved', 'glow']) g.fx(q, e.x + 4, e.y - 2); for (const h of g.all('leafHeap')) if (h.k2 === 2) h.hit = 1; }
+      }
+    }
 
     const both = g.standing(s.pom, e) && g.standing(s.wick, e);
     if (!V.go && V.up && e.awake >= 1) { V.on = both ? V.on + DT : 0; if (V.on > .7) { V.go = true; g.progress(); g.fx('whoosh', e.x + 4, e.y); } }
@@ -78,8 +97,9 @@ const room: RoomDef = {
     if (V.go && !V.home && V.lie === 0) {
       const lean = ((s.pom.x + s.wick.x) / 2 - e.x - LONGBACK / 2) / (LONGBACK / 2) * e.f;
       e.tilt += (lean - e.tilt) * DT * 3;
-      const at = along(V.s), want = V.s > END - 7 ? 1.2 + (END - V.s) * .55 : 4.7 + Math.max(-1, Math.min(1, lean)) * 1.7 + (at.fall ? 2.6 : 0);
-      V.sp += (want - V.sp) * DT * 2.2; V.s = Math.min(END, V.s + V.sp * DT);
+      const at = along(V.s), halt = howl.n < 5 && V.s > STOP - 8 && V.s <= STOP, want = halt ? 1 + (STOP - V.s) * .5 : V.s > END - 7 ? 1.2 + (END - V.s) * .55 : 4.7 + Math.max(-1, Math.min(1, lean)) * 1.7 + (at.fall ? 2.6 : 0);
+      V.sp += (want - V.sp) * DT * (halt ? 4 : 2.2); V.s = Math.min(END, V.s + V.sp * DT);
+      if (howl.n < 5 && V.s >= STOP) { V.s = STOP; V.sp = 0; if (howl.n > 3) { if (howl.glory >= 1 && e.sing <= 0) howl.n = 5; } else if (!howl.on) { howl.on = true; howl.t = 0; g.progress(); g.fx('settle', e.x + 4, e.y); } }
       if (V.want > 0 && V.jy === 0 && !at.fall) { V.jv = 9.4; V.want = 0; g.fx('whoosh', e.x + 4, e.y + 2); g.fx('giggle', e.x + 3, e.y); }
       if (V.s >= END) { V.home = true; V.sp = 0; g.progress(); g.fx('settle', e.x + 4, e.y); }
       const near = Math.floor(V.s / LEG); if (near > (V.leg ?? 0)) { V.leg = near; g.progress(); g.fx('boom', at.x, at.y); }
@@ -123,8 +143,8 @@ const room: RoomDef = {
   answer: v => { const f = facts(v); return 'leap at ' + f.bells.map(b => `${b.k + 1}:${Math.round(b.x)}`).join(' ') + '; blink at ' + f.lamps.map(b => `${b.k + 1}:${Math.round(b.x)}${b.hue[0]}`).join(' '); },
   hints: [
     { pom: 'It is fast asleep and smiling. Sing it awake, gently.', wick: 'Give it a little light while Pom sings.' },
-    { pom: 'It is awake! Hop up on its back. Any song or call makes it leap.', wick: 'Climb aboard with Pom. Blink at the sleeping lanterns to wake them.' },
-    { pom: 'Leap for the chimes over your heads. Stand near its ears to go faster.', wick: 'Nothing can go wrong. Whatever you miss will follow you home.' },
+    { pom: 'It is awake! Hop up on its back. Any song or call makes it leap.', wick: 'Climb aboard with Pom. Blink at sleeping lanterns to wake them. If a big one blinks at you, copy it: quick or long.' },
+    { pom: 'Leap for the chimes over your heads. When it stops and howls, sing the same note back. Then all together!', wick: 'Nothing can go wrong. Whatever you miss will follow you home.' },
   ],
   *bot(b, g) {
     const V = g.s.vars, e = g.ent('ride');
@@ -136,6 +156,8 @@ const room: RoomDef = {
     }
     let sing = 0, blink = 0;
     while (!V.home) {
+      const h = g.ent('howl');
+      if (h.on) { b.release('pom'); sing = blink = 0; yield* b.wait(.5); if (!h.gotP) yield* b.sing(h.n > 2 ? 2 : h.note[h.n]); if (h.on && !h.gotW) yield* b.blink(h.n > 2 || !!h.blink[h.n]); yield* b.wait(.4); continue; }
       const cx = e.x + LONGBACK / 2, k = Math.floor(V.s / LEG);
       if (!sing && V.jy === 0 && g.all('bellFruit').some(t => t.k2 === k && !t.fly && (t.x + .6 - cx) * e.f < 5.6 && (t.x + .6 - cx) * e.f > 1)) sing = 9;
       if (!blink && g.all('sleepLantern').some(t => t.k2 === k && !t.wake && (t.x + .6 - cx) * e.f < 7 && (t.x + .6 - cx) * e.f > -3)) blink = 9;
