@@ -86,3 +86,11 @@ test('rim-1: a snail that is only looking tucks itself in when bothered, and a t
     g.home(); after(g, function* (b) { yield* b.wait(3); }); finish(g);
   }
 });
+test('rim-4: letting go of the wheel at the wrong door only jams it for a moment', () => {
+  for (const i of five) {
+    const g = setup('rim-4', i), V = g.s.vars, d = g.ent('door'), bad = [1, 2, 3].find(k => k !== V.way)!, on = (who: 'pom' | 'wick', id: string) => { const l = g.ent(id); Object.assign(g.s[who], { x: l.x + .5, y: l.y + l.h, sx: l.x + .5, sy: l.y + l.h }); };
+    on('pom', V.idle === 0 ? 'c2' : 'c0'); on('wick', V.idle === 1 ? 'c2' : 'c1');
+    after(g, function* (b) { b.latch('pom', { use: true }); b.latch('wick', { use: true }); yield* b.until(() => d.turn >= bad, 20); b.release('pom'); b.release('wick'); yield* b.until(() => !V.spin, 5); });
+    assert.ok(!V.open && V.jam > 0 && d.turn === bad); finish(g);
+  }
+});

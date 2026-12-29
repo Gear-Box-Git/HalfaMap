@@ -92,7 +92,16 @@ defineKinds({
   prank: { echo: e => ({ lines: [rectLine(e.x, e.y + e.h - .2, e.w, .2), ...(e.up > .1 ? [{ p: [e.x + e.w / 2, e.y + e.h, e.x + e.w / 2, e.y + e.h - e.up * 1.2] }] : [])] }), light: e => ({ v: e.v, up: Math.round((e.up ?? 0) * 100) / 100 }) },
   /** Floor pin. Pom hears a socket; only Wick sees whether it is holding the door. */
   pin: { echo: e => ({ lines: [ring(e.x + e.w / 2, e.y + e.h, .4)] }), light: e => ({ up: Math.round(e.up * 100) / 100 }) },
-  cogdoor: { echo: e => ({ lines: [ring(e.x + e.w / 2, e.y + e.h / 2, e.h / 2, 18), ring(e.x + e.w / 2, e.y + e.h / 2, .8)] }), light: e => ({ turn: e.turn ?? 0 }) },
+  /** The great wheel, with four doors in its rim. Pom hears whether the lowest is hollow; Wick sees colours, and nails. */
+  cogdoor: {
+    echo: e => {
+      const cx = e.x + e.w / 2, cy = e.y + e.h / 2, k = Math.round(e.turn), near = Math.abs(e.turn - k) < .26, hollow = e.hollow.includes(k % 4), x = cx - .95, y = e.y + e.h - 2.6, lines: Line[] = [ring(cx, cy, e.h / 2, 18), ring(cx, cy, .8)];
+      for (let i = 0; i < 4; i++) { const a = (i + .5 + e.turn % 1) * Math.PI / 2, c = Math.cos(a), s = Math.sin(a); lines.push({ p: [cx + c * .8, cy + s * .8, cx + c * e.h / 2, cy + s * e.h / 2], w: .05 }); }
+      if (near) lines.push(archLine(x, y, 1.9, 2.6), ...(e.open ? [] : hollow ? [archLine(x + .3, y + .35, 1.3, 2.25, { dash: true })] : [.5, 1, 1.5, 2].map(q => ({ p: [x + .15, y + q, x + 1.75, y + q] }))));
+      return { lines, ...(e.knock > 0 && !e.open && { hot: true, always: true, label: hollow ? 'hollow' : 'solid', lx: cx, ly: y - .35 }) };
+    },
+    light: e => ({ turn: Math.round(e.turn * 1000) / 1000, hues: e.hues, nailed: e.nailed, open: !!e.open, shake: Math.round((e.shake ?? 0) * 50) / 50 }),
+  },
   /** Unseen body of the wheel door. */
   stopper: {},
   // ---- Cracked and Icy -------------------------------------------------------------

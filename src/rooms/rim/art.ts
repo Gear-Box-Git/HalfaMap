@@ -226,10 +226,22 @@ defineArt({
     },
   },
   cogdoor: {
-    z: -1, draw(c, v, r) {
-      const cx = v.x + v.w / 2, cy = v.y + v.h / 2, R = v.h / 2; c.save(); c.translate(cx, cy); c.rotate(v.turn);
-      c.beginPath(); const n = 14; for (let i = 0; i < n * 4; i++) { const a = i / (n * 4) * TAU, q = i % 4 < 2 ? R : R * .87; c.lineTo(Math.cos(a) * q, Math.sin(a) * q); } c.closePath(); c.fillStyle = COL.bronze; c.fill(); brush(c, -R, -R, R * 2, R * 2, 9, '#ffe6b0', '#2a1405', 110);
-      disc(c, 0, 0, R * .74, '#8d5f24'); for (let i = 0; i < 7; i++) { c.save(); c.rotate(i / 7 * TAU); rr(c, R * .26, -R * .085, R * .46, R * .17, .1); c.fillStyle = COL.amber; c.fill(); disc(c, R * .8, 0, .11, COL.yellow); c.restore(); }
+    z: -1, glow: v => v.open ? { x: v.x + v.w / 2, y: v.y + v.h - 1.2, r: 3 } : null,
+    draw(c, v, r) {
+      const cx = v.x + v.w / 2, cy = v.y + v.h / 2, R = v.h / 2, j = v.shake && !r.calm ? Math.sin(v.shake * 50) * .04 * v.shake : 0; c.save(); c.translate(cx, cy); c.rotate(v.turn * Math.PI / 2 + j);
+      c.beginPath(); const n = 16; for (let i = 0; i < n * 4; i++) { const a = (i + .5) / (n * 4) * TAU, q = i % 4 < 2 ? R : R * .92; c.lineTo(Math.cos(a) * q, Math.sin(a) * q); } c.closePath(); c.fillStyle = COL.bronze; c.fill(); brush(c, -R, -R, R * 2, R * 2, 9, '#ffe6b0', '#2a1405', 110);
+      disc(c, 0, 0, R * .86, '#8d5f24'); for (let i = 0; i < 4; i++) { c.save(); c.rotate((i + .5) * TAU / 4); rr(c, R * .26, -.2, R * .62, .4, .1); c.fillStyle = COL.amber; c.fill(); disc(c, R * .8, 0, .13, COL.yellow); c.restore(); }
+      for (let i = 0; i < 4; i++) {                             // door i stands at the bottom when the wheel has gone round i places
+        c.save(); c.rotate(-i * TAU / 4); const y0 = R - 2.6, y1 = R - .02, W = .95, arch = (d: number) => { c.beginPath(); c.moveTo(-W + d, y1); c.lineTo(-W + d, y0 + W); c.arc(0, y0 + W, W - d, Math.PI, 0); c.lineTo(W - d, y1); c.closePath(); };
+        arch(-.14); c.fillStyle = '#5d3b17'; c.fill();
+        if (v.open && ((Math.round(v.turn) - i) % 4 + 4) % 4 === 0) { arch(0); const g = c.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, '#ffe2a0'); g.addColorStop(1, '#f2a56b'); c.fillStyle = g; c.fill(); for (const k of [-1, 1]) { c.beginPath(); c.moveTo(k * W, y1); c.lineTo(k * W, y0 + W); c.lineTo(k * W * .72, y0 + W * .8); c.lineTo(k * W * .72, y1 - .12); c.fillStyle = HUE_DARK[v.hues[i]]; c.fill(); } }
+        else {
+          arch(0); c.fillStyle = HUE[v.hues[i]]; c.fill(); arch(0); brush(c, -W, y0, W * 2, 2.6, i * 3, '#fff', '#401b10', 22); line(c, [0, y0 + .05, 0, y1], HUE_DARK[v.hues[i]], .06); for (const q of [.3, .78]) line(c, [-W + .06, mix(y0, y1, q) + .25, W - .06, mix(y0, y1, q) + .25], HUE_DARK[v.hues[i]], .07);
+          disc(c, 0, y0 + 1.1, .4, HUE_DARK[v.hues[i]]); hueMark(c, v.hues[i], 0, y0 + 1.1, .25, COL.cream);
+          if (v.nailed.includes(i)) for (const k of [-1, 1]) { line(c, [-1.12, y0 + 1.25 - k * .62, 1.12, y0 + 1.25 + k * .62], '#3d2510', .4); line(c, [-1.1, y0 + 1.23 - k * .62, 1.1, y0 + 1.23 + k * .62], '#b98a4e', .3); for (const q of [-1, 1]) disc(c, q * .98, y0 + 1.24 + q * k * .56, .06, '#3d2510'); }
+        }
+        c.restore();
+      }
       disc(c, 0, 0, R * .3, COL.amber); disc(c, 0, 0, R * .2, r.pal.rockDark); hueMark(c, 'cream', 0, 0, R * .16, COL.yellow); c.restore();
     },
   },
