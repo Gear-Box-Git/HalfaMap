@@ -99,6 +99,26 @@ defineArt({
       line(c, [x + .06, y + .05, x + w - .06, y + .05], r.pal.mossLit, .11); for (let i = 0; i < 5; i++) line(c, [x + .3 + i * .36, y, x + .3 + i * .36 + (hash(i + y) - .5) * .2, y - .1 - hash(i * 3 + y) * .16], r.pal.moss, .05);
     },
   },
+  // ---- The Pipe Gate
+  frieze: {
+    z: -3, glow: v => v.lit ? { x: v.x + v.w / 2, y: v.y + v.h / 2, r: v.w * .6 } : null,
+    draw(c, v, r) {
+      const { x, y, w, h } = v; rr(c, x, y, w, h, .28); c.fillStyle = r.pal.rockDark; c.fill(); rr(c, x, y, w, h, .28); brush(c, x, y, w, h, x + y, '#cfe', '#000', 34); rr(c, x + .1, y + .1, w - .2, h - .2, .22); c.globalAlpha = .55; c.strokeStyle = v.lit ? COL.cream : r.pal.rockLit; c.lineWidth = .06; c.stroke(); c.globalAlpha = 1;
+      for (let i = 0; i < 4; i++) {
+        const cx = x + w * (i + .5) / 4, cy = y + h / 2, R = h * .32, q = v.hues[i >> 1];
+        if (i % 2 && v.lit) { disc(c, cx, cy, R, HUE[q]); c.beginPath(); c.arc(cx, cy, R, 0, TAU); brush(c, cx - R, cy - R, R * 2, R * 2, i + x, '#fff', '#401b10', 14); hueMark(c, q, cx, cy, R * .72, 'rgba(7,48,47,.7)'); }
+        else if (i % 2) { c.globalAlpha = .35; disc(c, cx, cy, R, r.pal.rockLit); c.globalAlpha = 1; }
+        else { c.globalAlpha = .8; disc(c, cx, cy, R, '#051f1f'); c.globalAlpha = 1; if (v.lit) { c.font = '700 .8px Grandstander, sans-serif'; c.textAlign = 'center'; c.fillStyle = r.pal.moss; c.fillText('?', cx, cy + .27); } }   // a dark hollow: something is there, but not for eyes
+        if (i < v.done) { c.strokeStyle = COL.yellow; c.lineWidth = .09; c.beginPath(); c.arc(cx, cy, R + .1, 0, TAU); c.stroke(); }
+      }
+    },
+  },
+  puffer: {
+    z: 2, draw(c, v, r) {
+      if (v.puff > 0) { const k = 1 - v.puff; c.globalAlpha = (1 - k) * .8; c.strokeStyle = COL.cream; c.lineWidth = .1; for (const d of [0, .5]) { c.beginPath(); c.ellipse(v.x, v.y - .1 - k * 1.3 - d * .8, .3 + k * .5, .13 + k * .14, 0, 0, TAU); c.stroke(); } }
+      if (v.bad > 0) { const k = 1 - v.bad / 1.4; c.globalAlpha = (1 - k) * .75; for (let i = 0; i < 7; i++) disc(c, v.x + (hash(i + v.x) - .5) * (.5 + k * 1.8), v.y - .1 - k * (.7 + hash(i * 3)) * 1.4, .14 + hash(i * 7) * .16 + k * .16, i % 2 ? '#20403f' : '#36605c'); } void r;
+    },
+  },
   // ---- Hollow Doors
   odoor: {
     z: -2, glow: v => v.open > .3 && v.what === 'way' ? { x: v.x + v.w / 2, y: v.y + v.h / 2, r: 3.4, c: '#ffe9b0' } : null,

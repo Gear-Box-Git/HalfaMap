@@ -40,6 +40,14 @@ defineKinds({
     echo: e => e.drop > 0 ? null : { lines: [rectLine(e.x, e.y, e.w, e.h, { dash: !!e.hollow }), ...(e.hollow ? [ring(e.x + e.w / 2, e.y + e.h / 2, .16)] : [])] },
     light: e => ({ drop: e.drop ?? 0, jolt: e.jolt ?? 0 }),
   },
+  // ---- The Pipe Gate
+  /** Four places in a row: carved, painted, carved, painted. Each friend finds only half of it. */
+  frieze: {
+    echo: e => ({ lines: [rectLine(e.x, e.y, e.w, e.h), ...[0, 1, 2, 3].flatMap(i => { const cx = e.x + e.w * (i + .5) / 4, cy = e.y + e.h / 2; return i % 2 ? [{ p: [cx - .3, cy, cx + .3, cy], dash: true }] : [...[1, 2, 3].map(n => ({ p: [cx - .42, cy + (2 - n) * .5, cx + .42, cy + (2 - n) * .5], w: .04 })), ring(cx, cy + (2 - e.cuts[i / 2]) * .5, .2), ring(cx, cy + (2 - e.cuts[i / 2]) * .5, .09)]; })] }),
+    light: e => ({ hues: e.hues, lit: (e.lit ?? 0) > 0, done: e.done ?? 0 }),
+  },
+  /** Breath from the top of a pipe. */
+  puffer: { light: e => ({ puff: Math.round(e.puff * 30) / 30, bad: Math.round(e.bad * 30) / 30 }) },
   // ---- Hollow Doors ----------------------------------------------------------------
   /** `inside`: 0 rock, 1 empty, 2 someone asleep. Pom's to hear; Wick sees paint until it is open. */
   odoor: {
@@ -75,7 +83,7 @@ defineKinds({
   // ---- Cracked and Icy -------------------------------------------------------------
   /** Stair slab. `cracked` is Pom's, `icy` is Wick's. */
   slab: {
-    echo: e => e.drop > 0 ? null : { lines: [rectLine(e.x, e.y, e.w, e.h), ...(e.cracked ? [{ p: [e.x + e.w * .3, e.y, e.x + e.w * .42, e.y + .2, e.x + e.w * .34, e.y + .32, e.x + e.w * .5, e.y + e.h] }, { p: [e.x + e.w * .72, e.y, e.x + e.w * .6, e.y + .24, e.x + e.w * .7, e.y + e.h] }] : [])], hot: e.jolt > 0 },
+    echo: e => e.drop > 0 ? null : { lines: [rectLine(e.x, e.y, e.w, e.h), ...(e.cracked ? crack(e.x, e.y, e.w, e.h) : [])], hot: e.jolt > 0 },
     light: e => ({ icy: !!e.icy, drop: e.drop ?? 0, jolt: e.jolt ?? 0 }),
   },
   landing: { echo: e => ({ lines: [rectLine(e.x, e.y, e.w, e.h)] }), light: () => ({}) },
@@ -83,6 +91,11 @@ defineKinds({
   flags: { light: e => ({ dip: e.dip ?? 1, s: e.s ?? 0 }) },
 });
 
+/** A jagged split right through, with a bite out of the lower edge. */
+function crack(x: number, y: number, w: number, h: number): Line[] {
+  const u = (p: number[]) => p.map((v, i) => i % 2 ? y + v * h : x + v * w);
+  return [{ p: u([.36, -.35, .44, .3, .36, .62, .5, 1.1, .46, 1.7]) }, { p: u([.64, -.3, .57, .4, .7, .7, .62, 1.5]) }, { p: u([.12, 0, .2, .55, .15, 1]), w: .055 }, { p: u([.86, 0, .8, .45, .88, 1]), w: .055 }];
+}
 /** Little carved diagrams: a horn sending rings, or a hop over a step. */
 function carve(pic: string, x: number, y: number, w: number): Line[] {
   const u = (p: number[]) => p.map((v, i) => i % 2 ? y + v * w : x + v * w), arc = (r: number): Line => ({ p: u(Array.from({ length: 14 }, (_, i) => { const a = -.75 + (i >> 1) * .2; return i % 2 ? .5 + Math.sin(a - .15) * r : .36 + Math.cos(a - .15) * r; })), smooth: true, w: .055 });
