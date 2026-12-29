@@ -40,13 +40,16 @@ export function pairing<P, W>(np: number, nw: number, p: (i: number) => P, w: (i
   };
   return (v: Variant) => (ok ?? make()).has(v.p * nw + v.w);
 }
-/** A ride that waits for nobody: takes hoppers along in the air, and fishes out anyone who tumbles off. Moves `e`. */
+/** A ride that waits for nobody: takes hoppers along in the air, stops walkers at its edge, and fishes out anyone who tumbles off. Moves `e`. */
 export function ferry(g: Game, e: Ent, x: number, y: number) {
   const dx = x - e.x, dy = y - e.y;
   g.move(e, x, y);
   for (const w of ['pom', 'wick'] as const) {
     const a = g.s[w]; a.sx = x + e.w * (w === 'pom' ? .66 : .33); a.sy = y;
-    if (!a.ground && a.poof <= 0) { a.x = Math.max(x + .3, Math.min(x + e.w - .3, a.x + dx)); a.y += Math.max(0, dy); }
-    if (a.poof <= 0 && a.y > y + 1.2) g.poof(a);
+    if (a.poof > 0) continue;
+    if (!a.ground) { a.x += dx; a.y += Math.max(0, dy); }
+    const over = Math.max(x + .3, Math.min(x + e.w - .3, a.x)) - a.x;            // faster than anyone walks, so nobody is ever yanked back
+    if (over) { a.x += Math.sign(over) * Math.min(Math.abs(over), 7 * DT); if (a.vx * over < 0) a.vx = 0; }
+    if (a.y > y + 1.2) g.poof(a);
   }
 }
