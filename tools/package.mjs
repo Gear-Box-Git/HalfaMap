@@ -76,6 +76,16 @@ exec ./half-a-map "$@"
 `;
 
 // ---- desktop --------------------------------------------------------------------------
+/**
+ * Switches inside the program itself (electronjs.org/docs/latest/tutorial/fuses). Off: posing as plain Node, NODE_OPTIONS and
+ * --inspect, so a setting left behind by some other tool can neither stop the game nor get into it. On: only app.asar is ever run.
+ */
+function fuses(file) {
+  const b = readFileSync(file), mark = Buffer.from('dL7pKGdnNz796PbbjQWNKmHXBZaB9tsX'), i = b.indexOf(mark) + mark.length;
+  if (i < mark.length || b.indexOf(mark, i) >= 0 || b[i] !== 1 || b[i + 1] < 6) throw new Error('the fuses are not where they were: ' + file);
+  for (const [n, on] of [[0, 0], [2, 0], [3, 0], [5, 1]]) { if (b[i + 2 + n] !== 0x30 && b[i + 2 + n] !== 0x31) throw new Error('fuse ' + n + ' has gone'); b[i + 2 + n] = on ? 0x31 : 0x30; }
+  writeFileSync(file, b);
+}
 const stage = join(tmp, 'app');
 if (only.some(o => o !== 'web')) {
   mkdirSync(join(stage, 'assets'), { recursive: true }); mkdirSync(join(stage, 'node_modules'));
@@ -91,7 +101,8 @@ async function desktop(os) {
     asar: true, prune: false, overwrite: true, quiet: true, icon: win ? 'assets/icon.ico' : undefined, appCopyright: '© 2026 the project owner',
     win32metadata: { CompanyName: 'Half a Map', FileDescription: 'Half a Map', ProductName: 'Half a Map', InternalName: 'half-a-map', OriginalFilename: 'Half a Map.exe', 'requested-execution-level': 'asInvoker' },
   });
-  const dir = join(tmp, os, 'zip', 'Half a Map'); mkdirSync(join(tmp, os, 'zip')); renameSync(made, dir);
+  const dir = join(tmp, os, 'zip', 'Half a Map'); mkdirSync(join(tmp, os, 'zip')); renameSync(made, dir); chmodSync(dir, 0o755);
+  fuses(join(dir, win ? 'Half a Map.exe' : 'half-a-map'));
   licenses(join(dir, 'LICENSES'), ['fonts', 'page', 'desktop']);
   renameSync(join(dir, 'LICENSES.chromium.html'), join(dir, 'LICENSES/chromium.html')); rmSync(join(dir, 'LICENSE'), { force: true }); rmSync(join(dir, 'version'), { force: true });
   writeFileSync(join(dir, 'README.txt'), crlf(os, readme(os)));
@@ -102,17 +113,17 @@ async function desktop(os) {
 // ---- web ------------------------------------------------------------------------------
 async function site() {
   const dir = join(tmp, 'site', 'Half a Map'); cpSync(web, dir, { recursive: true });
-  // Browsers refuse module scripts from a plain folder, so where it can be an ordinary script, it becomes one.
+  // Browsers refuse module scripts from a plain folder, and README.txt says to open index.html, so the module becomes an ordinary script.
   const page = join(dir, 'index.html'), html = readFileSync(page, 'utf8');
-  try {
-    let next = html;
-    for (const m of html.matchAll(/<script\b[^>]*\btype=["']?module["']?[^>]*>/g)) {
-      const src = /\bsrc=["']?([^"'\s>]+)/.exec(m[0])?.[1]; if (!src) throw new Error('an inline module');
-      const f = join(dir, src), r = await esbuild.transform(readFileSync(f, 'utf8'), { format: 'iife', target: 'chrome120', minify: true, legalComments: 'none' });
-      writeFileSync(f, r.code); next = next.replace(m[0], `<script defer src="${src}">`);
-    }
-    writeFileSync(page, next);
-  } catch (e) { console.warn('web: left as a module, so it needs a web server:', String(e.message).split('\n')[0]); cpSync(web, dir, { recursive: true }); }
+  let next = html, n = 0;
+  for (const m of html.matchAll(/<script\b[^>]*\btype=["']?module["']?[^>]*>/g)) {
+    const src = /\bsrc=["']?([^"'\s>]+)/.exec(m[0])?.[1]; if (!src) throw new Error('an inline module');
+    // Waiting at the top level is for modules only, hence the function around it. A leftover import would not parse in there, and stops the packaging.
+    const f = join(dir, src), r = await esbuild.transform(`(async () => { 'use strict';\n${readFileSync(f, 'utf8')}\n})();`, { format: 'iife', target: 'chrome120', minify: true, legalComments: 'none' });
+    writeFileSync(f, r.code); next = next.replace(m[0], `<script defer src="${src}">`); n++;
+  }
+  if (n !== 1) throw new Error(`index.html has ${n} module scripts, not one`);
+  writeFileSync(page, next);
   licenses(join(dir, 'LICENSES'), ['fonts', 'page']); writeFileSync(join(dir, 'README.txt'), readme('web'));
   zip(join(tmp, 'site'), `half-a-map-${v}-web.zip`);
 }
