@@ -157,22 +157,27 @@ function soothe(g: Game, asleep: boolean) {
   const V = g.s.vars, arm = g.ent('reach'), wrist = g.ent('wrist');
   arm.jolt = Math.max(0, arm.jolt - DT); arm.sigh = Math.max(0, arm.sigh - DT); V.kick = Math.max(0, V.kick - DT); V.rest = Math.max(0, V.rest - DT);
   if (V.turn > 1) { arm.up = Math.min(1, arm.up + DT * .7); arm.spread = Math.max(0, arm.spread - DT); g.slide(wrist, wrist.x, -5.6, 6); return; }
+  arm.up += ((V.turn * GOES + V.goes) * .055 - arm.up) * Math.min(1, DT * 4);                                     // each good scratch lets go a little
   const who = V.turn ? 'wick' : 'pom', a = g.s[who], at = V.itch[V.turn][V.goes], T = TOES * Math.min(1.6, g.ease);
   V.toes = V.turn && V.rest <= 0 ? ((V.toes ?? -1) + DT) : -1; if (V.toes > T) V.toes = 0;                       // open, then a while shut
   const open = V.toes > 0 && V.toes < SPREAD * Math.min(1.6, g.ease); arm.spread += ((open ? 1 : 0) - arm.spread) * Math.min(1, DT * 9);
   const ok = asleep && (V.turn ? open : !V.out && V.t > 0);
   let hand = -1; ITCH.forEach((x, i) => { const e = g.ent('i' + i); e.goose = V.turn === 0 && i === at && V.rest <= 0; e.prick = V.turn === 1 && i === at && V.rest <= 0; if (g.holding(who, e) && Math.abs(a.x - x) < .87) hand = i; });
   ITCH.forEach((_, i) => { const e = g.ent('i' + i); if (i !== hand) e.rub = Math.max(0, e.rub - DT * 2); });
-  if (hand < 0 || V.rest > 0) { V.bad = 0; return; }
+  if (hand < 0) V.keep = false;                                                                                  // still holding after a good scratch does no harm
+  if (hand < 0 || V.rest > 0 || V.keep) { V.bad = 0; return; }
   const e = g.ent('i' + hand);
   if (hand === at && ok) {
     V.bad = 0; e.rub += DT / RUB; if (g.s.tick % 16 === 0) g.fx('rustle', a.x, a.y - 1, 'both');
     if (e.rub < 1) return;
-    e.rub = 0; V.goes++; V.rest = 1.1; arm.sigh = 1.4; g.progress(); g.fx('purr', a.x, a.y - 2, 'both', V.goes);
+    e.rub = 0; V.keep = true; V.goes++; V.rest = 1.1; arm.sigh = 1.4; g.progress(); g.fx('purr', a.x, a.y - 2, 'both', V.goes);
     if (V.goes === GOES) { V.goes = 0; V.turn++; V.toes = -1; g.fx('chime', a.x, a.y - 3); if (V.turn > 1) { g.fx('settle', 66, 8, 'both'); g.fx('open', 71, 8); g.solve(); } }
-  } else if ((V.bad += DT) > WRONG * g.ease) {                     // that tickles! One scratch is undone, and the rest of the itches move
-    V.bad = 0; V.rest = 1.4; V.kick = .5; arm.jolt = .9; e.rub = 0; V.goes = Math.max(0, V.goes - 1); V.again = (V.again ?? 0) + 1;
-    const next = scratch(g.v, V.again)[V.turn], old = V.itch[V.turn]; V.itch = V.itch.map((o: number[], i: number) => i === V.turn ? [...old.slice(0, V.goes), ...next.slice(V.goes)] : o);
+  } else if ((V.bad += DT) > WRONG * g.ease) {                     // that tickles! In the wrong place one scratch is undone and the itches move; at the wrong moment, only a twitch
+    V.bad = 0; V.rest = 1.4; V.kick = .5; arm.jolt = .9; e.rub = 0;
+    if (hand !== at) {
+      V.goes = Math.max(0, V.goes - 1); V.again = (V.again ?? 0) + 1;
+      const next = scratch(g.v, V.again)[V.turn], old = V.itch[V.turn]; V.itch = V.itch.map((o: number[], i: number) => i === V.turn ? [...old.slice(0, V.goes), ...next.slice(V.goes)] : o);
+    }
     g.fx('giggle', a.x, a.y - 1); g.fx('whoosh', a.x, a.y - 2); g.fx('squeak', 66, 8);
   }
 }
