@@ -13,6 +13,7 @@
     "dev": "node tools/build.mjs --serve",
     "check": "tsc --noEmit",
     "test": "node --test --test-reporter=dot 'tests/**/*.test.ts'",
+    "test:ui": "node tests/browser/ui.mjs",
     "desktop": "node tools/build.mjs && electron .",
     "package": "node tools/package.mjs"
   },
