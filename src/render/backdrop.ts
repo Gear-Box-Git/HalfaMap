@@ -61,17 +61,20 @@ export class Backdrop {
     c.drawImage(el, 0, 0, vw, vh);
   }
 }
-const banks = new Map<string, HTMLCanvasElement>();
+const banks = new Map<string, HTMLCanvasElement[]>();
 /** One wisp: a loose heap of soft puffs, so that fog reads as fog and not as a smudge. */
-function bank(col: string): HTMLCanvasElement {
-  let el = banks.get(col); if (el) return el;
-  const [e, q] = canvas(384, 112); if (banks.size > 12) banks.clear(); banks.set(col, el = e);
-  for (let i = 0; i < 46; i++) { const u = hash(i * 1.7) * 2 - 1, e2 = 1 - u * u, r = 12 + hash(i * 3.1) * 30 * e2, x = 192 + u * 150, y = 58 + (hash(i * 5.3) - .5) * 50 * e2; q.globalAlpha = .05 + .16 * e2 * hash(i * 7.9); halo(q, x, y, r * 1.5, col, col + '00', r * .62); }
-  return el;
+function bank(col: string): HTMLCanvasElement[] {
+  let el = banks.get(col); if (el) return el; if (banks.size > 12) banks.clear();
+  banks.set(col, el = [0, 60, 120].map(from => wisp(col, from))); return el;
+}
+function wisp(col: string, from: number) {
+  const [e, q] = canvas(384, 112);
+  for (let i = from; i < from + 46; i++) { const u = hash(i * 1.7) * 2 - 1, e2 = 1 - u * u, r = 12 + hash(i * 3.1) * 30 * e2, x = 192 + u * 150, y = 58 + (hash(i * 5.3) - .5) * 50 * e2; q.globalAlpha = .05 + .16 * e2 * hash(i * 7.9); halo(q, x, y, r * 1.5, col, col + '00', r * .62); }
+  return e;
 }
 /** A drifting bank of fog. */
-export function mist(c: C2, w: number, h: number, y: number, t: number, col: string, a: number) {
+export function mist(c: C2, w: number, h: number, y: number, t: number, col: string, a: number, size = 1) {
   const el = bank(col), was = c.globalAlpha; void h;
-  for (let i = 0; i < 4; i++) { const x = ((i * 7.3 + t * (1 + i * .2)) % (w + 14)) - 7, r = 4.6 + i % 3; c.globalAlpha = Math.min(1, a * 1.35); c.drawImage(el, x - r, y + Math.sin(i * 2.1) * .7 - r * .3, r * 2, r * .6); }
+  for (let i = 0; i < 4; i++) { const x = ((i * 7.3 + t * (1 + i * .2)) % (w + 14)) - 7, r = 4.6 + i % 3; c.globalAlpha = Math.min(1, a * 1.35); c.drawImage(el[(i + Math.round(Math.abs(y))) % 3], x - r * size, y + Math.sin(i * 2.1) * .7 - r * .3 * size, r * 2 * size, r * .6 * size); }
   c.globalAlpha = was;
 }

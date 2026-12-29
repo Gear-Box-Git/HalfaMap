@@ -1,6 +1,6 @@
 /** Pictures of this place's things, for Wick's half, and the far scenery of the Reed Beds. */
 import { dressPlace } from '../../render/backdrop.ts';
-import { COL, HUE, HUE_DARK, defineArt, disc, hash, hueMark, mix, type C2, type RC } from '../../render/base.ts';
+import { COL, HUE, HUE_DARK, defineArt, stillArt, disc, hash, hueMark, mix, type C2, type RC } from '../../render/base.ts';
 import { reedCurve } from './kinds.ts';
 
 // ---- far scenery -------------------------------------------------------------------------
@@ -10,8 +10,9 @@ function stalk(c: C2, x: number, y: number, h: number, lean: number, w: number, 
   c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + lean * .1, y - h * .6, tx, ty); c.stroke();
   if (head) { c.save(); c.translate(tx, ty); c.rotate(lean / h * 1.6); c.strokeStyle = head; c.lineWidth = w * 3.6; c.beginPath(); c.moveTo(0, h * .02); c.lineTo(0, h * .15); c.stroke(); c.lineWidth = w * .8; c.beginPath(); c.moveTo(0, 0); c.lineTo(lean * .06, -h * .05); c.stroke(); c.restore(); }
 }
-function blade(c: C2, x: number, y: number, h: number, lean: number, w: number, col: string) {
-  c.fillStyle = col; c.beginPath(); c.moveTo(x - w, y); c.quadraticCurveTo(x - w * .6 + lean * .15, y - h * .7, x + lean, y - h); c.quadraticCurveTo(x + w * 1.4 + lean * .3, y - h * .6, x + w, y); c.fill();
+function blade(c: C2, x: number, y: number, h: number, lean: number, w: number, col: string) { c.fillStyle = col; c.beginPath(); bladeTo(c, x, y, h, lean, w); c.fill(); }
+function bladeTo(c: C2, x: number, y: number, h: number, lean: number, w: number) {
+  c.moveTo(x - w, y); c.quadraticCurveTo(x - w * .6 + lean * .15, y - h * .7, x + lean, y - h); c.quadraticCurveTo(x + w * 1.4 + lean * .3, y - h * .6, x + w, y);
 }
 function heronShape(c: C2, x: number, y: number, s: number, col: string, face = 1) {
   c.save(); c.translate(x, y); c.scale(s * face, s); c.fillStyle = c.strokeStyle = col; c.lineCap = c.lineJoin = 'round';
@@ -51,13 +52,15 @@ function petal(c: C2, x: number, y: number, s: number, a: number, i: number) {
   c.save(); c.translate(x, y); c.rotate(Math.sin(a) * .5); c.fillStyle = [HUE.coral, HUE.cream, '#f0b46a'][i % 3]; c.beginPath(); c.moveTo(-s, 0); c.quadraticCurveTo(0, -s * .9, s, -s * .1); c.quadraticCurveTo(0, s * .7, -s, 0); c.fill(); c.restore();
 }
 function reedsAt(c: C2, v: any, r: RC, cols: string[], heads: string, dense: number) {
-  c.lineCap = 'round';
-  for (let i = 0; i < v.w * dense; i++) {
-    const h0 = hash(i * 3.7 + v.seed), x = v.x + hash(i * 1.9 + v.seed * 3) * v.w, H = v.h * (.45 + h0 * .55) * (1 - .35 * Math.abs((x - v.x) / v.w - .5) * 2), l = (hash(i * 5.3 + v.seed) - .4) * H * .28 + sway(r, x, H * .05);
-    if (i % 4) blade(c, x, v.y + v.h + .1, H, l, .06 + h0 * .06, cols[i % cols.length]); else stalk(c, x, v.y + v.h + .1, H * 1.05, l * .7, .06, cols[(i >> 2) % cols.length], heads);
-  }
+  c.lineCap = 'round'; const K = cols.length;                          // one path per colour, and nothing for what is out of sight
+  for (let k = 0; k <= K; k++) { if (k < K) { c.beginPath(); c.fillStyle = cols[k]; } for (let i = 0; i < v.w * dense; i++) {
+    if (k < K ? i % 4 === 0 || i % K !== k : i % 4) continue;
+    const h0 = hash(i * 3.7 + v.seed), x = v.x + hash(i * 1.9 + v.seed * 3) * v.w; if (x < (r.from ?? -1e9) - 2 || x > (r.to ?? 1e9) + 2) continue; const H = v.h * (.45 + h0 * .55) * (1 - .35 * Math.abs((x - v.x) / v.w - .5) * 2), l = (hash(i * 5.3 + v.seed) - .4) * H * .28 + sway(r, x, H * .05);
+    if (k < K) bladeTo(c, x, v.y + v.h + .1, H, l, .06 + h0 * .06); else stalk(c, x, v.y + v.h + .1, H * 1.05, l * .7, .06, cols[(i >> 2) % cols.length], heads);
+  } if (k < K) c.fill(); }
 }
 
+stillArt('boardwalk', 'budSign', 'tussock');
 defineArt({
   pool: {
     z: 8,
@@ -301,7 +304,7 @@ defineArt({
       const on = v.front !== null, k = v.big ? 1 : .55; c.lineCap = 'round';
       const wind = (x: number) => !on || x > v.front + 1.5 || x < v.front - v.wide ? 0 : k * Math.min(1, (v.front + 1.5 - x) / 2.5, (x - v.front + v.wide) / 4);
       for (let i = 0; i < 250; i++) {
-        const x = i * .28 + hash(i) * .3, W = wind(x), thin = .5 + .5 * Math.sin(x * .5 + 1.2), H = (2.2 + hash(i * 5) * 3.8) * (.45 + thin * .55), g = 12.4, l = (hash(i * 2) - .4) * .8 + W * H * (.72 + (r.calm ? 0 : Math.sin(r.t * 9 + x) * .06)) + sway(r, x, .12), h = H * (1 - W * .38);
+        const x = i * .28 + hash(i) * .3; if (x < (r.from ?? -1e9) - 6 || x > (r.to ?? 1e9) + 6) continue; const W = wind(x), thin = .5 + .5 * Math.sin(x * .5 + 1.2), H = (2.2 + hash(i * 5) * 3.8) * (.45 + thin * .55), g = 12.4, l = (hash(i * 2) - .4) * .8 + W * H * (.72 + (r.calm ? 0 : Math.sin(r.t * 9 + x) * .06)) + sway(r, x, .12), h = H * (1 - W * .38);
         if (i % 4) blade(c, x, g, h, l, .07, ['#3f7350', '#4f8052', '#2f6048'][i % 3]); else stalk(c, x, g, h * 1.1, l, .06, '#4f7a4a', '#4a4a2c');
       }
       if (!on || r.calm) return;

@@ -3,7 +3,7 @@ import type { Game } from '../core/game.ts';
 import { ECHO_LIFE, FOG_CONE, RING_SPEED } from '../core/game.ts';
 import type { EchoView, Fx, Level, Who } from '../core/types.ts';
 import { pomScene, wickScene, type PomScene, type Pose, type WickScene } from '../core/scene.ts';
-import { ART, COL, HUE, PALETTES, canvas, clamp, disc, dropSprites, halo, hash, mix, rr, smoothPath, type C2, type RC } from './base.ts';
+import { ART, COL, HUE, STILL, PALETTES, canvas, clamp, disc, dropSprites, halo, hash, mix, rr, smoothPath, sprite, type C2, type RC } from './base.ts';
 import { Backdrop, mist } from './backdrop.ts';
 import { drawPom, drawWick, outlinePom, outlineWick, wickHalo } from './friends.ts';
 import { hushBack, hushDust, type HushLook } from './hush.ts';
@@ -80,7 +80,7 @@ export class View {
     if (Math.abs(cx - c.x) > vw) { c.x = cx; c.y = cy; }
     c.x = mix(c.x, cx, q); c.y = mix(c.y, cy, q * .7);
     if (L.h > vh) c.y = clamp(clamp(c.y, ty - vh * .84, ty - vh * .24), 0, L.h - vh);      // a long fall never outruns the picture
-    return c;
+    const px = this.canvas.width / vw * (this.o.show === 'both' && vw === VIEW_W ? .5 : 1); return { x: Math.round(c.x * px) / px, y: Math.round(c.y * px) / px };      // whole pixels: rock stays crisp and copies fast
   }
 
   draw(g: Game, dt: number) {
@@ -226,13 +226,13 @@ export class View {
   private rc(g: Game): RC { return { t: this.t, pal: PALETTES[g.def.place], calm: this.o.calm, contrast: this.o.contrast, place: g.def.place }; }
   private lightHalf(g: Game, K: WickScene, X: number, Y: number, W: number, H: number, px: number, cam: Cam, dt: number, over: boolean) {
     this.spots.wick = { X, px, cam };
-    const c = this.c, vw = W / px, vh = H / px, L = g.level, r = this.rc(g), pal = r.pal;
+    const c = this.c, vw = W / px, vh = H / px, L = g.level, r: RC = { ...this.rc(g), from: cam.x, to: cam.x + vw }, pal = r.pal;
     c.save(); c.setTransform(px, 0, 0, px, X, Y); c.beginPath(); c.rect(0, 0, vw, vh); c.clip();
     const s2 = this.roomNo(g);
     this.back.draw(c, g.def.place, L.w, vw, vh, px, L.w > vw ? clamp(cam.x / (L.w - vw)) : 0, r.calm ? 0 : this.t, s2);
     c.translate(-cam.x, -cam.y);
     const vis = K.items.filter(v => v.x + v.w > cam.x - 3 && v.x < cam.x + vw + 3 && v.y + v.h > cam.y - 8 && v.y < cam.y + vh + 8).map(v => [ART[v.k], v] as const).filter(a => a[0]).sort((a, b) => (a[0].z ?? 0) - (b[0].z ?? 0));
-    let i = 0; const paint = (to: number) => { for (; i < vis.length && (vis[i][0].z ?? 0) < to; i++) { c.save(); vis[i][0].draw(c, vis[i][1], r); c.restore(); } };
+    let i = 0; const paint = (to: number) => { for (; i < vis.length && (vis[i][0].z ?? 0) < to; i++) { const [a, v] = vis[i]; c.save(); if (STILL.has(v.k)) sprite(c, JSON.stringify(v) + r.place + r.calm + r.contrast, v.x - 3, v.y - 3, v.w + 6, v.h + 6, q => a.draw(q, v, r), true); else a.draw(c, v, r); c.restore(); } };
     paint(0); this.stone.draw(c, cam.x, cam.y, vw, vh, px, ''); paint(10);
     wickHalo(c, K.wick.x, K.wick.y); drawPom(c, K.pom, r); drawWick(c, K.wick, r); paint(99);
     // light: multiply a small dark picture with holes of warmth
@@ -264,7 +264,7 @@ export class View {
   private fogView(g: Game, P: PomScene, W: number, H: number, dt: number) {
     const px = Math.min(H / 14, W / 20), vw = W / px, vh = H / px, cam = this.cam('all', P.pom.x + P.pom.face * 1.5, P.pom.y, vw, vh, g, dt), c = this.c;
     this.echoHalf(g, P, 0, 0, W, H, px, cam, false, true);
-    c.setTransform(px, 0, 0, px, 0, 0); if (!this.o.calm) for (let i = 0; i < 4; i++) mist(c, vw, vh, vh * (.2 + i * .25), this.t * (.4 + i * .15) + i * 3, FOG_TINT[g.def.place] ?? FOG_TINT[0], .3 + i * .05);
+    c.setTransform(px, 0, 0, px, 0, 0); if (!this.o.calm) for (let i = 0; i < 4; i++) mist(c, vw, vh, vh * (.2 + i * .25), this.t * (.4 + i * .15) + i * 3, FOG_TINT[g.def.place] ?? FOG_TINT[0], .24 + i * .05, 1.7);
     c.translate(-cam.x, -cam.y); c.strokeStyle = COL.yellow; c.globalAlpha = .8; c.lineWidth = .1; c.lineCap = 'round'; const a = P.pom.aim, R = 1.9; c.beginPath(); c.arc(P.pom.x, P.pom.y - 1.2, R, a - .22, a + .22); c.stroke(); disc(c, P.pom.x + Math.cos(a) * (R + .3), P.pom.y - 1.2 + Math.sin(a) * (R + .3), .1, COL.yellow); c.globalAlpha = 1;
     this.words(P.pom, P.wick, 0, 0, W, H, px, cam, 'both');
     if (g.s.phase === 'exit' || g.s.phase === 'done') { c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = COL.ink; c.globalAlpha = g.s.phase === 'done' ? 1 : clamp(g.s.phaseT / .8); c.fillRect(0, 0, W, H); c.globalAlpha = 1; } this.lift(g, W, H);
@@ -282,7 +282,7 @@ export class View {
     const c = this.c, s = dx < 0 ? -1 : 1, x = X + (s < 0 ? H * .035 : W - H * .035), y = clamp((other.y - 1 - cam.y) * px, H * .15, H * .85); void me;
     c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = col; c.globalAlpha = .9; const q = H * .014; c.beginPath(); c.moveTo(x + s * q, y); c.lineTo(x - s * q * .8, y - q * 1.1); c.lineTo(x - s * q * .8, y + q * 1.1); c.fill(); c.globalAlpha = 1;
   }
-  private text(c: C2, s: string, x: number, y: number, size: number, col: string) { c.font = `700 ${size * this.o.text}px Grandstander, sans-serif`; c.textAlign = 'center'; c.lineWidth = .14; c.strokeStyle = COL.ink; c.lineJoin = 'round'; c.strokeText(s, x, y); c.fillStyle = col; c.fillText(s, x, y); }
+  private text(c: C2, s: string, x: number, y: number, size: number, col: string) { c.font = `700 ${size * this.o.text}px Grandstander, sans-serif`; c.textAlign = 'center'; c.lineWidth = Math.min(.14, size * .2); c.strokeStyle = COL.ink; c.lineJoin = 'round'; if (col[1] > '4') c.strokeText(s, x, y); c.fillStyle = col; c.fillText(s, x, y); }
 
   // ---- sparkles ----------------------------------------------------------------------
   private burst(w: Who, x: number, y: number, n: number, col: string, sp: number, g = 0, r = .07) { const L = this.motes[w]; for (let i = 0; i < n && L.length < 260; i++) { const a = hash(this.t * 9 + i * 1.7 + x) * 6.28, v = sp * (.3 + hash(i * 3.1 + this.t) * .9); L.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0, max: .5 + hash(i + this.t) * .7, r: r * (.6 + hash(i * 5) * .9), c: col, g }); } }

@@ -1,5 +1,5 @@
 /** Pictures of this place's things, for Wick's half. */
-import { COL, HUE, HUE_DARK, brush, clamp, defineArt, disc, hash, hueMark, rr, type C2 } from '../../render/base.ts';
+import { COL, HUE, HUE_DARK, brush, clamp, defineArt, sprite, stillArt, disc, hash, hueMark, rr, type C2 } from '../../render/base.ts';
 import { dressPlace } from '../../render/backdrop.ts';
 import { DUSK, bellPath, cloud, drawBell, drawFolk, drawHouse, drawVillager, halo, lamp, lampLine, line, rope, village, windowGlow } from './paint.ts';
 
@@ -9,6 +9,7 @@ export function plankArt(c: C2, x: number, y: number, w: number, h: number, seed
   rr(c, x, y, w, h, .1); c.fillStyle = DUSK.beamLit; c.fill(); rr(c, x, y, w, h, .1); brush(c, x, y, w, h, seed, '#ffe2ac', '#3a200c', 14 + w * 3); c.fillStyle = DUSK.beam; c.fillRect(x + .05, y + h * .62, w - .1, h * .38);
   for (let i = .2; i < w; i += 1.3) disc(c, x + i, y + h * .3, .045, DUSK.beam);
 }
+stillArt('ladder', 'plinth', 'tally', 'parcel');
 defineArt({
   villager: {
     z: 3, glow: v => ({ x: v.x + v.w / 2, y: v.y + .3, r: v.hold ? 3 : 1.8 }),
@@ -135,7 +136,7 @@ haze: { z: 1, draw(c, v, r) { for (const [col, a] of [[r.pal.sky[0], 1], ['#7f65
       g.addColorStop(0, '#6b4a22'); g.addColorStop(.18, '#96662c'); g.addColorStop(.38, '#7a5126'); g.addColorStop(.5, '#4f3a22'); g.addColorStop(.62, '#7a5126'); g.addColorStop(.82, '#9c6b30'); g.addColorStop(1, '#6b4a22'); c.fillStyle = g; c.fill(B); c.save(); c.clip(B);
       const d = c.createLinearGradient(0, 0, 0, 12.4); d.addColorStop(0, 'rgba(9,38,38,.86)'); d.addColorStop(.55, 'rgba(20,44,38,.35)'); d.addColorStop(1, `rgba(255,190,96,${.28 + v.warm * .3})`); c.fillStyle = d; c.fillRect(v.x, -2, v.w, 18);
       for (const y of [1.4, 1.75, 10.2, 10.6]) { c.strokeStyle = 'rgba(255,220,150,.16)'; c.lineWidth = .1; c.beginPath(); c.moveTo(v.x, y - .5); c.quadraticCurveTo(cx, y + .7, v.x + v.w, y - .5); c.stroke(); }
-      c.lineCap = 'round'; for (let i = 0; i < 240; i++) { const x = v.x + hash(i * 1.9) * v.w, y = hash(i * 3.7) * 12; c.strokeStyle = i % 3 ? '#ffdc9a' : '#1c1408'; c.globalAlpha = .04 + hash(i * 7) * .07; c.lineWidth = .05 + hash(i) * .2; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + .6, y - .08, x + .5 + hash(i * 5), y + .05); c.stroke(); } c.globalAlpha = 1;
+      sprite(c, `bellwall ${v.w}`, v.x, -.5, v.w + 6, 13, c => { c.lineCap = 'round'; for (let i = 0; i < 240; i++) { const x = v.x + hash(i * 1.9) * v.w, y = hash(i * 3.7) * 12; c.strokeStyle = i % 3 ? '#ffdc9a' : '#1c1408'; c.globalAlpha = .04 + hash(i * 7) * .07; c.lineWidth = .05 + hash(i) * .2; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + .6, y - .08, x + .5 + hash(i * 5), y + .05); c.stroke(); } });
       for (const s of [-1, 1]) { const x = cx + s * v.w * .47, q = c.createRadialGradient(x, 12, 0, x, 12, 9); q.addColorStop(0, 'rgba(255,214,130,.6)'); q.addColorStop(1, 'rgba(255,190,96,0)'); c.fillStyle = q; c.fillRect(x - 9, 2, 18, 12); }
       if (v.warm > 0) for (let i = 0; i < 60; i++) { const x = v.x + 3 + hash(i * 4.1) * (v.w - 6), y = 1 + hash(i * 6.3) * 10; halo(c, x, y + Math.sin(r.t * .6 + i) * .3, .5, v.warm * (.4 + .4 * Math.sin(r.t * 1.4 + i * 2))); }
       c.restore(); c.strokeStyle = '#ffd98a'; c.globalAlpha = .55; c.lineWidth = .16; c.stroke(B); c.globalAlpha = 1;
@@ -146,7 +147,7 @@ haze: { z: 1, draw(c, v, r) { for (const [col, a] of [[r.pal.sky[0], 1], ['#7f65
     draw(c, v, r) {
       const x = v.x + v.w / 2, y = v.y + v.h / 2, R = v.w / 2, j = v.pull ? Math.sin(r.t * 18) * .04 : 0; c.save(); c.translate(x + j, y); if (v.told || v.pull) halo(c, 0, 0, R * 1.7, .55);
       disc(c, 0, 0, R + .16, DUSK.bronzeDark); disc(c, -.03, -.05, R + .1, DUSK.bronzeLit); disc(c, 0, 0, R, '#8a5f2c'); c.beginPath(); c.arc(0, 0, R, 0, 7); c.save(); c.clip();
-      if (v.n >= 0) scene(c, R, v.n, v.note, r.t);
+      if (v.n >= 0) sprite(c, `scene ${R} ${v.n} ${v.note}`, -R - .1, -R - .1, R * 2 + .2, R * 2 + .2, q => scene(q, R, v.n, v.note));
       else for (let i = 0; i < 26; i++) { const a = hash(i * 3.1 + v.seed) * 6.28, q = Math.sqrt(hash(i * 5.7 + v.seed)) * R; c.fillStyle = i % 4 ? '#7a5226' : ['#4a8f86', '#c7866a', '#d9b070'][i % 3]; c.globalAlpha = i % 4 ? .5 : .55; c.beginPath(); c.ellipse(Math.cos(a) * q, Math.sin(a) * q, .1 + hash(i) * .16, .05 + hash(i * 2) * .08, a, 0, 7); c.fill(); }
       c.globalAlpha = 1; c.restore();
       if (v.told) { c.strokeStyle = COL.yellow; c.lineCap = 'round'; for (let i = 0; i < v.rings; i++) for (const s of [0, Math.PI]) { c.lineWidth = .055; c.globalAlpha = .9 - i * .1; c.beginPath(); c.arc(0, -.12, .42 + i * .14 + (r.calm ? 0 : Math.sin(r.t * 3 - i) * .015), s - .62, s + .62); c.stroke(); } c.globalAlpha = 1; }
@@ -172,7 +173,7 @@ haze: { z: 1, draw(c, v, r) { for (const [col, a] of [[r.pal.sky[0], 1], ['#7f65
     z: -5, glow: v => ({ x: v.x + v.w / 2, y: v.y + v.h, r: 6 + v.warm * 8 }),
     draw(c, v, r) {
       const cx = v.x + v.w / 2; for (const s of [-1, 1]) { c.fillStyle = '#4d3a20'; c.beginPath(); c.moveTo(cx + s * (v.w * .62 + 1.4), 15); c.lineTo(cx + s * (v.w * .5 + 1.2), -2); c.lineTo(cx + s * v.w * .5, -2); c.lineTo(cx + s * v.w * .62, 15); c.fill(); }
-      c.save(); c.translate(cx, v.y); c.rotate(v.a); if (v.warm > 0) halo(c, 0, v.h, v.w * .8, .5 * v.warm); drawBell(c, 0, 0, v.w, v.h, v.warm); c.restore();
+      c.save(); c.translate(cx, v.y); c.rotate(v.a); if (v.warm > 0) halo(c, 0, v.h, v.w * .8, .5 * v.warm); sprite(c, `bell ${v.w} ${v.h} ${v.warm.toFixed(3)}`, -v.w * .7, -2, v.w * 1.4, v.h * 1.2 + 3, q => drawBell(q, 0, 0, v.w, v.h, v.warm), true); c.restore();
       const rim = (f: number) => [cx + Math.cos(v.a) * f * v.w - Math.sin(v.a) * v.h * .96, v.y + v.h * .96 * Math.cos(v.a) + Math.sin(v.a) * f * v.w];
       for (const q of v.ropes as { x: number; y: number; f: number; on: number }[]) if (q.on > 0) { const [x, y] = rim(q.f), d = (1 - q.on) * 9; c.globalAlpha = q.on; rope(c, [x, y + d, (x + q.x) / 2, (y + q.y) / 2 + 1.2 + d, q.x, q.y + d], .2); lampLine(c, x, y + d, q.x, q.y + d, 1.5, Math.max(4, Math.round(Math.abs(x - q.x))), q.x, .3, r.calm ? 0 : r.t); c.globalAlpha = 1; }
     },
@@ -229,12 +230,12 @@ haze: { z: 1, draw(c, v, r) { for (const [col, a] of [[r.pal.sky[0], 1], ['#7f65
   },
 });
 /** One painted moment of the village's story: `n` lanterns hung so far, and a small neighbour with a lantern held low, middle or high. */
-function scene(c: C2, R: number, n: number, note: number, t: number) {
+function scene(c: C2, R: number, n: number, note: number) {
   const k = n / 6, g = c.createLinearGradient(0, -R, 0, R); g.addColorStop(0, k > .5 ? '#d9a860' : '#2a5a66'); g.addColorStop(1, k > .5 ? '#5aa08c' : '#1c4248'); c.fillStyle = g; c.fillRect(-R, -R, R * 2, R * 2);
   if (k < .5) for (let i = 0; i < 9; i++) disc(c, (hash(i * 2.1) - .5) * 2.2, -R + hash(i * 3) * .9, .02, '#cfe6da');
   c.fillStyle = k > .5 ? '#2f7a6c' : '#143538'; c.beginPath(); c.moveTo(-R, .62); c.quadraticCurveTo(-.4, .32, .2, .6); c.quadraticCurveTo(.8, .8, R, .5); c.lineTo(R, R); c.lineTo(-R, R); c.fill();
   c.strokeStyle = '#3f2a14'; c.lineWidth = .11; c.lineCap = 'round'; c.beginPath(); c.moveTo(-.86, .7); c.lineTo(-.62, -.72); c.moveTo(.56, .7); c.lineTo(.38, -.72); c.moveTo(-.86, -.72); c.lineTo(.64, -.72); c.stroke();
-  for (let i = 0; i < n; i++) { const x = -.52 + (i % 3) * .4, y = -.62 + Math.floor(i / 3) * .52; lamp(c, x, y, .36, ['yellow', 'coral', 'cream'][(i + Math.floor(i / 3)) % 3], .9 + Math.sin(t * 2 + i) * .1); }
+  for (let i = 0; i < n; i++) { const x = -.52 + (i % 3) * .4, y = -.62 + Math.floor(i / 3) * .52; lamp(c, x, y, .36, ['yellow', 'coral', 'cream'][(i + Math.floor(i / 3)) % 3], .95); }
   for (let i = 0; i < 1 + Math.floor(n / 2); i++) drawVillager(c, { x: -.72 + i * .36, y: .98, h: .5, face: 1, n: i + 2 }, 0, true);
   const x = .84, y = .98; line(c, .05, '#b98f4a', x - .06, y, x, y - .22); line(c, .05, '#b98f4a', x + .06, y, x, y - .22); line(c, .13, COL.cream, x, y - .24, x, y - .42); disc(c, x, y - .56, .1, COL.amber); const ly = [0, y - .28, y - .62, y - 1.06][note]; line(c, .045, '#b98f4a', x, y - .42, x + .2, (y - .42 + ly) / 2, x + .22, ly); halo(c, x + .22, ly + .08, .4, .9); disc(c, x + .22, ly + .07, .09, '#ffe7a8');
 }

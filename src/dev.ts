@@ -3,7 +3,8 @@ import { ROOMS, roomById } from './rooms/index.ts';
 import { Game } from './core/game.ts';
 import { Bot } from './core/bot.ts';
 import { View } from './render/view.ts';
-import { ART } from './render/base.ts';
+import { ART, PALETTES, STILL } from './render/base.ts';
+import { wickScene } from './core/scene.ts';
 import '@fontsource/grandstander/latin-700.css';
 import './render/all-art.ts';
 import { SCENES } from './story/scenes.ts';
@@ -53,14 +54,20 @@ Object.assign(window, {
     const walk = (o: any, d: number) => { if (!o || typeof o !== 'object' || seen.has(o) || d > 5 || o === g) return; seen.add(o); if (o instanceof HTMLCanvasElement) { if (o !== el) px += o.width * o.height; return; } if (o instanceof Map) o.forEach(v => walk(v, d + 1)); else if (Array.isArray(o) && typeof o[0] === 'number') return; else for (const k in o) if (k !== 'level') walk(o[k], d + 1); }; walk(view, 0);
     return { best: r(ms[0]), ms: r(ms[ms.length >> 1]), p95: r(ms[Math.floor(ms.length * .95)]), first: r(Math.max(...first)), MB: Math.round(px * 4 / 1048576), ...Object.fromEntries(Object.entries(sum).map(([k, v]) => [k, r(v / frames)])) };
   },
-  /** Milliseconds spent in each part of a frame and in each kind of picture, slowest first. */
+  /** Milliseconds (and paths) spent in each part of a frame and in each kind of picture, slowest first. */
   parts(t: number, n: number) {
-    const V = view as any, c = el.getContext('2d')!, flush = () => c.getImageData(0, 0, 1, 1), sum: Record<string, number> = {}, undo: (() => void)[] = [];
-    const time = (o: any, k: string, name: string) => { if (!o?.[k]) return; const f = o[k], own = Object.hasOwn(o, k); o[k] = function (...a: any[]) { flush(); const t0 = performance.now(), r = f.apply(this, a); flush(); sum[name] = (sum[name] ?? 0) + performance.now() - t0; return r; }; undo.push(() => own ? o[k] = f : delete o[k]); };
+    const V = view as any, c = el.getContext('2d')!, flush = () => c.getImageData(0, 0, 1, 1), sum: Record<string, number> = {}, undo: (() => void)[] = [], paths: Record<string, number> = {}; let made = 0; const P = CanvasRenderingContext2D.prototype as any; for (const k of ['fill', 'stroke']) { const f = P[k]; P[k] = function (...a: any[]) { made++; return f.apply(this, a); }; undo.push(() => P[k] = f); }
+    const time = (o: any, k: string, name: string) => { if (!o?.[k]) return; const f = o[k], own = Object.hasOwn(o, k); o[k] = function (...a: any[]) { flush(); const m0 = made, t0 = performance.now(), r = f.apply(this, a); flush(); paths[name] = (paths[name] ?? 0) + made - m0; sum[name] = (sum[name] ?? 0) + performance.now() - t0; return r; }; undo.push(() => own ? o[k] = f : delete o[k]); };
     while (g.s.tick < t * 60 && g.s.phase !== 'done') { if (!over && g.s.phase === 'play') over = !!script.next().done; const i = b.take(); g.step(i.pom, i.wick); if (g.s.tick % 20 === 0) view.draw(g, 1 / 3); }
     for (const k of ['echoHalf', 'lightHalf']) time(V, k, k); time(V.back, 'draw', '- backdrop'); time(V.stone, 'draw', '- rock'); time(V.heard, 'draw', '- echo rock'); for (const k in ART) time(ART[k], 'draw', '· ' + k);
     for (let i = 0; i < n; i++) view.draw(g, 1 / 60); undo.forEach(f => f());
-    return Object.entries(sum).map(([k, v]) => [k, Math.round(v / n * 10) / 10] as const).sort((a, b) => b[1] - a[1]).filter(a => a[1] > .3).map(a => a.join(' ')).join(', ');
+    return Object.entries(sum).map(([k, v]) => [k, Math.round(v / n * 10) / 10] as const).sort((a, b) => b[1] - a[1]).filter(a => a[1] > .3 || paths[a[0]] > n * 12).map(a => `${a[0]} ${a[1]} (${Math.round(paths[a[0]] / n)})`).join(', ');
+  },
+  /** Kinds marked still that paint outside the margin that is kept for them. */
+  spills() {
+    const out = new Set<string>(), S = 12, c = document.createElement('canvas'), q = c.getContext('2d', { willReadFrequently: true })!;
+    for (const v of wickScene(g).items) if (STILL.has(v.k) && v.w < 60) { const M = 17; c.width = (v.w + M * 2) * S; c.height = (v.h + M * 2) * S; q.setTransform(S, 0, 0, S, (M - v.x) * S, (M - v.y) * S); q.save(); ART[v.k].draw(q, v, { t: 0, pal: PALETTES[g.def.place], calm: false, contrast: false, place: g.def.place }); q.restore(); const d = q.getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) if (d[i]) { const x = (i >> 2) % c.width / S - M, y = Math.floor((i >> 2) / c.width) / S - M; if (x < -3 || y < -3 || x > v.w + 3 || y > v.h + 3) { out.add(v.k); break; } } }
+    return [...out];
   },
   sheet(cols: number, rows: number, w: number, h: number) { sheet.width = cols * (w + 8) + 8; sheet.height = rows * (h + 8) + 8; const c = sheet.getContext('2d')!; c.fillStyle = '#000'; c.fillRect(0, 0, sheet.width, sheet.height); c.imageSmoothingQuality = 'high'; },
   stamp(col: number, row: number, w: number, h: number, label: string) { const c = sheet.getContext('2d')!, x = 8 + col * (w + 8), y = 8 + row * (h + 8); c.drawImage(el, x, y, w, h); c.font = '14px sans-serif'; c.fillStyle = '#000a'; c.fillRect(x, y, c.measureText(label).width + 12, 20); c.fillStyle = '#fff'; c.fillText(label, x + 6, y + 15); },

@@ -11,7 +11,7 @@ const W = 320, H = 180, GLOW = '#3fb3a3', NONE = 'rgba(63,179,163,0)', skies: (H
 /** One kind of weather per place, all in the same teal: wind, strands, shafts, round breaths, and rings from below. */
 function weather(place: number): HTMLCanvasElement {
   const [el, c] = canvas(W, H), puff = (x: number, y: number, r: number, ry: number, a: number, turn = 0) => { c.save(); c.translate(x, y); c.rotate(turn); c.globalAlpha = a; halo(c, 0, 0, r, GLOW, NONE, ry); c.restore(); };
-  if (place === 0) for (let k = 0; k < 5; k++) for (let i = 0; i < 26; i++) { const u = i / 25, y = 190 - k * 40 - u * 80 + Math.sin(u * 6 + k * 1.7) * 26; puff(u * W, y, 34, 19 + 9 * Math.sin(u * 5 + k), .075 * Math.sin(u * Math.PI) + .02, -.25 + Math.cos(u * 6 + k * 1.7) * .4); }
+  if (place === 0) for (let k = 0; k < 5; k++) for (let i = 0; i < 26; i++) { const u = i / 25, y = 250 - k * 44 - u * 170 + Math.sin(u * 6 + k * 1.7) * 14; puff(u * W, y, 34, 19 + 9 * Math.sin(u * 5 + k), .075 * Math.sin(u * Math.PI) + .02, -.5 + Math.cos(u * 6 + k * 1.7) * .22); }
   else if (place === 1) for (let i = 0; i < 26; i++) { const x = (i + hash(i)) / 26 * W, l = 50 + hash(i * 3) * 70; for (let k = 0; k < 5; k++) puff(x + Math.sin(k * .7 + i) * 7, H * .5 + (k - 2) * l * .3 + (hash(i * 7) - .5) * 50, 6 + hash(i * 5) * 9, l * .36, .09); }
   else if (place === 2) for (let i = 0; i < 15; i++) { const s = i % 3 ? 1 : -1, x = (i + hash(i * 2)) / 15 * W; puff(x, H * (.3 + hash(i * 3) * .4), 7 + hash(i * 5) * 13, 130, .13, s * (.42 + hash(i) * .12)); }
   else if (place === 3) for (let i = 0; i < 17; i++) { const r = 24 + hash(i * 3) * 36; puff(hash(i * 1.3 + 2) * W, hash(i * 2.9) * H, r, r * .85, .13); puff(hash(i * 1.3 + 2) * W, hash(i * 2.9) * H, r * .5, r * .42, .06); }

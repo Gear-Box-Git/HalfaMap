@@ -1,6 +1,7 @@
 // One contact sheet per place, for comparing milestones, and drawing costs.
 //   node tools/look.mjs [rim,reed,mirror,den,bell,fog] [--at 4,14,30] [--show pom|wick] [--rooms den-5,den-6] [--calm] [--contrast] [--out shots/look]
 //   node tools/look.mjs --parts [--rooms den-5] [--at 14]     which pictures cost the most
+//   node tools/look.mjs --spills      checks that pictures marked still fit the margin kept for them
 //   node tools/look.mjs --profile [--rooms den-6,reed-2] [--size 1920x1080] [--json file]     cost per room instead of pictures
 import { createRequire } from 'node:module'; import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'; import { execFileSync } from 'node:child_process'; import http from 'node:http';
 let chromium; try { ({ chromium } = await import('playwright')); } catch { ({ chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright')); }
@@ -15,7 +16,8 @@ await p.goto(`http://localhost:${srv.address().port}/dev.html`); await p.waitFor
 const all = await p.evaluate('rooms()'), place = id => id.split('-')[0], want = a[0] && !a[0].startsWith('--') ? a[0].split(',') : [...new Set(all.map(place))];
 const ids = opt('rooms') ? opt('rooms').split(',') : all.filter(id => want.includes(place(id)));
 const start = id => p.evaluate(([id, view, w, h]) => window.start(id, undefined, { view }, w, h), [id, { ...(show && { show }), calm: has('calm'), contrast: has('contrast') }, w, h]);
-if (has('parts')) { for (const id of ids) { await start(id); console.log(id, await p.evaluate(([t, n]) => window.parts(t, n), [+opt('at', '14'), +opt('n', 10)])); } }
+if (has('spills')) { const bad = new Set(); for (const id of ids) { await start(id); for (const t of [1, 20]) { await p.evaluate(t => window.to(t), t); for (const k of await p.evaluate('spills()')) bad.add(k); } } console.log(bad.size ? 'still pictures that spill: ' + [...bad].join(', ') : 'no spills'); if (bad.size) process.exitCode = 1; }
+else if (has('parts')) { for (const id of ids) { await start(id); console.log(id, await p.evaluate(([t, n]) => window.parts(t, n), [+opt('at', '14'), +opt('n', 10)])); } }
 else if (profile) {
   const rows = {}, at = opt('at', '5,14,25').split(',').map(Number);
   for (const id of ids) { await start(id); rows[id] = await p.evaluate(([t, n]) => window.profile(t, n), [at, +opt('n', 12)]); }

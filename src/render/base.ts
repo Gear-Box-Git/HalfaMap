@@ -23,10 +23,13 @@ export const PALETTES: Palette[] = [
   { sky: ['#f0c98a', '#4a9a8c'], hills: ['#5a9f8c', '#317a70', '#1c5f59'], rock: '#164a46', rockLit: '#2c6a60', rockDark: '#07302f', moss: '#c79a4e', mossLit: '#ffdf8c', accent: '#ffdf8c', ambient: '#c8c3a4', mist: '#ffe9b8' },
 ];
 
-export interface RC { t: number; pal: Palette; calm: boolean; contrast: boolean; place: number }   // calm = reduced motion
+export interface RC { t: number; pal: Palette; calm: boolean; contrast: boolean; place: number; from?: number; to?: number }   // calm = reduced motion; from..to is the stretch of room in view, so long pictures can skip the rest
 export interface Art { z?: number; draw(c: C2, v: LightView, r: RC): void; glow?(v: LightView): { x: number; y: number; r: number; c?: string } | null }
 /** Pictures of light views by kind. z < 0 is behind the rock, 0..9 in front of it, 10+ in front of the friends. */
 export const ART: Record<string, Art> = {};
+/** Pictures that depend only on their view (never on time): kept and copied while the view stays the same. */
+export const STILL = new Set<string>();   // they must stay within 3 units of their box
+export function stillArt(...k: string[]) { for (const n of k) STILL.add(n); }
 export function defineArt(a: Record<string, Art>) { for (const k in a) { if (ART[k] && ART[k] !== a[k]) throw new Error(`art ${k} defined twice`); ART[k] = a[k]; } }
 
 export function hash(n: number): number { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); }
@@ -62,17 +65,25 @@ export function hueMark(c: C2, hue: string, x: number, y: number, r: number, col
  */
 interface Sprite { el: HTMLCanvasElement; x: number; y: number; w: number; h: number }
 const sprites = new Map<string, Sprite>(), seen = new Map<string, number>(), SPRITE_PIXELS = 7e6; let spritePixels = 0;
-export function sprite(c: C2, key: string, x: number, y: number, w: number, h: number, paint: (c: C2) => void, patience = 2) {
+export function sprite(c: C2, key: string, x: number, y: number, w: number, h: number, paint: (c: C2) => void, trim = false, patience = 2) {
   const m = c.getTransform(), step = (v: number) => 1.12 ** Math.ceil(Math.log(Math.max(v, .01)) / Math.log(1.12)), sx = step(Math.hypot(m.a, m.b)), sy = step(Math.hypot(m.c, m.d));
   const id = `${key}|${sx.toFixed(2)}|${sy.toFixed(2)}`; let s = sprites.get(id);
   if (!s) {
     const n = (seen.get(id) ?? 0) + 1, pw = Math.ceil(w * sx), ph = Math.ceil(h * sy); if (seen.size > 3000) seen.clear(); seen.set(id, n);
     if (n <= patience || pw * ph > SPRITE_PIXELS / 2 || pw < 1 || ph < 1) { paint(c); return; }
-    const [el, q] = canvas(pw, ph); q.setTransform(sx, 0, 0, sy, -x * sx, -y * sy); paint(q); s = { el, x, y, w: pw / sx, h: ph / sy }; spritePixels += pw * ph;
+    const [el, q] = canvas(pw, ph); q.setTransform(sx, 0, 0, sy, -x * sx, -y * sy); q.save(); paint(q); q.restore(); s = { el, x: 0, y: 0, w: pw / sx, h: ph / sy };
+    if (trim) { const [X, Y, W, H] = inked(el), [e2, q2] = canvas(W, H); if (W && H) q2.drawImage(el, -X, -Y); el.width = 0; s = { el: e2, x: X / sx, y: Y / sy, w: e2.width / sx, h: e2.height / sy }; }
+    spritePixels += s.el.width * s.el.height;
     for (const [k, o] of sprites) { if (spritePixels <= SPRITE_PIXELS) break; spritePixels -= o.el.width * o.el.height; o.el.width = 0; sprites.delete(k); }
   } else sprites.delete(id);
   sprites.set(id, s);                                       // newest last, so the oldest goes first
-  c.drawImage(s.el, x, y, s.w, s.h);
+  c.drawImage(s.el, x + s.x, y + s.y, s.w, s.h);
+}
+/** The box that holds everything painted on a canvas, read once from a thumbnail and rounded outwards. */
+function inked(el: HTMLCanvasElement): [number, number, number, number] {
+  const n = 64, [, q] = canvas(n, n); q.imageSmoothingQuality = 'high'; q.drawImage(el, 0, 0, n, n); const a = q.getImageData(0, 0, n, n).data; let x0 = n, y0 = n, x1 = -1, y1 = -1;
+  for (let i = 0; i < n * n; i++) if (a[i * 4 + 3]) { const x = i % n, y = i / n | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  if (x1 < 0) return [0, 0, 0, 0]; const w = el.width / n, h = el.height / n, X = Math.floor(Math.max(0, x0 - 1) * w), Y = Math.floor(Math.max(0, y0 - 1) * h); return [X, Y, Math.min(el.width, Math.ceil((x1 + 2) * w)) - X, Math.min(el.height, Math.ceil((y1 + 2) * h)) - Y];
 }
 /** Forget every kept picture (on entering a room). */
 export function dropSprites() { for (const s of sprites.values()) s.el.width = 0; sprites.clear(); seen.clear(); spritePixels = 0; }
