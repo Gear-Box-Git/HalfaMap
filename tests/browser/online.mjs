@@ -14,7 +14,7 @@ const url = `http://localhost:${srv.address().port}/#drive`, b = await chromium.
 
 async function open(name, ctx, lan) {
   const c = ctx ?? await b.newContext({ viewport: { width: 640, height: 360 } }), p = await c.newPage(); p.name = name;
-  await p.routeWebSocket(/peerjs/, ws => ws.close());                        // no strangers' servers in tests
+  await p.routeWebSocket(/peerjs/, ws => p.meeting ? p.meeting(ws) : ws.close());      // no strangers' servers in tests
   p.on('pageerror', e => errors.push(name + ': ' + e.message)); p.on('console', m => { if (m.type() === 'error' && !/WebSocket/.test(m.text())) errors.push(name + ': ' + m.text()); });
   if (lan) {
     const server = p.lan = createLan(e => { if (e.id === p.shut) return; if (e.t === 'open') { if (Date.now() < p.outage) { p.shut = e.id; return server.drop(e.id); } p.guestId = e.id; } p.evaluate(e => window.__lanOn?.(e), e).catch(() => {}); });
@@ -94,9 +94,10 @@ const cases = {
     assert.equal((await S(H)).room.id, 'rim-3'); assert.deepEqual([(await S(H2)).first, (await S(H)).first], ['wick', 'pom'], 'each has the friend they had');
     await H2.evaluate(() => { half.game().s.phase = 'done'; }); await until(H, 'half.state.room?.id === "rim-4"', 'onward'); await nap(400); const l = await H.evaluate('half.saves.list()'); assert.equal(l[0].save.next, 'rim-4'); assert.equal(l[1].state, 'empty'); await over(H2, H);
   },
-  async 'giving up waiting and starting again leaves one invitation, not two'() {
-    const H = await open('host'); await H.evaluate(() => { window.__peers = []; }); await click(H, 'Two screens'); await click(H, 'Start a game'); await click(H, 'Journey 1'); await says(H, 'stop waiting'); await click(H, 'Stop waiting'); await nap(13500);
-    assert.equal((await S(H)).scene?.id, 'title'); assert.doesNotMatch(await H.locator('#menu').innerText(), /could not start/i, 'the old attempt failing is no news'); await over(H);
+  async 'an invitation given up on cannot spoil the next one'() {
+    const H = await open('host'), begin = async () => { await click(H, 'Two screens'); await click(H, 'Start a game'); await click(H, 'Journey 1'); await says(H, 'stop waiting'); };
+    H.meeting = () => {}; await begin(); await click(H, 'Stop waiting'); H.meeting = ws => ws.send('{"type":"OPEN"}'); await begin(); await H.locator('.code').first().waitFor(); const code = await H.locator('.code').first().innerText();
+    await nap(12500); assert.equal(await H.locator('.code').first().innerText({ timeout: 1000 }).catch(() => ''), code, 'the code is still there when the first try fails'); await over(H);
   },
   async 'the guest leaves, and connecting by hand brings them back to the same room'() {
     const H = await open('host'), G = await open('guest');
@@ -119,7 +120,7 @@ const cases = {
     for (const s of (await G.evaluate('half.saves.list()')).slice(1)) assert.ok(s.state === 'empty' || s.save && s.save.done.every(x => /^[\w-]+$/.test(x)) && !/[<>]/.test(s.save.name ?? ''));
     if (await H.evaluate('half.state.menu')) await click(H, 'Keep trying'); await room(H, G, 'rim-3'); await walks(H, G);
     // A picture that cannot be drawn ends the call rather than leaving a frozen screen, and coming back puts it right.
-    const quiet = errors.length; await H.evaluate('(() => { const n = half.net(); n.link.send({ t: "s", r: n.run, a: n.ack, d: { ents: [half.game().s.ents.map(e => ({ ...e, parts: 5, wall: {}, tune: 5, notes: 5, pts: 5, seq: 5 }))], vars: [{ tunes: 5, answer: 5, order: 5 }] } }); })()'); await says(G, 'line went quiet'); errors.length = quiet; await playing(H, G, 'after a broken picture'); await walks(H, G);
+    const quiet = errors.length; await G.evaluate('(() => { const v = half.view, was = v.draw; v.draw = () => { throw new Error("cannot draw this"); }; setTimeout(() => { v.draw = was; }, 2500); })()'); await says(G, 'line went quiet'); await nap(2500); await playing(H, G, 'after a broken picture'); errors.length = quiet; await walks(H, G);
     // A journey pointing at no such place still opens.
     await H.evaluate('half.state.save.next = "constructor", half.net().sendApp({ a: "save", save: half.state.save })'); await nap(400); const slot = await G.evaluate('half.saves.list().then(l => l.find(x => x.save?.next === "constructor")?.save.slot)'); assert.ok(slot, 'the odd copy arrived');
     const G4 = await open('guest later', G.context()); await G4.evaluate(n => half.begin(n), slot); await nap(300); assert.ok((await S(G4)).room ?? (await S(G4)).scene, 'a journey with nowhere to go'); await G4.close();
