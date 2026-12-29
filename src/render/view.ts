@@ -86,7 +86,7 @@ export class View {
   }
   private lullOver(g: Game, W: number, H: number) {            // a big soft paw closes over the picture and opens again
     const c = this.c, k = Math.sin(clamp(g.s.phaseT / 1.6) * Math.PI); c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = COL.plumDark;
-    c.beginPath(); c.rect(0, 0, W, H); c.ellipse(W / 2, H / 2, W * .75 * (1 - k * 1.02) + .01, H * .85 * (1 - k * 1.02) + .01, 0, 0, 7, true); c.fill();
+    c.beginPath(); c.rect(0, 0, W, H); c.ellipse(W / 2, H / 2, W * .75 * Math.max(0, 1 - k * 1.02) + .01, H * .85 * Math.max(0, 1 - k * 1.02) + .01, 0, 0, 7, true); c.fill();
   }
 
   // ---- Pom ---------------------------------------------------------------------------

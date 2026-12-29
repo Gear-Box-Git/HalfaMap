@@ -48,7 +48,7 @@ test('dropping out mid-room: both know within four seconds, and play goes on whe
 test('pause, app messages, going home and leaving a room', () => {
   const S = session(50, 10), got: any[] = []; S.host.onApp = o => got.push(['host', o]); S.guest.onApp = o => got.push(['guest', o]);
   const pauses: any[] = []; S.host.onPause = (on, mine) => pauses.push(['host', on, mine]); S.guest.onPause = (on, mine) => pauses.push(['guest', on, mine]);
-  S.host.sendApp({ menu: 'slots', save: { words: [1, 2], big: 'x'.repeat(3000), more: Array(2000).fill('twelve chars') } }); S.guest.sendApp({ skip: true }); S.frame(20);
+  S.host.sendApp({ menu: 'slots', save: { created: Date.now(), words: [1, 2], big: 'x'.repeat(3000), more: Array(2000).fill('twelve chars') } }); S.guest.sendApp({ skip: true }); S.frame(20);
   assert.equal(got.length, 2); assert.equal(got.find(g => g[0] === 'guest')[1].save.more.length, 2000); assert.deepEqual(got.find(g => g[0] === 'host')[1], { skip: true });
   start(S); until(S, () => S.guest.playing, 2, 'start'); S.frame(200);
   S.guest.setPaused(true); S.frame(20); const t = S.host.game!.s.tick; S.frame(60); assert.equal(S.host.game!.s.tick, t); assert.ok(S.guest.paused && S.host.paused);
