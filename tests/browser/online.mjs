@@ -69,6 +69,15 @@ const cases = {
     await room(H, G); await H.keyboard.press('Escape'); await click(H, 'Swap Pom and Wick'); cut(H); await until(H, '!half.net().connected', 'the drop'); await playing(H, G, 'back after a swap'); assert.deepEqual([(await S(H)).first, (await S(G)).first], ['wick', 'pom']); await walks(H, G);
     await G.keyboard.press('Escape'); await click(G, 'Swap Pom and Wick'); await says(H, 'your friend asks'); cut(H); await says(H, 'dropped out'); await playing(H, G, 'back after asking'); assert.equal((await S(G)).first, 'pom'); await over(H, G);
   },
+  async 'after the bell: the same ending for both, and the other way round without starting on one screen'() {
+    const [H, G] = await meet(); await H.evaluate('half.state.save.swapped = true; half.state.save.words.push(3); half.enter("epilogue")'); await until(G, 'half.state.scene?.id === "epilogue"', 'the epilogue');
+    await H.evaluate('half.sceneOver()'); await until(G, 'half.state.scene?.id === "credits"', 'the credits'); await H.evaluate('half.enter("epilogue")'); await until(G, 'half.state.scene?.id === "epilogue"', 'the epilogue again');
+    assert.equal(await G.evaluate('document.querySelector("#sceneCap").textContent'), await H.evaluate('document.querySelector("#sceneCap").textContent'), 'a swapped journey ends the swapped way on both screens');
+    await H.evaluate('half.sceneOver()'); await until(H, 'half.state.scene?.id === "credits"', 'the credits'); await H.evaluate('half.sceneOver()'); await says(H, 'you rang the bell'); await says(G, 'the journey is finished'); await click(G, 'All right');
+    const was = (await S(H)).first; await click(H, 'The other way round'); await click(H, 'Start again'); await says(H, 'waiting for your friend'); await H.locator('.code').first().waitFor({ timeout: 15000 }); await joinWith(G, await H.locator('.code').first().innerText());
+    await until(G, 'half.state.scene?.id === "opening"', 'the opening'); const s = await S(H); assert.notEqual(s.first, was); assert.deepEqual([s.mode, s.save.next, s.save.runs, s.save.swapped, s.save.finished], ['host', 'opening', 1, false, true]);
+    await H.evaluate('half.state.save.next = "credits"; half.pause(true)'); await click(H, 'Save and leave'); await click(H, 'Two screens'); await click(H, 'Start a game'); await click(H, 'Journey 1'); await says(H, 'this journey is finished'); await over(H, G);
+  },
   async 'swapping and skipping: the host just does it, the guest asks'() {
     const [H, G] = await meet(); await room(H, G); assert.deepEqual([(await S(H)).first, (await S(G)).first], ['pom', 'wick']);
     await H.keyboard.press('Escape'); await click(H, 'Swap Pom and Wick'); await until(G, 'half.state.first === "pom"', 'the swap'); await playing(H, G, 'after the swap'); assert.equal((await S(H)).first, 'wick'); await walks(H, G);

@@ -37,7 +37,7 @@ Get the newest version from [Releases](../../releases/latest).
 | Pom sings, Wick blinks | G | / | X |
 | Use | E | Enter | B |
 | Say a word you both know | hold Q | hold L | hold Y |
-| Lean in: both hold, once per campfire, to see each other's half for five seconds | R | , | LB |
+| Lean in: both hold, once per room, to see each other's half for five seconds | R | , | LB |
 
 Everything can be changed in Settings, along with text size, captions, contrast, calmer motion, hints and more time. [All controls](docs/controls.md).
 

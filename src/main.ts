@@ -89,7 +89,7 @@ function began(def: RoomDef) {
 }
 function playScene(id: string) {
   if (id !== 'title') tip = 5;
-  const def = id === 'credits' ? CREDITS_SCENE : SCENES[(id === 'epilogue' && save?.swapped ? 'epilogue-swapped' : id) as 'title'];
+  const def = id === 'credits' ? CREDITS_SCENE : SCENES[(id === 'epilogue' && (mode === 'guest' ? guestSave : save)?.swapped ? 'epilogue-swapped' : id) as 'title'];
   scene = { def, t: 0, beat: 0, id }; hud.visible(false); sceneCap.textContent = def.caption; sceneCap.classList.toggle('on', set.captions && id !== 'title' && id !== 'credits');
 }
 function writeSave(): Promise<boolean> {
@@ -117,7 +117,7 @@ function finishStop(skipped = false) {
   enter(n.id);
   if (news) { hud.say('New word', news); hs?.sendApp({ a: 'word', w: save!.words.at(-1) }); }
 }
-function endTitle() { const s = save; toTitle(); if (s?.finished) menu.push(() => finishedPage(s)); }
+function endTitle() { const s = save, two = online(); toTitle(); if (s?.finished) menu.push(() => finishedPage(s, two)); }
 function toTitle() {
   if (hs) { hs.stop(); hs.sendApp({ a: 'bye' }); hs.close(); hs = null; } hosting?.close(); hosting = null; gs?.close(); gs = null;
   mode = 'couch'; game = null; paused = false; save = null; single = false; bridge()?.awake(false); stop = JOURNEY[0]; playScene('title'); menu.show(titlePage);
@@ -191,8 +191,11 @@ const setupPage = (n: Slot) => (): Page => {
 };
 function openSlot(n: Slot) { set.slot = n; keepSettings(); save = structuredClone(listed[n - 1]?.save) ?? saves.fresh(n, 'opening'); save.words = [...new Set([1, ...save.words])]; if (!JOURNEY.some(s => s.id === save!.next)) save.next = JOURNEY.find(s => !save!.done.includes(s.id) && !save!.skipped.includes(s.id))?.id ?? 'credits'; }
 function begin(n: Slot) { openSlot(n); mode = setupMode; first = set.first; single = false; bridge()?.awake(true); void writeSave(); enter(save!.next === 'credits' && save!.finished ? 'epilogue' : save!.next); }
-const replayPage = (s: Save): Page => ({ title: 'The other way round', body: ['Start again from the rim with Pom and Wick swapped. Your words, keepsakes and room list stay.'], items: [{ label: 'Start again', primary: true, on: () => { const n = s.slot; openSlot(n); Object.assign(save!, { next: 'opening', swapped: !s.swapped, runs: s.runs + 1 }); set.first = other(set.first); keepSettings(); mode = setupMode; first = set.first; void writeSave(); enter('opening'); } }, { label: 'Back', on: () => menu.back() }] });
-const finishedPage = (s: Save): Page => ({ title: 'You rang the bell', body: [`${s.keepsakes.length} of 15 keepsakes found.`, 'You can now visit any room, or make the journey again with Pom and Wick swapped.'], items: [{ label: 'Lovely', primary: true, on: () => menu.back() }, { label: 'The other way round', on: () => menu.push(() => replayPage(s)) }] });
+/** `two`: on two screens, so it waits for the friend again instead of starting here. */
+const replayPage = (s: Save, two = false): Page => ({ title: 'The other way round', body: ['Start again from the rim with Pom and Wick swapped. Your words, keepsakes and room list stay.'], items: [{ label: 'Start again', primary: true, on: () => { const n = s.slot; openSlot(n); Object.assign(save!, { next: 'opening', swapped: !s.swapped, runs: s.runs + 1 }); set.first = other(set.first); keepSettings(); if (two) { void writeSave(); void hostStart(n); return; } mode = setupMode; first = set.first; void writeSave(); enter('opening'); } }, { label: 'Back', on: () => menu.back() }] });
+const finishedPage = (s: Save, two = false): Page => ({ title: 'You rang the bell', body: [`${s.keepsakes.length} of 15 keepsakes found.`, 'You can now visit any room, or make the journey again with Pom and Wick swapped.'], items: [{ label: 'Lovely', primary: true, on: () => menu.back() }, { label: 'The other way round', on: () => menu.push(() => replayPage(s, two)) }] });
+/** Hosting a journey that has already rung the bell. */
+const hostAgain = (s: Save): Page => ({ title: 'You rang the bell', body: ['This journey is finished. Make it again together?'], items: [{ label: 'The other way round', note: 'Again, with Pom and Wick swapped', primary: true, on: () => menu.push(() => replayPage(s, true)) }, { label: 'See the ending again', on: () => void hostStart(s.slot) }, { label: 'Back', on: () => menu.back() }] });
 const roomSelect = (): Page => {
   const box = h('div'); JOURNEY.reduce((g: HTMLElement | null, r, i) => { if (!i || JOURNEY[i - 1].place !== r.place) { box.append(h('h3', '', PLACE_NAMES[r.place])); g = h('div', 'grid'); box.append(g); }
     const b = h('button', 'tile', r.name, h('small', '', r.kind === 'scene' ? 'Story' : save?.skipped.includes(r.id) ? 'Skipped' : anyRoom(r.id).keepsake !== undefined ? save?.keepsakes.includes(anyRoom(r.id).keepsake!) ? 'Keepsake found' : 'Keepsake hidden' : '')); b.onclick = () => { single = true; bridge()?.awake(true); enter(r.id); }; g!.append(b); return g; }, null);
@@ -201,7 +204,7 @@ const roomSelect = (): Page => {
 
 // two screens
 const twoPage = (): Page => ({ title: 'Two screens', body: ['Each of you sees only your own half. Sit in the same room, or call each other: talking is the game.'], items: [
-  { label: 'Start a game', note: 'You keep the save. You get a code to read out.', primary: true, on: () => menu.push(slotsPage(n => hostStart(n))) }, { label: 'Join a game', note: 'Type the code your friend reads out', on: () => menu.push(joinPage) },
+  { label: 'Start a game', note: 'You keep the save. You get a code to read out.', primary: true, on: () => menu.push(slotsPage(n => { const s = listed[n - 1]?.save; if (s?.finished && s.next === 'credits') menu.push(() => hostAgain(s)); else void hostStart(n); })) }, { label: 'Join a game', note: 'Type the code your friend reads out', on: () => menu.push(joinPage) },
   { label: 'Connect by hand', note: 'If codes do not work: copy and paste two long texts', on: () => menu.push(handPage) }, { label: 'Back', on: () => menu.back() }] });
 let hostNote = '';
 function hostPage(): Page {
@@ -475,4 +478,4 @@ if (location.hash.includes('drive')) Object.assign(window, { half: {
 Object.assign(set, await saves.settings(SETTINGS).catch(() => SETTINGS)); first = set.first; applySettings(); await refresh().catch(() => {});
 await Promise.all(['700 20px Grandstander', '400 16px Figtree', '600 16px Figtree'].map(f => document.fonts.load(f).catch(() => {})));
 playScene('title'); menu.show(titlePage); requestAnimationFrame(t => { last = t; frame(t); });
-Object.assign(window, { __ready: true, __selftest: selftest, __version: __VERSION__ });
+Object.assign(window, { __ready: true, __selftest: selftest, __settled: () => saves.idle(), __version: __VERSION__ });
