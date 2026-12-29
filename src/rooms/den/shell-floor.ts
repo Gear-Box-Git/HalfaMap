@@ -118,7 +118,12 @@ const room: RoomDef = {
   hints: [
     { pom: 'Hum along the shells. Some ring thin and cracked. Would they hold Wick?', wick: 'Shine down at the shells. Some have wet paint on them. Would it stick to Pom?' },
     { pom: 'Your boots are fine on cracked shells. Wick has thin feet. Count along and tell Wick which to hop. If you guess, the pups change them.', wick: 'You are too light for paint to stick. Pom is not. Count along and tell Pom which to hop.' },
-    { pom: 'You can hop one shell, not two. Push the mat up to the bad ones and press use to roll it out. At the big shells, hum to hear who giggles, then use the drum.', wick: 'One mat, two of you. Cross while it lies on your cracked shells, then let Pom move it on. At the big shells, say where it starts or ends up, then both hold use on one shell.' },
+    { pom: 'You can hop one shell, not two. Push the mat up to the bad ones and press use to roll it out.', wick: 'One mat, two of you. Cross while it lies on your cracked shells, then let Pom move it on.' },
+  ],
+  later: g => Math.min(g.s.pom.x, g.s.wick.x) < 64 ? null : [
+    { pom: 'Somebody is hiding. Hum at the big shells and listen for a giggle.', wick: 'Somebody is hiding. Shine at the big shells and look for eyes.' },
+    { pom: 'Only one of you can tell where the pup starts. Say it out loud, then beat the drum.', wick: 'Only one of you can follow the shells as they move. If you can see them, never look away.' },
+    { pom: 'When the shells stop, stand at the same shell as Wick and both hold use. If the drum pup is waiting, beat it again first.', wick: 'If there is dust, tell Pom where the pup was, and let Pom listen. Then both hold use at one shell.' },
   ],
   *bot(b, g) {
     type Go = Generator<void, void, void>;
@@ -151,6 +156,7 @@ const room: RoomDef = {
       if (k) { yield* b.both(b.shineAt(x0 + 5, Y, .8), b.voice(1)); }
       for (const t of tiles) if (t.wet && !t.dry) yield* lay(t.x);                                 // mop as we go
       const run = tiles.find((t, i) => t.crack && tiles[i + 1]?.crack); if (run) yield* lay(run.x);
+      else if (!m.flat && m.x + 1.2 > Math.max(x0 - 1, g.s.wick.x) && m.x < end) yield* lay(Math.max(x0, Math.min(end - 4, Math.floor(cx() / T) * T)));       // a roll left standing in Wick's way
       yield* cross('wick', end + 2.6);
     }
     yield* cross('pom', DRUM - .5);

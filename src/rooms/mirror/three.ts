@@ -84,7 +84,12 @@ const room: RoomDef = {
   hints: [
     { pom: 'Sing to the mirrors. Each one likes a different note.', wick: 'Shine at the first mirror, then see where the light goes. Read the sign too.' },
     { pom: 'Each note turns one mirror a step. Tell Wick which: first, second or last.', wick: 'Follow the light. Which mirror sends it the wrong way? Ask Pom to turn that one.' },
-    { pom: 'Start with the mirror nearest Wick and work along. Later two are geared together. With the lamps, find the note that turns both.', wick: 'First make the light reach every mirror. Then turn the last one to the colour on the sign. With the lamps, light the thin candles last.' },
+    { pom: 'Start with the mirror nearest Wick and work along. In the third hall, two are geared together.', wick: 'First make the light reach every mirror. Then turn the last one to the colour on the sign.' },
+  ],
+  later: g => !g.ent('d2').open || g.s.pom.x < 52 ? null : [
+    { pom: 'Sing the three notes here. What does each one turn?', wick: 'All four lamps have to burn at once. Shine at the left mirror, then the right.' },
+    { pom: 'One note turns the left mirror, one the right, and one turns both. Tell Wick when you have found them.', wick: 'A lamp burns down when your light leaves it. Which candles are thin? They go out first.' },
+    { pom: 'Wick needs the thick candles first. Then sing the note that turns both mirrors at once.', wick: 'Light both thick candles. Ask Pom to turn both mirrors. Then light both thin ones, quickly.' },
   ],
   *bot(b, g) {
     for (let i = 0; i < 3; i++) {

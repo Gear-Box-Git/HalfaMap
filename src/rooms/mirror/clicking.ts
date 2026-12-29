@@ -69,7 +69,12 @@ const room: RoomDef = {
   hints: [
     { pom: 'Not every click is the same. Listen for the heavy one.', wick: 'Shine at the big mirror. It only turns when it is lit.' },
     { pom: 'The brake only bites on a CLACK. But is the light on a good bowl? Ask.', wick: 'Clean bowls will burn. Sooty ones cough soot on the mirror. Say "now" when the light is on a clean one.' },
-    { pom: 'Count along. Pull when you hear CLACK and Wick says now. Last bay: the beetle always runs the same round. Learn it, and tell Wick a hole to wait at.', wick: 'Call out clean, sooty, clean… so Pom can match it to the clicks. Last bay: stop shining and the mirror stops too. Wait in the dark at an open hole.' },
+    { pom: 'Count along. Pull when you hear CLACK and Wick says now.', wick: 'Call out clean, sooty, clean… so Pom can match it to the clicks.' },
+  ],
+  later: g => !g.ent('d2').open || g.s.pom.x < 55 ? null : [
+    { pom: 'Something small is running about behind the wall. Where does it stop? Tell Wick.', wick: 'No bowls here, only holes. Some are webbed over. The mirror turns only while you shine.' },
+    { pom: 'It always runs the same round. Learn it, and say which holes it visits.', wick: 'Pick an open hole that Pom says it visits. Turn the mirror there with your light, then stop shining and wait.' },
+    { pom: 'Say "now" when it reaches the hole where Wick is waiting. Pull the handle when Wick sees it.', wick: 'When Pom says "now", shine. It will stop and stare. Then tell Pom to pull.' },
   ],
   *bot(b, g) {
     for (let i = 0; i < 3; i++) {

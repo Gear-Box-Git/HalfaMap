@@ -109,7 +109,16 @@ const room: RoomDef = {
   hints: [
     { pom: 'Listen to it breathe. A big snore is louder than your boots.', wick: 'Watch that tail. Tell Pom which stretch it is lying on.' },
     { pom: 'A deep breath in means a long snore is coming. A thin one is only a snrk.', wick: 'Wait for Pom to hear a long snore. Go only if the tail is somewhere else.' },
-    { pom: 'Say "deep one" on the way in, then "now!" on the snore. Ride the belly up on a deep breath too. At the arm, scratch while it breathes in, and stop when it snores.', wick: 'On the belly, stand where the fur lies flat. The fur that stands up is ticklish. At the arm that is just where it itches: tell Pom. Then hold use yourself while the toes are spread.' },
+    { pom: 'Say "deep one" on the way in, then "now!" on the snore. Ride the belly up on a deep breath too.', wick: 'On the belly, stand where the fur lies flat. The fur that stands up is ticklish.' },
+  ],
+  later: g => Math.max(g.s.pom.x, g.s.wick.x) < 61 ? null : g.s.vars.turn ? [
+    { pom: 'Now it prickles under the fur. Where? Tell Wick.', wick: 'Your turn to scratch. Look at its toes. When do they spread?' },
+    { pom: 'Wick cannot hear the prickle. Say left, middle or right.', wick: 'Stand where Pom says. Hold use while the toes are spread wide.' },
+    { pom: 'It moves after every good scratch. Tell Wick again each time.', wick: 'Wait for the toes to open, scratch, then let go before they shut.' },
+  ] : [
+    { pom: 'Its arm is in the way. It seems to like being scratched.', wick: 'Shine on the arm. Somewhere the fur stands right up.' },
+    { pom: 'Stand where Wick says and hold use. Listen to the breathing as you do.', wick: 'The fur stands up where it itches. Tell Pom: left, middle or right.' },
+    { pom: 'Scratch only while it breathes in. Let go before it breathes out.', wick: 'It moves after every good scratch. Tell Pom again each time.' },
   ],
   *bot(b, g) {
     const V = g.s.vars, wait = { max: 170 };
