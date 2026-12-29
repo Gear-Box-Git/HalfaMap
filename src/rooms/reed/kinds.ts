@@ -96,6 +96,18 @@ defineKinds({
   budSign: { light: () => ({}) },
   /** The blinks Wick has just made, so nobody loses count. */
   blinkTrail: { light: e => ({ beats: e.beats }) },
+  /** `soft` is Pom's, after a call. `dry` is Wick's. */
+  tussock: {
+    echo: e => ({ lines: [{ p: [e.x - .1, e.y + 1.1, e.x, e.y + .15, e.x + .25, e.y, e.x + e.w - .25, e.y, e.x + e.w, e.y + .15, e.x + e.w + .1, e.y + 1.1].map(r3), smooth: true, dash: e.ring > 0 && e.soft }], hot: e.ring > 0 && !e.soft, always: e.ring > 0, ...(e.ring > 0 && { label: e.soft ? 'mud' : 'firm', lx: r3(e.x + e.w / 2), ly: r3(e.y - .3) }) }),
+    light: e => ({ dry: e.dry, jolt: r3(e.jolt), seed: e.seed }),
+  },
+  /** The gust crossing the reeds. Pom cannot tell it from the wind that always blows here. */
+  gustReeds: { light: (_e, g) => ({ front: g.s.vars.front === null ? null : r3(g.s.vars.front), big: !!g.s.vars.big, wide: 23 * g.ease }) },
+  oldHeron: {
+    echo: e => { const u = e.up, hx = r3(e.x + 3.5 - 1.4 * (1 - u)), hy = r3(e.y + 4.6 - 4 * u); return { lines: [{ p: [e.x + 1, e.y + 6.6, e.x + 2, e.y + 4.6, e.x + 4.6, e.y + 4.4, e.x + 6.2, e.y + 6.6], smooth: true }, { p: [e.x + 4.6, e.y + 4.8, r3(hx + 1), r3((hy + e.y + 5) / 2), hx, hy], smooth: true }, { p: [e.x + 3, e.y + 6.6, e.x + 3, e.y + 11] }, { p: [e.x + 4.3, e.y + 6.6, e.x + 4.3, e.y + 11] }], ...(u < .1 && { sound: { x: e.x + 3.5, y: e.y + 3.6, k: 'snore', rate: .35, amp: .8 } }) }; },
+    light: e => ({ up: r3(e.up), awake: e.wake > 0 }),
+  },
+  heronWing: { echo: e => e.spread > .1 ? { lines: [{ p: [r3(51 - 8 * e.spread), e.y, r3(51 + 8 * e.spread), e.y] }, ...[-1, 1].flatMap(d => [2, 4, 6].map(k => ({ p: [r3(51 + d * k * e.spread), e.y + .1, r3(51 + d * (k + 1.2) * e.spread), e.y + .55], w: .06 })))] } : null, light: e => e.spread > .02 ? { spread: r3(e.spread), shiver: e.shiver } : null },
 });
 const heronPts = (e: Ent) => [[.1, 2.3], [.7, 1.7], [1.3, 1.7], [1.35, 1.2], [1.1, .7], [1.3, .25], [1.6, .15], [2.3, .3], [1.6, .4], [1.4, .8], [1.65, 1.3], [1.6, 2], [1.2, 2.4], [.1, 2.3]].flatMap(([x, y]) => [r3(e.x + 2 - x), r3(e.y + y)]);
 const ringPts = (x: number, y: number, r: number) => { const p: number[] = []; for (let i = 0; i < 10; i++) p.push(r3(x + Math.cos(i * .628) * r), r3(y + Math.sin(i * .628) * r)); return p; };
