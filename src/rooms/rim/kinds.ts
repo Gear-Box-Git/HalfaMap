@@ -58,10 +58,10 @@ defineKinds({
       else { lines.push(archLine(x + .32, y + .4, w - .64, h - .4, { dash: true })); if (e.inside === 2) lines.push({ p: [x + .45, y + h, x + .5, y + h - .7, x + w / 2, y + h - 1.05, x + w - .5, y + h - .7, x + w - .45, y + h], smooth: true }); }
       return { lines, ...(e.inside === 2 && e.heard > 0 && { sound: { x: x + w / 2, y: y + .8, k: 'breath', rate: .45, amp: .45 } }), ...(e.pull > 0 && { hot: true, always: true }) };
     },
-    light: e => ({ hue: e.hue, open: e.open, pull: Math.round((e.pull ?? 0) * 20) / 20, what: e.open > 0 ? e.right ? e.inside === 2 ? 'pup' : 'way' : ['rock', 'pots', 'pup'][e.inside] : '', cross: !!(e.open > 0 && !e.right) }),
+    light: e => ({ hue: e.hue, open: e.open, pull: Math.round((e.pull ?? 0) * 20) / 20, what: e.open > 0 ? e.right ? e.inside === 2 ? 'rimPup' : 'way' : ['rock', 'pots', 'rimPup'][e.inside] : '', cross: !!(e.open > 0 && !e.right) }),
   },
   doorsign: { light: e => ({ lit: (e.lit ?? 0) > 0, cross: e.cross, sleeper: e.sleeper }) },
-  pup: { echo: e => ({ lines: [ring(e.x + e.w / 2, e.y + e.h / 2, e.w / 2)], sound: { x: e.x + e.w / 2, y: e.y, k: 'chime', rate: .8, amp: .3 } }), light: e => ({ n: e.n ?? 0 }) },
+  rimPup: { echo: e => ({ lines: [ring(e.x + e.w / 2, e.y + e.h / 2, e.w / 2)], sound: { x: e.x + e.w / 2, y: e.y, k: 'chime', rate: .8, amp: .3 } }), light: e => ({ n: e.n ?? 0 }) },
   archway: { echo: e => ({ lines: [archLine(e.x, e.y, e.w, e.h)] }), light: () => ({}) },
   // ---- The Two Levers --------------------------------------------------------------
   lever: { echo: e => ({ lines: [ring(e.x + e.w / 2, e.y + e.h - .25, .25), { p: [e.x + e.w / 2, e.y + e.h - .3, e.x + e.w / 2 + (e.on ? .55 : -.45), e.y + .15] }], hot: !!e.on, always: !!e.on }), light: e => ({ on: !!e.on }) },

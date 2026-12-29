@@ -29,6 +29,10 @@ export class View {
   private motes: Record<Who, Mote[]> = { pom: [], wick: [] }; private seen = 0;
   /** 0 split … 1 joined, eased. */
   private join = 0;
+  /** Where each half was last drawn, for mouse aiming. */
+  private spots: Partial<Record<Who, { X: number; px: number; cam: Cam }>> = {};
+  /** A world point on a player's half, as a fraction of the canvas. */
+  screen(who: Who, x: number, y: number): { x: number; y: number } | null { const s = this.spots[who]; return s ? { x: (s.X + (x - s.cam.x) * s.px) / this.canvas.width, y: (y - s.cam.y) * s.px / this.canvas.height } : null; }
   t = 0; o: ViewOptions = { calm: false, contrast: false, text: 1, show: 'both' };
   constructor(el: HTMLCanvasElement) { this.canvas = el; this.c = el.getContext('2d', { alpha: false })!; }
 
@@ -97,6 +101,7 @@ export class View {
     }
   }
   private echoHalf(g: Game, P: PomScene, X: number, Y: number, W: number, H: number, px: number, cam: Cam, over: boolean, fog = false) {
+    this.spots.pom = { X, px, cam }; if (fog) this.spots.wick = this.spots.pom;
     const c = this.c, vw = W / px, vh = H / px, [ie, i] = this.ink, [me, m] = this.mask, w = Math.ceil(W), h = Math.ceil(H);
     if (ie.width !== w || ie.height !== h) { ie.width = w; ie.height = h; } const mw = Math.ceil(w / 3), mh = Math.ceil(h / 3); if (me.width !== mw || me.height !== mh) { me.width = mw; me.height = mh; }
     this.maskEchoes(m, P, cam, vw, vh, fog);
@@ -173,6 +178,7 @@ export class View {
   }
   private rc(g: Game): RC { return { t: this.t, pal: PALETTES[g.def.place], calm: this.o.calm, contrast: this.o.contrast, place: g.def.place }; }
   private lightHalf(g: Game, K: WickScene, X: number, Y: number, W: number, H: number, px: number, cam: Cam, dt: number, over: boolean) {
+    this.spots.wick = { X, px, cam };
     const c = this.c, vw = W / px, vh = H / px, L = g.level, r = this.rc(g), pal = r.pal;
     c.save(); c.setTransform(px, 0, 0, px, X, Y); c.beginPath(); c.rect(0, 0, vw, vh); c.clip();
     const s2 = g.def.id.charCodeAt(g.def.id.length - 1);

@@ -45,7 +45,7 @@ const room: RoomDef = {
     b.add('flags', 7.6, 2.6, 12, 2, { s: 0 }); b.add('flags', 22, 1.8, 9, 1.3, { s: 2 }); b.add('flags', 31, 1.6, 11, 1.8, { s: 3 }); b.add('flags', 49, 1.8, 16, 2.2, { s: 1 }); b.add('flags', 67.5, 2, 12, 2.2, { s: 2 });
     [[3.4, 6], [23.6, 5.4], [46.4, 5.4]].forEach(([x, y], k) => b.add('doorsign', x, y, k ? 3.6 : 2.2, 2, { id: 'sign' + k, needBeam: true, cross: f.hues[k][f.cross[k]], sleeper: f.sleeper[k] }));
     SPOTS.forEach((row, k) => row.forEach(([x, y], i) => b.add('odoor', x, y - H, W, H, { id: `d${k}${i}`, wall: k, spot: i, inside: f.inside[k][i], hue: f.hues[k][i], right: right(f, k, i), open: 0, pull: 0, heard: 0, t: 0 })));
-    [72.9, 73.9, 78.2].forEach((x, i) => b.add('pup', x, 11.1, .9 + (i % 2) * .15, .9, { n: i }));
+    [72.9, 73.9, 78.2].forEach((x, i) => b.add('rimPup', x, 11.1, .9 + (i % 2) * .15, .9, { n: i }));
     b.vars = { wall: 0, answer: [0, 1, 2].map(k => f.inside[k].findIndex((_, i) => right(f, k, i))), busy: '', turn: 0, wrong: 0 };
   },
   onUse(g, e, who) {                                                  // Pom can also just knock and listen

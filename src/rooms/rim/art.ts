@@ -130,7 +130,7 @@ defineArt({
         c.save(); arch(0); c.clip(); const cx = x + R, fy = y + h;
         if (v.what === 'rock') { c.fillStyle = r.pal.rock; c.fillRect(x, y, w, h); for (let j2 = 0; j2 < 7; j2++) for (let i = 0; i < 3; i++) { rr(c, x + i * .8 - (j2 % 2) * .4 + .03, y + j2 * .42, .74, .37, .08); c.fillStyle = i + j2 & 1 ? r.pal.rockLit : '#2a6b63'; c.fill(); } line(c, [cx - .28, y + 1.3, cx - .28, y + 1.42], COL.cream, .1); line(c, [cx + .28, y + 1.3, cx + .28, y + 1.42], COL.cream, .1); line(c, [cx - .3, y + 1.8, cx, y + 1.72, cx + .3, y + 1.8], COL.cream, .08, true); }
         else if (v.what === 'pots') { for (const [ox, oy, q, h2] of [[-.45, .02, .34, 'coral'], [.4, .04, .38, 'teal'], [-.02, .62, .36, 'yellow'], [-.3, 1.12, .24, 'cream'], [.3, 1.2, .22, 'coral']] as const) { const wob = sway(r, 14, .03) * v.open; rr(c, cx + ox - q + wob, fy - oy - q * 1.5, q * 2, q * 1.5, q * .5); c.fillStyle = HUE[h2]; c.fill(); rr(c, cx + ox - q * 1.1 + wob, fy - oy - q * 1.6, q * 2.2, q * .36, .08); c.fillStyle = HUE_DARK[h2]; c.fill(); } line(c, [cx + .75, fy, cx + .3, y + .5], COL.wood, .09); }
-        else { if (v.what === 'way' || !v.cross) { const g = c.createLinearGradient(0, y, 0, fy); g.addColorStop(0, '#fff3cf'); g.addColorStop(1, '#ffc98a'); c.fillStyle = g; c.fillRect(x, y, w, h); for (let i = 0; i < 4; i++) { c.fillStyle = 'rgba(200,120,90,' + (.18 + i * .1) + ')'; c.fillRect(x, fy - .22 * (4 - i), w, .22); } } if (v.what === 'pup') pup(c, cx, fy, .95, r, Math.round(x), { cross: v.cross }); }
+        else { if (v.what === 'way' || !v.cross) { const g = c.createLinearGradient(0, y, 0, fy); g.addColorStop(0, '#fff3cf'); g.addColorStop(1, '#ffc98a'); c.fillStyle = g; c.fillRect(x, y, w, h); for (let i = 0; i < 4; i++) { c.fillStyle = 'rgba(200,120,90,' + (.18 + i * .1) + ')'; c.fillRect(x, fy - .22 * (4 - i), w, .22); } } if (v.what === 'rimPup') pup(c, cx, fy, .95, r, Math.round(x), { cross: v.cross }); }
         c.restore();
       }
       // the door itself swings away on its left edge
@@ -152,7 +152,7 @@ defineArt({
       }
     },
   },
-  pup: { z: 2, draw(c, v, r) { const hop = r.calm ? 0 : Math.abs(Math.sin(r.t * 3 + v.n)) * .25; pup(c, v.x + v.w / 2, v.y + v.h - hop, v.w * .8, r, v.n); } },
+  rimPup: { z: 2, draw(c, v, r) { const hop = r.calm ? 0 : Math.abs(Math.sin(r.t * 3 + v.n)) * .25; pup(c, v.x + v.w / 2, v.y + v.h - hop, v.w * .8, r, v.n); } },
   archway: { z: -2, draw(c, v, r) { const { x, y, w, h } = v, R = w / 2; for (const [g, f] of [[.24, r.pal.rockLit], [0, '#07201f']] as const) { c.beginPath(); c.moveTo(x - g, y + h); c.lineTo(x - g, y + R); c.arc(x + R, y + R, R + g, Math.PI, 0); c.lineTo(x + w + g, y + h); c.closePath(); c.fillStyle = f; c.fill(); if (g) brush(c, x - .3, y - .3, w + .6, h + .3, x, '#fff', '#000', 24); } } },
   // ---- The Two Levers
   lever: {
