@@ -84,7 +84,7 @@ function enter(id: string) {
 }
 /** A room has appeared, here or from the host. */
 function began(def: RoomDef) {
-  seenFx = 0; hud.visible(true); sceneCap.classList.remove('on'); const s = stopAt(def.id), opening = def.id === 'rim-1' && !(save ?? guestSave)?.done.includes('rim-1'); stop = s; ctl.release(); hud.fresh();
+  seenFx = 0; hud.visible(true); sceneCap.classList.remove('on'); const s = stopAt(def.id), opening = def.id === 'rim-1' && !(save ?? guestSave)?.done.includes('rim-1'); stop = s; ctl.release(); hud.fresh(); trySharper();
   hud.say(def.name, h('small', '', s.kind === 'fog' ? 'Pom hums, Wick steers' : s.kind === 'camp' ? 'Rest a while' : opening ? 'Get to the glowing door, both of you' : PLACE_NAMES[s.place])); if (opening) hud.linger(8);
 }
 function playScene(id: string) {
@@ -157,7 +157,7 @@ async function copyText(t: HTMLTextAreaElement): Promise<boolean> { t.select(); 
 const textPage = (title: string, text: string) => (): Page => { const t = area(text, true), note = h('p', ''); note.setAttribute('role', 'status'); return { title, body: [t, note], items: [{ label: 'Copy', primary: true, on: async () => { note.textContent = await copyText(t) ? 'Copied.' : 'Could not copy. Select the text and copy it yourself.'; } }, { label: 'Back', on: () => menu.back() }] }; };
 const restorePage = (): Page => {
   const t = area(), note = h('p', '', 'Paste the copied text. It goes into an empty journey.'); note.setAttribute('role', 'status');
-  return { title: 'Restore from text', body: [note, t], items: [{ label: 'Restore', primary: true, on: async () => {
+  return { title: 'Restore from text', top: true, body: [note, t], items: [{ label: 'Restore', primary: true, on: async () => {
     const n = SLOTS.find(n => listed[n - 1]?.state === 'empty'); if (!n) { note.textContent = 'All three journeys are in use. Erase one first.'; return; }
     const s = saves.import(t.value, n); if (!s) { note.textContent = 'That text is not complete. Copy all of it and try again.'; return; }
     if (!await saves.save(s)) { note.textContent = 'This could not be saved here.'; return; } await refresh(); t.value = ''; note.textContent = `Restored as journey ${n}.`;
@@ -216,7 +216,7 @@ function hostPage(): Page {
 async function hostStart(n: Slot) {
   openSlot(n); first = set.first; mode = 'host'; hostNote = ''; wireHost(); menu.push(hostPage);
   try { const x = await host({}); if (mode !== 'host' || !hs) { x.close(); return; } hosting = x; x.onCodes = () => { if (!hs?.connected) menu.render(true); }; x.onProblem = m => { hostNote = m; if (!hs?.connected) menu.render(true); }; x.onGuest = l => hs?.attach(l); menu.render(true); }
-  catch (e) { menu.push(() => ({ title: 'Could not start', body: [(e as Error).message, 'You can still connect by hand.'], items: [{ label: 'Back', primary: true, on: toTitle }], back: toTitle })); }
+  catch (e) { menu.push(() => ({ title: 'Could not start', body: [(e as Error).message], items: [{ label: 'Connect by hand', primary: true, on: () => { toTitle(); menu.push(twoPage); menu.push(handPage); } }, { label: 'Try again', on: () => { toTitle(); menu.push(twoPage); void hostStart(n); } }, { label: 'Back', on: toTitle }], back: toTitle })); }
 }
 function wireHost() {
   hs = new HostSync(anyRoom); const s = hs; let started = false;
@@ -241,9 +241,9 @@ function theyAsk(title: string, body: string, yes: string, go: () => void) {
 const lostPage = (): Page => ({ title: 'Your friend has dropped out', body: ['The room is waiting exactly as it was. When they come back, it carries on.', ...(hosting?.codes.lan ? [h('div', 'code', hosting.codes.lan)] : []), ...(hosting?.codes.net ? [h('div', 'code', hosting.codes.net)] : [])], items: [...(hosting ? [] : [{ label: 'Connect by hand again', primary: true, on: () => void offerByHand(l => { if (hs) hs.attach(l); else l.close(); }) }]), { label: 'Save and leave', on: () => void leave() }], back: () => {} });
 const theyPaused = (): Page => ({ title: 'Paused', body: ['Your friend pressed pause.'], items: [{ label: 'Carry on', primary: true, on: () => setPause(false) }], back: () => setPause(false) });
 const joinPage = (): Page => {
-  const i = h('input'); i.type = 'text'; i.placeholder = 'Code'; i.value = set.lastCode; i.autocomplete = 'off'; i.spellcheck = false; i.setAttribute('aria-label', 'Code'); const note = h('p', '', 'Capitals and dashes do not matter.');
+  const i = h('input'); i.type = 'text'; i.placeholder = 'Code'; i.value = set.lastCode; i.autocomplete = 'off'; i.spellcheck = false; i.setAttribute('aria-label', 'Code'); const note = h('p', '', 'Type the code your friend reads out. Capitals and dashes do not matter.');
   const go = async () => { note.textContent = 'Looking for your friend…'; const code = i.value; try { const l = await join(code); set.lastCode = code; keepSettings(); joinCode = code; guestStart(l); } catch (e) { note.textContent = (e as Error).message; } };
-  i.onkeydown = e => { if (e.key === 'Enter') void go(); }; return { title: 'Join a game', body: [note, i], items: [{ label: 'Join', primary: true, on: go }, { label: 'Back', on: () => menu.back() }] };
+  i.onkeydown = e => { if (e.key === 'Enter') void go(); }; return { title: 'Join a game', top: true, body: [note, i], items: [{ label: 'Join', primary: true, on: go }, { label: 'Back', on: () => menu.back() }] };
 };
 const waiting = (t: string): (() => Page) => () => ({ title: 'Together', body: [t], items: [{ label: 'Leave', on: toTitle }], back: () => {} });
 function guestStart(l: Link) {
@@ -276,21 +276,21 @@ async function offerByHand(use: (l: Link) => void) {
     try { const o = await manualOffer(), t = area(o.text, true), r = area(), note = h('p', '', '2. Paste what they send back:');
       menu.push(() => ({ title: 'Starting by hand', body: [h('p', '', '1. Send this to your friend:'), t, note, r], items: [{ label: 'Copy the first text', on: () => { t.select(); void navigator.clipboard?.writeText(o.text).catch(() => document.execCommand('copy')); } }, { label: 'Connect', primary: true, on: async () => { note.textContent = 'Connecting…'; try { const l = await manualAccept(o, r.value); use(l); } catch (e) { note.textContent = (e as Error).message; } } }, { label: 'Back', on: () => { o.cancel(); menu.back(); } }] }));
     } catch (e) { hud.visible(true); hud.say((e as Error).message); } }
-const handPage = (): Page => ({ title: 'Connect by hand', body: ['Works without any meeting service. Send the long texts by message or email.'], items: [
+const handPage = (): Page => ({ title: 'Connect by hand', body: ['For when codes do not work. You each send the other one long text, by message or email.'], items: [
   { label: 'I am starting the game', on: () => void offerByHand(l => { openSlot((listed[set.slot - 1]?.state === 'newer' ? 1 : set.slot) as Slot); first = set.first; mode = 'host'; wireHost(); hs!.attach(l); }) },
-  { label: 'I am joining', on: () => menu.push(() => { const a = area(), b = area('', true), note = h('p', '', '1. Paste the text from your friend:'); let mine: Answer | null = null; return { title: 'Joining by hand', body: [note, a, h('p', '', '2. Send this back to them:'), b], items: [{ label: 'Make my reply', primary: true, on: async () => { try { mine?.cancel(); const r = mine = await manualAnswer(a.value); b.value = r.text; b.select(); void navigator.clipboard?.writeText(r.text).catch(() => {}); note.textContent = 'Reply copied. Send it, then wait here.'; const l = await r.link; joinCode = ''; guestStart(l); } catch (e) { note.textContent = (e as Error).message; } } }, { label: 'Back', on: () => { mine?.cancel(); menu.back(); } }] }; }) },
+  { label: 'I am joining', on: () => menu.push(() => { const a = area(), b = area('', true), note = h('p', '', '1. Paste the text from your friend:'); let mine: Answer | null = null; return { title: 'Joining by hand', top: true, body: [note, a, h('p', '', '2. Send this back to them:'), b], items: [{ label: 'Make my reply', primary: true, on: async () => { try { mine?.cancel(); const r = mine = await manualAnswer(a.value); b.value = r.text; b.select(); void navigator.clipboard?.writeText(r.text).catch(() => {}); note.textContent = 'Reply copied. Send it, then wait here.'; const l = await r.link; joinCode = ''; guestStart(l); } catch (e) { note.textContent = (e as Error).message; } } }, { label: 'Back', on: () => { mine?.cancel(); menu.back(); } }] }; }) },
   { label: 'Back', on: () => menu.back() }] });
 
 const { settings, controls } = settingsPages(set, keepSettings, menu, ctl);
 
 // pause
 function setPause(on: boolean) { if (online()) { const s = (hs ?? gs)!; if (s.game && s.connected) s.setPaused(on); else if (on) menu.show(pausePage); else menu.close(); } else { paused = on; if (on) menu.show(pausePage); else menu.close(); } ctl.release(); }
-const phrasebook = (): Page => { const box = h('div', 'words'); for (let w = 1; w <= 12; w++) box.append(words().includes(w) ? h('div', 'word', wordCard(w, 'pom', 38), WORDS[w]!.name, wordCard(w, 'wick', 38)) : h('div', 'word no', '?')); return { title: 'Phrasebook', wide: true, body: ['Pom sings a word, Wick blinks it. Hold “Say a word” and choose with left and right.', box], items: [{ label: 'Back', primary: true, on: () => menu.back() }] }; };
+const phrasebook = (): Page => { const box = h('div', 'words'); for (let w = 1; w <= 12; w++) box.append(words().includes(w) ? h('div', 'word', wordCard(w, 'pom', 38), WORDS[w]!.name, wordCard(w, 'wick', 38)) : h('div', 'word no', '?')); return { title: 'Phrasebook', wide: true, body: [h('p', '', 'Pom sings a word, Wick blinks it. Hold ', ...keycaps([...new Set((online() ? [first] : ['pom', 'wick'] as Who[]).flatMap(w => ctl.caps(deviceFor(w), 'say')))]), ', choose with left and right, then let go.'), box], items: [{ label: 'Back', primary: true, on: () => menu.back() }] }; };
 const keepsakePage = (): Page => { const box = h('div', 'words'), own = (mode === 'guest' ? guestSave : save)?.keepsakes ?? []; for (let i = 0; i < 15; i++) { if (own.includes(i)) { const [el, c] = makeCanvas(140, 140); c.translate(70, 70); drawKeepsake(c, i, 0, 0, 110); el.style.width = '70px'; box.append(h('div', 'word', el, cap(KEEPSAKES[i]))); } else box.append(h('div', 'word no', '?')); } return { title: 'Keepsakes', wide: true, body: ['Fifteen small lost things. They come out to play at campfires.', box], items: [{ label: 'Back', primary: true, on: () => menu.back() }] }; };
 /** Every button, for whoever is playing. */
 const howPage = (): Page => {
   const card = (w: Who) => { const d = deviceFor(w); return h('div', 'card ' + w, h('h3', '', `${cap(w)}, ${deviceName(d).toLowerCase()}`), howLines(d, w, { solo: mode === 'solo', words: true })); };
-  return { title: 'Which button is which', two: true, body: [h('div', 'cards', ...(online() ? [card(first)] : [card('pom'), card('wick')])), h('p', '', 'Pom: hold hum longer to call, longer still to shout, and press down to swallow it. ', h('b', '', 'Lean in: '), 'stand together and both hold ', ...keycaps(leanCaps()), '. For five seconds you see both halves.')], items: [{ label: 'Change the controls', on: () => menu.push(controls) }, { label: 'Back', primary: true, on: () => menu.back() }] };
+  return { title: 'Which button is which', two: true, body: [h('div', 'cards', ...(online() ? [card(first)] : [card('pom'), card('wick')])), h('p', '', 'Pom: hold hum longer to call, longer still to shout, and press down to stop without a sound. ', h('b', '', 'Lean in: '), 'stand together and both hold ', ...keycaps(leanCaps()), '. For five seconds you see both halves.')], items: [{ label: 'Change the controls', on: () => menu.push(controls) }, { label: 'Back', primary: true, on: () => menu.back() }] };
 };
 const pausePage = (): Page => { const room = !scene; return { title: room ? 'Paused: ' + stop.name : 'Paused', two: true, items: [
   { label: 'Carry on', primary: true, on: () => setPause(false) },
@@ -374,7 +374,7 @@ function listenTo(g: Game) {                                     // sounds and c
     if (side !== 'wick' && f.to !== 'wick') { const t = captionFor(f.t, f.v, f.s); hud.heard(f.t, f.v, t && d < 30 ? (d > 7 ? (f.x < s.pom.x ? '← ' : '') + t + (f.x > s.pom.x ? ' →' : '') : t) : null); }
   }
   seenFx = Math.max(seenFx, s.fxN);
-  const l = side === 'wick' ? [] : pomScene(g).items.flatMap((v, k) => v.sound ? [{ id: v.sound.k + k, k: v.sound.k, rate: v.sound.rate, amp: v.sound.amp, pan: Math.max(-.8, Math.min(.8, (v.sound.x - s.pom.x) / 10)), gain: Math.max(0, 1 / (1 + (Math.hypot(v.sound.x - s.pom.x, v.sound.y - s.pom.y) / 7) ** 2) - .03) }] : []);
+  const nth: Record<string, number> = {}, l = side === 'wick' ? [] : pomScene(g).items.flatMap(v => v.sound ? [{ id: v.sound.k + (nth[v.sound.k] = (nth[v.sound.k] ?? 0) + 1), k: v.sound.k, rate: v.sound.rate, amp: v.sound.amp, pan: Math.max(-.8, Math.min(.8, (v.sound.x - s.pom.x) / 10)), gain: Math.max(0, 1 / (1 + (Math.hypot(v.sound.x - s.pom.x, v.sound.y - s.pom.y) / 7) ** 2) - .03) }] : []);
   sound.loops(paused ? [] : l);
   const mood = Math.max(0, ...s.ents.filter(e => e.k === 'grumble').map(e => e.mood ?? 0));
   sound.setListener(side); sound.setMood({ mode: g.def.id === 'den-6' ? 'ride' : g.def.id === 'bell-6' && s.vars.joined ? 'bell' : g.def.id.startsWith('camp') ? 'camp' : g.def.mode === 'fog' ? 'fog' : 'room', place: g.def.place, tension: mood === 2 ? 1 : mood * .4, closeness: JOURNEY.indexOf(stop) / JOURNEY.length });
@@ -423,6 +423,9 @@ function step(dt: number) {
 }
 /** Automatic picture detail: if frames keep running late, draw a little smaller. */
 let smaller = false;
+/** Something else may have slowed the computer for a moment, so a new room tries one size larger, twice at most. */
+let retries = 2;
+function trySharper() { if (light < 1 && slow < .02 && retries > 0) { retries--; light = Math.min(1, light / .85); smaller = true; } }
 function watchSpeed(ms: number, dt: number) { if (set.detail !== 'auto' || fast > 1) return; slow = slow * .97 + (ms > 13 || dt > .022 ? 1 : 0) * .03; if (slow > .6 && light > .5) { light *= .85; slow = 0; smaller = true; } }
 /** Someone looked away: wait for them, unless a friend elsewhere is still playing. */
 const lookedAway = () => { if (current() && !paused && !online() && !menu.open) setPause(true); };

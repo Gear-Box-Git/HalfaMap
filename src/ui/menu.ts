@@ -7,7 +7,7 @@ export interface Item {
   /** Shown at the end of the row. With `step`, left and right change it. */
   value?: () => string; step?: (d: 1 | -1) => void;
 }
-export interface Page { title?: string; body?: (Node | string)[]; items: Item[]; back?: () => void; cls?: string; wide?: boolean; /** Items side by side where there is room. */ two?: boolean }
+export interface Page { title?: string; body?: (Node | string)[]; items: Item[]; back?: () => void; cls?: string; wide?: boolean; /** Start at the first thing rather than the main button. */ top?: boolean; /** Items side by side where there is room. */ two?: boolean }
 const KEYPAD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 
 const steps = new WeakMap<Element, (d: 1 | -1) => void>();
@@ -40,7 +40,7 @@ export class Menus {
       list.append(b);
     }
     box.append(list); this.root.append(box);
-    const all = this.items(); (all[Math.min(at, all.length - 1)] ?? all.find(e => e.classList.contains('primary')) ?? all[0] ?? box).focus({ preventScroll: at < 0 });
+    const all = this.items(); (all[Math.min(at, all.length - 1)] ?? (page.top ? all[0] : undefined) ?? all.find(e => e.classList.contains('primary')) ?? all[0] ?? box).focus({ preventScroll: at < 0 });
   }
   private items(): HTMLElement[] { return [...this.root.querySelectorAll<HTMLElement>('button:not(:disabled),input,textarea')]; }
   nav(m: 'left' | 'right' | 'up' | 'down' | 'ok' | 'back') {

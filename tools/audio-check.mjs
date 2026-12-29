@@ -1,5 +1,5 @@
 // Measures the sound, since a machine cannot listen. Renders music, places, effects, loops and the bell offline in Chromium.
-//   NODE_PATH=$(npm root -g) node tools/audio-check.mjs [--only music,fx,pitch,mix,loops,bell,live] [--spec] [--v]
+//   NODE_PATH=$(npm root -g) node tools/audio-check.mjs [--only music,moves,fx,pitch,mix,loops,bell,live] [--spec] [--v]
 // --spec also writes shots/audio/*.wav and spectrogram pictures. Exits 1 if any check fails.
 import { createRequire } from 'node:module'; import { mkdirSync, writeFileSync } from 'node:fs'; import { execFileSync } from 'node:child_process'; import * as esbuild from 'esbuild'; import http from 'node:http';
 let chromium; try { ({ chromium } = await import('playwright')); } catch { ({ chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright')); }
@@ -46,6 +46,15 @@ if (on('music')) {
     console.log('  tension', n.padEnd(7), 'rms before/after', s[0].rms, s[2].rms);
   }
   const off = await run(12, [[0, 'setMood', mood('room', 0)], [4, 'setMood', mood('off')]], {}, 10.5); ok(off.rms < -70, 'off is silent', off);
+}
+if (on('moves')) {                                        // going from one place to the next: no click, no lurch, no hole
+  console.log('changes of music');
+  for (const [n, a, b, extra] of [['room to fire', mood('room', 0), mood('camp', 0), []], ['fire to fog', mood('camp', 1), mood('fog', 1), []], ['fog to room', mood('fog', 1), mood('room', 2), []], ['room to ride', mood('room', 3), mood('ride', 3), []], ['room to bell', mood('room', 4), mood('bell', 4), []], ['bell to epilogue', mood('bell', 4), mood('epilogue', 4), []], ['title to opening', mood('title'), mood('opening'), []], ['pausing beside a sleeper', mood('room', 3), mood('room', 3), [[1, 'loops', [{ id: 'a', k: 'breath', rate: .3, amp: 1, pan: 0, gain: 1 }, { id: 'b', k: 'click', rate: 2, amp: .8, pan: .4, gain: .8 }]], [20, 'loops', []], [21, 'loops', [{ id: 'a', k: 'breath', rate: .3, amp: 1, pan: 0, gain: 1 }]]]], ['settings', mood('room', 1), mood('room', 1), [[20, 'setVolumes', { master: .2, music: 1, effects: .9, ambience: .7 }], [21, 'setVolumes', { master: 1, music: .7, effects: .9, ambience: .7 }]]]]) {
+    // a click is one sample-sized step far above the steps around it, so look at the sharpest bend in the wave in every 5 ms
+    const s = await p.evaluate(async ([a, b, extra]) => { const r = await render(30, [[0, 'setMood', a], [20, 'setMood', b], ...extra], {}), bend = (f, t) => { let m = 0; for (let i = f * SR | 0; i < t * SR; i++) for (const x of [r.L, r.R]) m = Math.max(m, Math.abs(x[i + 1] - 2 * x[i] + x[i - 1])); return m; }; return { before: +bend(4, 19.9).toFixed(4), during: +bend(19.95, 24).toFixed(4), a: stats(r, 5, 19), m: stats(r, 20, 24), z: stats(r, 24, 30) }; }, [a, b, extra]);
+    console.log('  ' + n.padEnd(26), `sharpest bend ${s.before} then ${s.during}   loudness ${s.a.rms}, ${s.m.rms}, ${s.z.rms}`);
+    ok(s.during < Math.max(.03, s.before * 2.5), n + ' has no click', s); ok(s.m.gap < 1 && s.m.peak < Math.max(s.a.peak, s.z.peak) + 6, n + ' has no hole or lurch', s.m);
+  }
 }
 if (on('fx')) {
   console.log('effects'); const names = await p.evaluate('FX_NAMES'), list = [];

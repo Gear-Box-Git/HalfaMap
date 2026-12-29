@@ -18,7 +18,9 @@ export interface HudInfo {
 }
 export function wordChip(w: number, size = 34): HTMLElement { const r = 2, [el, c] = canvas(size * r, size * r); el.style.width = el.style.height = size + 'px'; wordIcon(c, w, size * r / 2, size * r / 2, size * r * .4, '#f6efdc'); el.setAttribute('aria-hidden', 'true'); return el; }
 export function wordCard(w: number, side: Who, px = 46): HTMLElement { const [el, c] = canvas(px * 3.2 * 2, px * 1.7 * 2); c.scale(px * 2, px * 2); drawWord(c, w, 1.6, .7, 1, side); el.style.width = px * 3.2 + 'px'; el.style.height = px * 1.7 + 'px'; el.setAttribute('role', 'img'); el.setAttribute('aria-label', `${WORDS[w]?.name}, ${side === 'pom' ? 'sung' : 'blinked'}`); return el; }
-export const keycaps = (caps: string[]) => caps.map(c => h('kbd', '', c));
+export const keycaps = (caps: string[]) => caps.map(c => { const k = h('kbd', SPECK[c] ? 'speck' : '', c); if (SPECK[c]) k.setAttribute('aria-label', SPECK[c]); return k; });
+/** Keys printed with a mark too small to tell apart unless it is drawn large. */
+const SPECK: Record<string, string> = { '.': 'dot', ',': 'comma', ';': 'semicolon', "'": 'quote mark', '`': 'backtick' };
 
 const CALL = .28, SHOUT = .85, CAPTION = 3.6, STUCK = 25;      // seconds without a step forward before leaning in is offered: it is for when talking has not been enough
 class Half {

@@ -119,10 +119,11 @@ export class Sound {
   private duck(now: number, to: number, hold: number) {
     const g = this.bus.duck.gain; if (now + hold < this.duckTill) return; this.duckTill = now + hold; g.cancelScheduledValues(now); g.setTargetAtTime(to, now, .05); g.setTargetAtTime(1, now + hold, .55);
   }
+  private visits = 0;                                    // so that music which starts over, after a fire or a fog, starts differently
   private restage(now: number) {
     const M = this.mood, c = this.c!, d = FADE[M.mode] ?? 2.6; this.bus.quiet.gain.setTargetAtTime(1, now, .6);
     for (const p of this.players) if (p.dead === Infinity) { p.out.gain.cancelScheduledValues(now); p.out.gain.setTargetAtTime(0, now, d / 4); p.dead = now + d * 1.7; }
-    if (M.mode !== 'off') { const out = c.createGain(); out.gain.value = 0; out.gain.setTargetAtTime(1, now, d / 4); out.connect(this.bus.duck); this.players.push({ out, mode: M.mode, place: M.place, bar: 0, next: now + (this.players.length ? d * .55 : .15), seed: this.seed + M.place * 7, dead: Infinity }); }
+    if (M.mode !== 'off') { const out = c.createGain(); out.gain.value = 0; out.gain.setTargetAtTime(1, now, d / 4); out.connect(this.bus.duck); this.players.push({ out, mode: M.mode, place: M.place, bar: 0, next: now + (this.players.length ? d * .55 : .15), seed: this.seed + M.place * 7 + (M.mode === 'room' ? 101 * this.visits++ : 0), dead: Infinity }); }
     const name = toneFor(M.mode, M.place); if (name !== this.airName) { for (const a of this.airs) if (a.dead === Infinity) a.fade(now, 4); if (name) this.airs.push(new Air(this.y, name, this.bus.airTone, now, this.seed * 3 + M.place)); this.airName = name; }
     const s: Space = M.mode === 'fog' ? 'fog' : M.mode === 'bell' || M.mode === 'epilogue' || M.mode === 'credits' ? 4 : M.mode === 'title' ? 0 : M.mode === 'ride' ? 3 : Math.max(0, Math.min(4, M.place | 0)) as Space, cur = this.rooms.find(r => r.dead === Infinity);
     if (cur?.s !== s) {
