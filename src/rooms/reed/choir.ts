@@ -9,6 +9,8 @@ const SEAT: [number, number][] = [[7.2, 11], [9.9, 11], [12.6, 11], [24.2, 11], 
 const SWAP = [[5, 6, 7, 3, 4], [6, 3, 5, 7, 4], [4, 7, 6, 5, 3], [7, 5, 3, 4, 6]];         // who sits where after the leap
 const GATE = [20.4, 44], PERCH: [number, number][] = [[3.1, 11], [31.6, 11]];
 const HOLD = 18;
+/** In the light, or only just out of it: its colours still show, so it still counts. */
+const lit = (f: Ent) => (f.lit ?? 0) > 1.5;
 
 const voices = (p: number) => { const r = new Rng(p * 457 + 13), a = r.shuffle([1, 2, 3]); return [...a, ...r.shuffle([1, 2, 3, ...r.shuffle([1, 2, 3]).slice(1)])]; };
 const score = (w: number) => { const r = new Rng(w * 811 + 23); return { hues: [...r.shuffle(HUE5).slice(0, 3), ...r.shuffle(HUE5)], parts: [r.shuffle([0, 1, 2]), r.shuffle([3, 4, 5, 6, 7]).slice(0, 4), r.shuffle([3, 4, 5, 6, 7])] }; };
@@ -36,7 +38,7 @@ const room: RoomDef = {
     const V = g.s.vars, want = cued(g), h = g.ent('heron');
     if (!want) return;
     // A frog only sings when it is standing in the light and hears its own note.
-    const up = g.all('frog').filter(f => (f.lit ?? 0) > 3 - .5 * g.ease && f.note === n && !f.duck && Math.abs(f.x - x) < 16);
+    const up = g.all('frog').filter(f => lit(f) && f.note === n && !f.duck && Math.abs(f.x - x) < 16);
     if (up.includes(want)) {
       want.at = g.s.tick; want.hold = V.part === 2 ? HOLD * g.ease : 999; want.ring = 2;
       g.fx('pipe', want.x + .75, want.y, 'pom', n); g.fx('ring', want.x + .75, want.y - .4, 'wick');
@@ -48,7 +50,7 @@ const room: RoomDef = {
     }
     // Sung while the frog the heron wants sits in the dark: whoever has that voice perks up, but they only sing when lit.
     // Right note or not, the heron does not judge it yet: a wince here would tell a pair who had it right that they were wrong.
-    if (!((want.lit ?? 0) > 3 - .5 * g.ease) && !up.some(f => !f.hold)) {
+    if (!lit(want) && !up.some(f => !f.hold)) {
       for (const f of g.all('frog')) if (f.note === n && !f.hold && !f.duck && Math.abs(f.x - x) < 16) { f.squash = .5; f.ring = Math.max(f.ring, 1.5); g.fx('pipe', f.x + .75, f.y, 'pom', n); g.fx('squeak', f.x + .75, f.y, 'wick'); }
       return;
     }
@@ -56,7 +58,7 @@ const room: RoomDef = {
     if (silly) { silly.giggle = 1.6; g.fx('giggle', silly.x + .75, silly.y); h.mood = 'oops'; h.moodT = 1.2; }
     else {
       g.fx('unsure', h.x + 1, h.y); h.mood = 'oops'; h.moodT = 1.2;
-      if ((want.lit ?? 0) > 3 - .5 * g.ease && !want.duck && Math.abs(want.x - x) < 16) {       // wrong note: it dives, and the last singer forgets the tune
+      if (lit(want) && !want.duck && Math.abs(want.x - x) < 16) {       // wrong note: it dives, and the last singer forgets the tune
         want.duck = 2.6; want.giggle = 1; g.fx('drip', want.x + .7, want.y + 1); g.fx('giggle', want.x + .7, want.y);
         const last = g.all('frog').filter(f => f.hold > 0).sort((a, b) => b.at - a.at)[0]; if (last && V.part < 2) { last.hold = 0; last.giggle = 1; }
       }
