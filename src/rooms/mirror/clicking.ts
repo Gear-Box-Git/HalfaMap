@@ -147,7 +147,7 @@ function chase(g: Game) {
   bug.stare = seen ? bug.stare + DT : 0;
   if (seen && bug.stare <= DT * 1.5) g.fx('squeak', LAST + ax, ay, 'both');
   if (!seen || bug.stare > 5 * g.ease) bug.t += DT;
-  if (bug.t > STAY[Math.min(1, V.caught)] * g.ease) { bug.from = at; bug.on = (bug.on + 1) % 4; bug.t = -RUN; bug.stare = 0; g.fx('rustle', LAST + ax, ay, 'pom'); }
+  if (bug.t > STAY[Math.min(1, V.caught)] * Math.min(1.8, g.ease)) { bug.from = at; bug.on = (bug.on + 1) % 4; bug.t = -RUN; bug.stare = 0; g.fx('rustle', LAST + ax, ay, 'pom'); }
   const f = bug.t < 0 ? 1 + bug.t / RUN : 1; bug.x = LAST + bx + (ax - bx) * f - .45; bug.y = by + (ay - by) * f - .35;
   // light alone turns the wheel; in the dark it waits where it is
   if (!light || bug.stare > 0) return;
