@@ -152,7 +152,7 @@ defineArt({
   },
 
   // ---- den-3
-  pup: { z: 6, draw: (c, v, r) => drawPup(c, { x: v.x + .45, y: v.y + .95, face: v.face, walk: v.walk, hue: v.hue, mood: v.mood, seed: v.n + 1, s: 1.12 }, r), glow: v => v.mood === 'stare' ? { x: v.x + .45, y: v.y + .4, r: 1.6 } : null },
+  pup: { z: 6, draw: (c, v, r) => drawPup(c, { x: v.x + .45 + (v.brr && !r.calm ? Math.sin(r.t * 38) * .035 : 0), y: v.y + .95, face: v.face, walk: v.walk, hue: v.hue, mood: v.mood, seed: v.n + 1, s: 1.12 }, r), glow: v => v.mood === 'stare' ? { x: v.x + .45, y: v.y + .4, r: 1.6 } : null },
   nest: {
     z: 5, draw(c, v, r) {
       const { x, y } = v, sh = v.shake && !r.calm ? Math.sin(r.t * 30) * .04 * v.shake : 0, H = v.hue ? HUE[v.hue] : '#8a6f6c', D = v.hue ? HUE_DARK[v.hue] : '#6b5558';
@@ -162,8 +162,11 @@ defineArt({
       c.strokeStyle = '#3d2822'; c.lineWidth = .045; for (const k of [.36, .58]) { c.beginPath(); c.moveTo(x + .02 + k * .2, y + k - .06); c.quadraticCurveTo(x + 1.1, y + k + .24, x + 2.18 - k * .2, y + k - .06); c.stroke(); }
       c.fillStyle = H; c.beginPath(); c.moveTo(x - .1, y - .02); for (let i = 0; i <= 9; i++) c.quadraticCurveTo(x + .02 + (i - .5) * .24, y + .02 + Math.sin(i / 9 * Math.PI) * .12, x + .02 + i * .24, y + .06 + Math.sin(i / 9 * Math.PI) * .18); for (let i = 9; i >= 0; i--) c.quadraticCurveTo(x + .14 + i * .24, y + .48 + Math.sin(i / 9 * Math.PI) * .22, x + .02 + i * .24, y + .24 + Math.sin(i / 9 * Math.PI) * .2); c.fill();
       if (v.hue) { disc(c, x + 1.1, y + .52, .3, H); hueMark(c, v.hue, x + 1.1, y + .52, .26, 'rgba(40,14,20,.85)'); } else { disc(c, x + 1.1, y + .52, .26, D); }
+      const k = Math.max(v.warm, v.heat * .7);                                    // warmth curls up out of the wool; a cold bed has rime along its edge
+      if (k > .02 && !v.full) { const g = c.createRadialGradient(x + 1.1, y + .1, 0, x + 1.1, y + .1, 1.9); g.addColorStop(0, 'rgba(255,200,120,.85)'); g.addColorStop(1, 'rgba(255,160,90,0)'); c.globalAlpha = k * .8; c.fillStyle = g; c.fillRect(x - .9, y - 1.8, 4, 2.6); c.strokeStyle = '#fff0c8'; c.lineWidth = .09; c.lineCap = 'round'; for (let i = 0; i < 3; i++) { const q = r.calm ? .5 : (r.t * .5 + i / 3) % 1, X = x + .45 + i * .65; c.globalAlpha = k * Math.sin(q * Math.PI); c.beginPath(); c.moveTo(X, y - q * 1.1); c.quadraticCurveTo(X + .22, y - .22 - q * 1.1, X, y - .42 - q * 1.1); c.quadraticCurveTo(X - .2, y - .6 - q * 1.1, X + .04, y - .78 - q * 1.1); c.stroke(); } c.globalAlpha = 1; }
+      else if (!v.full) { c.strokeStyle = '#d5f3f4'; c.lineWidth = .05; c.lineCap = 'round'; c.globalAlpha = .75; c.beginPath(); for (let i = 0; i < 7; i++) { const X = x + .1 + i * .33, Y = y + .02 + Math.sin(i / 6 * Math.PI) * .14; c.moveTo(X - .09, Y); c.lineTo(X + .09, Y); c.moveTo(X, Y - .09); c.lineTo(X, Y + .09); } c.stroke(); c.globalAlpha = 1; }
     },
-    glow: v => v.full ? { x: v.x + 1.1, y: v.y, r: 2.6, c: '#ffcf9a' } : v.hue ? { x: v.x + 1.1, y: v.y + .3, r: 1.3 } : null,
+    glow: v => v.full ? { x: v.x + 1.1, y: v.y, r: 2.6, c: '#ffcf9a' } : v.warm > 0 ? { x: v.x + 1.1, y: v.y, r: 1.8 + v.warm * 1.4, c: '#ffb46d' } : v.hue ? { x: v.x + 1.1, y: v.y + .3, r: 1.3 } : null,
   },
   denWatcher: { z: -5, draw: (c, v, r) => drawWeary(c, v, r, { lid: v.lid, look: v.look, mouth: v.lid > .8 ? 'smile' : 'sad' }) },
 
@@ -174,12 +177,13 @@ defineArt({
       const x = v.x + .25, y = v.y, l = v.h - .5 + v.pull * .5, sw = r.calm ? 0 : Math.sin(r.t * 1.3 + x) * .04;
       c.lineCap = 'round'; c.strokeStyle = '#8f7462'; c.lineWidth = .1; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + sw, y + l * .5, x + sw, y + l - .3); c.stroke();
       c.fillStyle = HUE_DARK[v.hue]; rr(c, x + sw - .36, y + l - .42, .72, .78, .2); c.fill(); c.fillStyle = HUE[v.hue]; rr(c, x + sw - .32, y + l - .42, .64, .68, .18); c.fill(); hueMark(c, v.hue, x + sw, y + l - .08, .26, 'rgba(40,14,20,.85)');
+      if (v.knot) { c.strokeStyle = '#d9bfae'; c.lineWidth = .1; c.beginPath(); for (const s of [-1, 1]) { c.moveTo(x + sw, y + l - .75); c.bezierCurveTo(x + sw + s * .7, y + l - 1.3, x + sw + s * .8, y + l - .5, x + sw, y + l - .75); } c.stroke(); }
       c.strokeStyle = HUE[v.hue]; c.lineWidth = .06; c.beginPath(); for (const k of [-.2, 0, .2]) { c.moveTo(x + sw + k, y + l + .34); c.lineTo(x + sw + k * 1.3, y + l + .56); } c.stroke();
     }, glow: v => ({ x: v.x + .25, y: v.y + v.h - .5, r: 1.3 }),
   },
   denLever: {
     z: 2, draw(c, v) {
-      const x = v.x + .3, y = v.y + v.h; c.lineCap = 'round'; c.save(); c.translate(x, y - .3); c.rotate(v.pull ? .55 : -.4); c.strokeStyle = '#8f7462'; c.lineWidth = .15; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -.95); c.stroke(); disc(c, 0, -1.02, .2, '#d9bfae'); disc(c, -.05, -1.08, .07, '#fff3e0'); c.restore();
+      const x = v.x + .3, y = v.y + v.h; c.lineCap = 'round'; c.save(); c.translate(x, y - .3); c.rotate(v.pull ? .55 : -.4); c.strokeStyle = '#8f7462'; c.lineWidth = .15; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -.95); c.stroke(); disc(c, 0, -1.02, .2, '#d9bfae'); disc(c, -.05, -1.08, .07, '#fff3e0'); if (v.knot) { c.strokeStyle = '#d9bfae'; c.lineWidth = .08; c.beginPath(); for (const s of [-1, 1]) { c.moveTo(0, -.55); c.bezierCurveTo(s * .6, -1, s * .7, -.3, 0, -.55); } c.stroke(); } c.restore();
       c.fillStyle = '#5d4650'; c.beginPath(); c.moveTo(x - .5, y); c.quadraticCurveTo(x - .4, y - .5, x, y - .52); c.quadraticCurveTo(x + .4, y - .5, x + .5, y); c.fill(); c.strokeStyle = '#8a6f76'; c.lineWidth = .05; c.beginPath(); c.arc(x, y, .32, 3.6, 5.8); c.stroke();
     },
   },
@@ -228,6 +232,9 @@ defineArt({
       if (g > .02) { const q = c.createRadialGradient(0, 0, 0, 0, 0, 2.3); q.addColorStop(0, 'rgba(255,240,190,.9)'); q.addColorStop(.4, 'rgba(255,190,120,.5)'); q.addColorStop(1, 'rgba(255,170,110,0)'); c.globalAlpha = g * (.85 + Math.sin(r.t * 5) * .15); c.fillStyle = q; c.fillRect(-2.4, -2.4, 4.8, 4.8); c.globalAlpha = 1; }
       // a whorl of fur: tangled when sore, combed when calm
       for (let k = 0; k < 22; k++) { const a = k * .72, R = .16 + k * .036, l = .3, s = v.calm ? 1.35 : 1.35 + (hash(k * 3 + v.n) - .5) * 1.5; c.strokeStyle = g > .4 ? (k % 2 ? '#fff6d8' : '#ffdf8c') : v.calm ? '#f0b8a0' : k % 2 ? '#c9707a' : '#a14c5a'; c.lineWidth = .085; c.beginPath(); c.moveTo(Math.cos(a) * R, Math.sin(a) * R); c.quadraticCurveTo(Math.cos(a) * R + Math.cos(a + s) * l * .6, Math.sin(a) * R + Math.sin(a + s) * l * .6, Math.cos(a + .25) * R + Math.cos(a + s + .5) * l, Math.sin(a + .25) * R + Math.sin(a + s + .5) * l); c.stroke(); }
+      if (v.tuck > 0) {                                             // snug: a ring of warmth that draws in as it cools, and shivers when it is nearly gone
+        const low = v.tuck < .35, sh = low && !r.calm ? Math.sin(r.t * 30) * .05 : 0; c.translate(sh, 0); c.strokeStyle = low ? '#ff8f7d' : '#ffcf8c'; c.lineWidth = .13; c.globalAlpha = low && !r.calm ? .65 + Math.sin(r.t * 9) * .3 : .85; c.beginPath(); c.arc(0, 0, 1.08, -Math.PI / 2, -Math.PI / 2 + 6.283 * v.tuck); c.stroke(); c.globalAlpha = 1;
+      }
       if (v.calm) for (let k = 0; k < 5; k++) { const t = (r.t * .6 + k * .2) % 1; c.globalAlpha = Math.sin(t * Math.PI) * .8; disc(c, Math.sin(k * 2.4) * .8, .4 - t * 2, .07, '#ffdf8c'); }
     }, glow: v => v.glow > .05 ? { x: v.x + .9, y: v.y + .9, r: 1 + v.glow * 3, c: '#ffd08a' } : null,
   },
@@ -235,6 +242,18 @@ defineArt({
 
   // ---- den-6
   denRide: { z: 3, draw: (c, v, r) => drawRide(c, v as any, r), glow: v => ({ x: v.x + v.w / 2, y: v.y, r: 7 + v.got.length * .35, c: '#ffc890' }) },
+  howlCue: {                                                       // a great old lantern, unlit since the bell stopped
+    z: -1, glow: v => v.flash > .05 || v.glory ? { x: v.x + 1, y: v.y + 1.6, r: 2 + v.flash * 5 + v.glory * 9, c: '#ffd59a' } : { x: v.x + 1, y: v.y + 1.6, r: 1.6, c: '#8a6f76' },
+    draw(c, v, r) {
+      const x = v.x + 1, y = v.y + 1.6, k = Math.max(v.flash, v.glory), sw = r.calm ? 0 : Math.sin(r.t * 1.1) * .06; c.lineCap = 'round'; c.strokeStyle = '#8f7462'; c.lineWidth = .09; c.beginPath(); c.moveTo(x, y - 1.3); c.lineTo(x, y - 5); c.stroke();
+      if (k > .02) { const R = 4.2 + v.glory * 5, g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, 'rgba(255,240,190,.95)'); g.addColorStop(.35, 'rgba(255,200,120,.45)'); g.addColorStop(1, 'rgba(255,170,110,0)'); c.globalAlpha = k; c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2); c.globalAlpha = 1; }
+      c.save(); c.translate(x, y); c.rotate(sw); c.fillStyle = k > .3 ? '#ffe9b0' : '#8a6a58'; c.beginPath(); c.ellipse(0, 0, 1.05, 1.25, 0, 0, 7); c.fill(); c.strokeStyle = 'rgba(60,24,30,.45)'; c.lineWidth = .07; for (const o of [-.75, -.38, 0, .38, .75]) { c.beginPath(); c.ellipse(0, o, 1.03 * Math.sqrt(1 - (o / 1.25) ** 2), .12, 0, 0, 3.15); c.stroke(); }
+      c.fillStyle = '#6b4a3e'; rr(c, -.42, -1.42, .84, .26, .08); c.fill(); rr(c, -.42, 1.16, .84, .24, .08); c.fill();
+      // its sign: a dot is a quick blink, a bar is a long one, a sunburst is everybody at once
+      if (v.on || v.glory) { const col = '#4a1a25'; if (v.long === 0) disc(c, 0, 0, .2, col); else if (v.long === 1) { rr(c, -.55, -.17, 1.1, .34, .17); c.fillStyle = col; c.fill(); } else { c.strokeStyle = col; c.lineWidth = .1; c.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; c.moveTo(Math.cos(a) * .24, Math.sin(a) * .24); c.lineTo(Math.cos(a) * .52, Math.sin(a) * .52); } c.stroke(); disc(c, 0, 0, .17, col); } if (v.gotW) { c.strokeStyle = COL.yellow; c.lineWidth = .12; c.beginPath(); c.arc(0, 0, 1.42, 0, 7); c.stroke(); } }
+      c.restore(); if (v.on || v.glory) for (let i = 0; i < 4; i++) disc(c, x - .75 + i * .5, y + 1.85, .16, i < v.n ? COL.yellow : '#5d4650');
+    },
+  },
   sleepLantern: {
     z: 4, draw(c, v, r) {
       const x = v.x + .6, y = v.y + .7, k = v.wake, H = HUE[v.hue], b = r.calm ? 0 : Math.sin(r.t * (k ? 6 : 1.2) + x) * .08; c.translate(x, y + b); c.lineCap = 'round';

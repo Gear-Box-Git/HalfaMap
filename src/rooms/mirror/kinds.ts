@@ -30,10 +30,11 @@ defineKinds({
       return {
         lines: [ringLine(cx(e), cy(e), e.w / 2 + .12), plate(e), ...(firm && e.ring > 0 ? [ringLine(cx(e), cy(e), e.w / 2 + .45)] : [])],
         ...(e.ring > 0 && { hot: firm, always: true, label: e.slip > 0 ? 'whirr!' : firm ? 'CLACK' : 'tick', ...at }),
+        ...(e.soot > 0 && { always: true, label: 'krrsh… stuck', ...at }),
         ...(e.held > 0 && { hot: true, always: true, label: 'held', ...at }),
       };
     },
-    light: e => ({ ang: r3(e.mirror!), held: e.held > 0, slip: e.slip > 0, hue: e.hue, post: e.post }),
+    light: e => ({ ang: r3(e.mirror!), held: e.held > 0, slip: e.slip > 0, soot: r3(e.soot), hue: e.hue, post: e.post }),
   },
   brakeHandle: {
     echo: e => ({ lines: [{ p: [cx(e), e.y + e.h, cx(e) + (e.pull > 0 ? .5 : -.35), e.y + .25] }, ringLine(cx(e) + (e.pull > 0 ? .5 : -.35), e.y + .1, .26), rectLine(e.x, e.y + e.h - .35, e.w, .35)] }),
@@ -86,7 +87,7 @@ defineKinds({
   organCase: { echo: e => ({ lines: [{ p: [e.x, e.y + e.h, e.x, e.y + 2.4, e.x + 1.4, e.y + .6, e.x + e.w - 1.4, e.y + .6, e.x + e.w, e.y + 2.4, e.x + e.w, e.y + e.h] }] }), light: e => ({ glory: r3(e.glory) }) },
 
   /** Five. Lifts look alone to Wick; Pom hears the chains that join them, hidden in the rock above. */
-  chainLift: { echo: e => ({ lines: [rectLine(e.x, e.y, e.w, e.h), { p: [e.x + .1, e.y, e.x + .1, e.y - 2.1, cx(e), e.y - 2.6, e.x + e.w - .1, e.y - 2.1, e.x + e.w - .1, e.y] }] }), light: e => ({ roof: e.roof, shake: r3(e.shake), go: e.go }) },
+  chainLift: { echo: e => ({ lines: [...(e.flap > 0 ? [{ p: [e.x, e.y, e.x + .1, e.y + .9] }, { p: [e.x + e.w, e.y, e.x + e.w - .1, e.y + .9] }] : [rectLine(e.x, e.y, e.w, e.h)]), { p: [e.x + .1, e.y, e.x + .1, e.y - 2.1, cx(e), e.y - 2.6, e.x + e.w - .1, e.y - 2.1, e.x + e.w - .1, e.y] }] }), light: e => ({ roof: e.roof, shake: r3(e.shake), go: e.go, flap: r3(e.flap) }) },
   weightPlaque: { light: e => ({ pips: e.clean || (e.lit ?? 0) > 0 ? e.pips : 0 }) },
   chainRun: {
     echo: (e, g) => { const a = g.ent(e.a), b = g.ent(e.b), ax = cx(a), bx = cx(b), d = Math.sign(bx - ax) * .3; return {
@@ -111,7 +112,10 @@ defineKinds({
     light: e => ({ cracked: e.cracked, firm: r3(e.kept ? 4.5 : e.firm), kept: e.kept, snap: r3(e.snap) }),
   },
   duetSpan: {
-    echo: e => ({ lines: Array.from({ length: 3 }, (_, i) => rectLine(e.x + i * e.w / 3 + .06, e.y, e.w / 3 - .12, e.h, { dash: !e.solid })), hot: e.song > 0, always: e.song > 0, ...(e.ring > 0 && { label: NOTE_NAME[e.note], lx: cx(e), ly: e.y - .35 }) }),
+    echo: (e, g) => {
+      const heard = !e.kept && g.s.echoes.some(o => o.t > .1 && o.t < 2.6 && Math.hypot(Math.max(e.x, Math.min(e.x + e.w, o.x)) - o.x, e.y - o.y) < o.r), j = e.buzz > 0 ? .1 : 0;
+      return { lines: Array.from({ length: 3 }, (_, i) => rectLine(e.x + i * e.w / 3 + .06, e.y + (i % 2 ? j : -j), e.w / 3 - .12, e.h, { dash: !e.solid })), hot: e.song > 0, always: e.song > 0 || e.buzz > 0, ...((e.ring > 0 || e.buzz > 0 || heard) && { label: e.buzz > 0 ? 'bzzzzt!' : NOTE_NAME[e.note], lx: cx(e), ly: e.y - .35 }) };
+    },
     light: e => ({ hue: e.hue, firm: r3(e.kept ? 1.5 : e.firm), light: e.light > 0, kept: e.kept }),
   },
   snoreCue: {

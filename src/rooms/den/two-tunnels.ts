@@ -42,8 +42,8 @@ const room: RoomDef = {
     b.add('denPlank', 3.9, UP, 4.2, .4, { id: 'plank', solid: 2, t: 0 });
     b.add('vine', 7.3, 6.9, .8, 6.1, { climb: true });
     for (let k = 0; k < 3; k++) {
-      CORDS[k].forEach((x, i) => b.add('denCord', x, 9.5, .5, 2.6, { id: `c${k}${i}`, k2: k, i, hue: f.cords[k][i], use: 'pom', pull: 0 }));
-      LEVERS[k].forEach((x, i) => b.add('denLever', x, UP - 1.3, .6, 1.3, { id: `l${k}${i}`, k2: k, i, note: f.levers[k][i], use: 'wick', pull: 0, ring: 0 }));
+      CORDS[k].forEach((x, i) => b.add('denCord', x, 9.5, .5, 2.6, { id: `c${k}${i}`, k2: k, i, hue: f.cords[k][i], use: 'pom', pull: 0, knot: 0 }));
+      LEVERS[k].forEach((x, i) => b.add('denLever', x, UP - 1.3, .6, 1.3, { id: `l${k}${i}`, k2: k, i, note: f.levers[k][i], use: 'wick', pull: 0, ring: 0, knot: 0 }));
       b.add('denShutter', SHUT[k], 3, .8, 4, { id: 's' + k, hue: f.shut[k], solid: 1, block: true, shake: 0, y0: 3 });
       b.add('denPlug', PLUG[k], 11.5, .9, 1.5, { id: 'p' + k, note: f.plug[k], solid: 1, block: true, shake: 0, ring: 0, y0: 11.5 });
     }
@@ -56,17 +56,24 @@ const room: RoomDef = {
     b.add('denDecor', 1.5, 1.8, 3, 3, { type: 'roots' }); b.add('denDecor', 14, 1.6, 3, 2, { type: 'roots' }); b.add('denDecor', 48.6, 1.8, 3, 2.4, { type: 'roots' }); b.add('denDecor', 65, 1.4, 4, 4.6, { type: 'roots' }); b.add('denDecor', 65, 8.6, 3.8, 2.4, { type: 'hull' }); b.add('denDecor', 72, 9.4, 1.5, 1.6, { type: 'shroom', n: 0 });
     b.add('denFur', 64.6, 11, 8.8, .5);
     bury(b, 7.2, 9.5, 26); bury(b, 7.4, 26, 60); bury(b, 14, 10, 39); bury(b, 13.7, 43, 73);
-    b.vars = { ...f, open: {}, T: { i: 0, t: 0 }, F: { i: 0, t: 0 }, near: 0, locked: true };
+    b.vars = { ...f, open: {}, T: { i: 0, t: 0 }, F: { i: 0, t: 0 }, near: 0, slips: 0, locked: true };
   },
   onUse(g, e) {
     const V = g.s.vars;
     if (e.k !== 'denCord' && e.k !== 'denLever') return;
     const cord = e.k === 'denCord', door = g.ent((cord ? 's' : 'p') + e.k2), right = cord ? e.hue === door.hue : e.note === door.note, key = door.id;
+    if (e.knot > 0) { g.fx('squeak', e.x, e.y + 1, 'both'); return; }
     e.pull = .5; g.fx(cord ? 'creak' : 'click', e.x, e.y + 1, 'both');
     if (!cord) { e.ring = 1.6; g.fx('pipe', e.x, e.y, 'pom', e.note); }
     if (V.open[key]) return;
     if (right) { if (e.k2 === 0) { V.open[key] = true; g.progress(); g.fx('open', door.x + .4, door.y + door.h - .6); } }
-    else {                                                        // the wrong one only shakes some dust loose on the other friend
+    else {                                                        // the wrong one shakes dust loose on the other friend, and the whole row ties itself in knots
+      for (const o of g.s.ents) if (o.k === e.k && o.k2 === e.k2) o.knot = 3.5;
+      if (e.k2 === 0) {                                           // …and the first doors enjoy it so much that they change their minds
+        const r = new Rng((cord ? g.v.w * 31 : g.v.p * 57) + 11 + ++V.slips * 401), was = cord ? HUES.indexOf(door.hue) : door.note - 1, now = (was + 1 + r.int(2)) % 3;
+        if (cord) door.hue = HUES[now]; else { door.note = now + 1; door.ring = 2.4; }
+        g.fx('rustle', door.x + .4, door.y + 2);
+      }
       door.shake = .8; const o = g.s[cord ? 'wick' : 'pom'];
       g.fx('unsure', door.x + .4, door.y + 1); if (o.poof <= 0) { g.fx('poof', o.x, o.y - o.h - .6); g.fx('rustle', o.x, o.y - o.h); }
     }
@@ -77,7 +84,7 @@ const room: RoomDef = {
     const s = g.s, V = s.vars, { pom, wick } = s;
     const plank = g.ent('plank');
     if (!plank.gone && g.standing(pom, plank)) { if (!plank.t) g.fx('creak', 6, UP); plank.t += DT; if (plank.t > .55) { plank.gone = true; g.fx('crunch', 6, UP); g.fx('whoosh', 6, 9); } }
-    for (const e of s.ents) if (e.pull !== undefined) { e.pull = Math.max(0, e.pull - DT); if (e.ring !== undefined) { e.ring = Math.max(0, e.ring - DT); if (echoed(g, e.x + .3, e.y + .6)) { e.ring = 2.4; } } }
+    for (const e of s.ents) if (e.pull !== undefined) { e.pull = Math.max(0, e.pull - DT); e.knot = Math.max(0, e.knot - DT); if (e.ring !== undefined) { e.ring = Math.max(0, e.ring - DT); if (echoed(g, e.x + .3, e.y + .6)) { e.ring = 2.4; } } }
 
     // shutters and plugs: held up by the other friend until you are through, then they stay
     for (let k = 0; k < 3; k++) for (const [c, me, by] of [['s', wick, 'pom'], ['p', pom, 'wick']] as const) {
@@ -86,7 +93,7 @@ const room: RoomDef = {
       let up = !!V.open[key];
       if (k && !up) {
         const set = (c === 's' ? CORDS : LEVERS)[k].map((_, i) => g.ent((c === 's' ? 'c' : 'l') + k + i)), a = s[by];
-        const at = set.filter(e => g.holding(by, e)).sort((x, y) => Math.abs(x.x + .25 - a.x) - Math.abs(y.x + .25 - a.x))[0];
+        const at = set.filter(e => e.knot <= 0 && g.holding(by, e)).sort((x, y) => Math.abs(x.x + .25 - a.x) - Math.abs(y.x + .25 - a.x))[0];
         if (at) { at.pull = .3; if (c === 's' ? at.hue === d.hue : at.note === d.note) up = true; }
         const side = c === 's' ? wick.y < 8 : pom.y > 8;
         if (side && me.poof <= 0 && me.x - me.w / 2 > d.x + d.w) { V.open[key] = true; g.progress(); g.fx('click', d.x, d.y0 + 1); up = true; }

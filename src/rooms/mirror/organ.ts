@@ -6,7 +6,7 @@ import { cool, doorAt, doors, openDoor, star } from './kit.ts';
 
 /**
  * Pom hears the tune in the wall and which note each pane sings. Wick sees the score: how long to hold the light,
- * which pane is broken (so Pom must sing for it), and in the last hall which colour goes with each chord.
+ * which pane is broken (so Pom must sing for it), and in the last hall which colour of each pair is Pom's to sing.
  */
 const X0 = [6, 23, 40], PANES = [[5.4, 3, 4.2], [8.3, 2.4, 4.2], [11.2, 3, 4.2]], FLOOR = 12;
 function facts(v: Variant) {
@@ -22,7 +22,7 @@ function facts(v: Variant) {
 type F = ReturnType<typeof facts>;
 /** What has to happen on each beat. pane -1 = Pom sings alone. */
 function beats(f: F, i: number): { pane: number; long: number; sing: number }[] {
-  if (i === 2) return f.cue.map((h, k) => { const pane = f.hues[2].indexOf(h), n = f.notes[2][pane]; return { pane, long: 0, sing: 6 - n - f.omit[k] }; });
+  if (i === 2) return f.cue.map((h, k) => { const n = f.notes[2][f.hues[2].indexOf(h)]; return { pane: f.notes[2].indexOf(6 - n - f.omit[k]), long: 0, sing: n }; });
   return f.tunes[i].map((n, k) => { const pane = f.notes[i].indexOf(n), out = i === 1 && pane === f.broken; return { pane: out ? -1 : pane, long: out ? 0 : f.long[i][k], sing: out ? n : 0 }; });
 }
 
@@ -37,22 +37,22 @@ const room: RoomDef = {
     X0.forEach((x0, i) => {
       b.add('organCase', x0 + 4.3, 1, 9.8, 11, { id: 'case' + i, glory: 0 });
       b.add('musicBox', x0 + .7, FLOOR - 1.5, 1.8, 1.5, { id: 'box' + i, use: 'pom', hall: i, notes: i === 2 ? f.omit.map(o => [1, 2, 3].filter(n => n !== o)) : f.tunes[i].map(n => [n]), ring: 0, at: 0, play: 0 });
-      b.add('lightScore', x0 + .6, 5.4, 3.4, 1.7, { id: 's' + i, needBeam: true, done: 0, marks: i === 2 ? f.cue.map(h => ({ hue: HUES[h] })) : f.long[i].map(long => ({ long })) });
+      b.add('lightScore', x0 + .6, i === 2 ? 5.1 : 5.4, 3.4, i === 2 ? 2.1 : 1.7, { id: 's' + i, needBeam: true, done: 0, marks: i === 2 ? f.cue.map(h => ({ hue: HUES[h] })) : f.long[i].map(long => ({ long })) });
       PANES.forEach(([x, y, h], k) => b.add('songPane', x0 + x, y + (i === 1 ? k * .4 - .4 : i === 2 ? .8 - k * .4 : 0), 2, h, { id: `p${i}${k}`, block: true, note: f.notes[i][k], hue: HUES[f.hues[i][k]], broken: i === 1 && k === f.broken, ring: 0, warm: 0, off: 0, on: false, judged: false, bloom: 0, shiver: 0, floor: FLOOR, full: 1.4 }));
       doorAt(b, 'd' + i, x0 + 14.7, 6, 11.5);
     });
     star(b);
-    b.vars = { beats: [0, 1, 2].map(i => beats(f, i)), got: [0, 0, 0] };
+    b.vars = { beats: [0, 1, 2].map(i => beats(f, i)), got: [0, 0, 0], sulk: 0, deal: 0 };
   },
   onUse(g, e) { if (e.k === 'musicBox') { e.play = .01; e.at = 0; e.ring = 0; g.fx('creak', e.x, e.y, 'pom'); } },
   onNote(g, n, x) {
-    const i = hall(g, x); if (i < 0) return;
+    const i = hall(g, x); if (i < 0 || g.s.vars.sulk > 0) return;
     const b = g.s.vars.beats[i][g.s.vars.got[i]], on = panes(g, i).find(p => p.on);
-    if (i === 2) { if (on) { if (b.pane === +on.id[2] && b.sing === n) right(g, i); else wrong(g, i, on); } }
-    else if (b.pane < 0) { if (b.sing === n) right(g, i); else wrong(g, i); }
+    if (i === 2) { if (on) { if (b.pane === +on.id[2] && b.sing === n) right(g, i); else wrong(g, i, on, true); } }
+    else if (b.pane < 0) { if (b.sing === n) right(g, i); else wrong(g, i, undefined, true); }
   },
   update(g) {
-    doors(g);
+    doors(g); g.s.vars.sulk = cool(g.s.vars.sulk);
     const now = hall(g, g.s.wick.x), full = 1.4 * Math.min(1.6, g.ease);
     for (let i = 0; i < 3; i++) {
       const box = g.ent('box' + i), kase = g.ent('case' + i), open = g.ent('d' + i).open;
@@ -82,7 +82,7 @@ const room: RoomDef = {
   hints: [
     { pom: 'There is a box in the wall with a handle. Turn it and listen.', wick: 'Shine on the glass and hold still. Pom will hear it sing.' },
     { pom: 'Tell Wick which pane sings the next note: left, middle or right.', wick: 'The board shows how long. A dot is a quick touch. A bar means hold until the pane is full.' },
-    { pom: 'If a pane is broken, sing its note yourself. In the last hall, sing the other half of the pair.', wick: 'One pane may be broken. In the last hall, light the colour on the board and keep it lit while Pom sings.' },
+    { pom: 'If a pane is broken, sing its note yourself. In the last hall, tell Wick which two panes make each pair.', wick: 'In the last hall, the board shows the colour Pom should sing. Light the other pane of the pair and keep it lit.' },
   ],
   *bot(b, g) {
     for (let i = 0; i < 3; i++) {
@@ -110,17 +110,29 @@ const panes = (g: Game, i: number) => [0, 1, 2].map(k => g.ent(`p${i}${k}`));
 const hall = (g: Game, x: number) => X0.findIndex((x0, i) => x > x0 - 2 && x < x0 + 15.5 && !g.ent('d' + i).open);
 /** Wick has let go of a pane, or held it until it bloomed. */
 function held(g: Game, i: number, p: Ent, long: number) {
-  if (i === 2) return;
+  if (i === 2 || g.s.vars.sulk > 0) return;
   const b = g.s.vars.beats[i][g.s.vars.got[i]];
-  if (b.pane === +p.id[2] && b.long === long) right(g, i); else wrong(g, i, p);
+  if (b.pane === +p.id[2] && b.long === long) right(g, i); else wrong(g, i, p, b.pane !== +p.id[2]);
 }
 function right(g: Game, i: number) {
   const V = g.s.vars; V.got[i]++; g.ent('s' + i).done = V.got[i]; g.progress(); g.fx('chime', X0[i] + 2.3, 6, 'both');
   if (V.got[i] === V.beats[i].length) { openDoor(g, 'd' + i); if (i === 2) g.solve(); }
 }
-function wrong(g: Game, i: number, p?: Ent) {
-  const V = g.s.vars; if (p) p.shiver = .8; g.fx('unsure', X0[i] + 2.3, 6, 'both');
-  V.got[i] = Math.max(0, V.got[i] - 1); g.ent('s' + i).done = V.got[i];
+/**
+ * A slip in timing costs one note. A wrong pane or a wrong voice gives the organ hiccups: the box skips to another tune and
+ * plays it over at once, so trying every pane in turn never gets anywhere, while asking Pom does.
+ */
+function wrong(g: Game, i: number, p?: Ent, muddle = false) {
+  const V = g.s.vars, box = g.ent('box' + i), f = facts(g.v); if (p) p.shiver = .8; g.fx('unsure', X0[i] + 2.3, 6, 'both');
+  V.got[i] = muddle ? 0 : Math.max(0, V.got[i] - 1); g.ent('s' + i).done = V.got[i];
+  if (!muddle) return;
+  for (const q of panes(g, i)) q.shiver = 1;
+  if (i < 2) {
+    const r = new Rng(g.v.p * 61 + 7 + ++V.deal * 389), was = f.tunes[i]; let t = was;
+    for (let k = 0; k < 40; k++) { t = r.shuffle(was); if (t.every((n, j) => n !== t[j + 1]) && t.join() !== box.notes.map((n: number[]) => n[0]).join()) break; }
+    box.notes = t.map(n => [n]); V.beats[i] = beats({ ...f, tunes: f.tunes.map((x, j) => j === i ? t : x) }, i);
+  }
+  V.sulk = 2; box.play = .01; box.at = 0; box.ring = 0; g.fx('squeak', box.x + 1, box.y, 'both'); g.fx('creak', box.x, box.y, 'pom');
 }
 export default room;
 

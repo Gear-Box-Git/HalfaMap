@@ -84,6 +84,7 @@ defineArt({
       // the dial of steps round the rim
       for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12; c.strokeStyle = i % 2 ? BRASS_DARK : BRASS_LIT; c.lineWidth = .07; c.beginPath(); c.moveTo(x + Math.cos(a) * (R + .34), y + Math.sin(a) * (R + .34)); c.lineTo(x + Math.cos(a) * (R + (i % 2 ? .44 : .54)), y + Math.sin(a) * (R + (i % 2 ? .44 : .54))); c.stroke(); }
       mirrorPlate(c, x, y, R - .06, v.ang + (v.slip && !r.calm ? Math.sin(r.t * 30) * .08 : 0), r);
+      if (v.soot > 0) for (let i = 0; i < 22; i++) if (hash(i * 11) < v.soot) { const a = hash(i) * 6.3, q = Math.sqrt(hash(i * 5)) * R * .95; c.globalAlpha = .92; disc(c, x + Math.cos(a) * q, y + Math.sin(a) * q, .16 + hash(i * 3) * .26, i % 3 ? SOOT : '#33464c'); } c.globalAlpha = 1;
       if (v.held) { c.strokeStyle = COL.yellow; c.lineWidth = .1; c.globalAlpha = .9; c.beginPath(); c.arc(x, y, R + .7, 0, 7); c.stroke(); }
     },
   },
@@ -257,7 +258,11 @@ defineArt({
       v.marks.forEach((m: any, i: number) => {
         const sw = (w - .4) / n, a = x + .2 + sw * i, cy = y + h / 2; if (i < v.done) { rr(c, a + .06, y + .16, sw - .12, h - .32, .14); c.fillStyle = COL.yellow; c.globalAlpha = v.lit ? .75 : .4; c.fill(); c.globalAlpha = 1; }
         if (!v.lit) { c.globalAlpha = .4; disc(c, a + sw / 2, cy, .14, r.pal.rockLit); c.globalAlpha = 1; return; }
-        if (m.hue) { disc(c, a + sw / 2, cy, .44, HUE_DARK[m.hue]); disc(c, a + sw / 2, cy, .38, HUE[m.hue]); hueMark(c, m.hue, a + sw / 2, cy, .32, '#0a3c3b'); }
+        if (m.hue) {                                             // a horn singing this colour: this one is for Pom's voice, not for light
+          const q = a + sw / 2, u = cy + .3; disc(c, q, u, .42, HUE_DARK[m.hue]); disc(c, q, u, .36, HUE[m.hue]); hueMark(c, m.hue, q, u, .3, '#0a3c3b');
+          c.fillStyle = COL.coral; c.beginPath(); c.moveTo(q - .4, cy - .22); c.quadraticCurveTo(q - .2, cy - .5, q - .02, cy - .82); c.lineTo(q + .22, cy - .5); c.quadraticCurveTo(q, cy - .3, q - .12, cy - .12); c.closePath(); c.fill(); c.save(); c.translate(q + .1, cy - .66); c.rotate(.93); c.fillStyle = COL.plumDark; c.beginPath(); c.ellipse(0, 0, .2, .09, 0, 0, 7); c.fill(); c.restore();
+          c.strokeStyle = '#0a3c3b'; c.lineWidth = .05; c.lineCap = 'round'; for (const k of [.2, .34]) { c.beginPath(); c.arc(q + .12, cy - .68, k, -1.25, .15); c.stroke(); }
+        }
         else if (m.long) { rr(c, a + sw * .12, cy - .16, sw * .76, .32, .16); c.fillStyle = '#0a3c3b'; c.fill(); } else disc(c, a + sw / 2, cy, .15, '#0a3c3b');
       });
     },
@@ -268,6 +273,7 @@ defineArt({
       chain(c, X, v.roof - 1, y - 2.75, y);
       c.lineJoin = 'round'; for (const [q, col] of [[.2, BRASS_DARK], [.11, v.go ? BRASS_LIT : BRASS]] as const) { c.strokeStyle = col; c.lineWidth = q; poly(c, [x + .1, y + .1, x + .1, y - 2.1, X, y - 2.7, x + w - .1, y - 2.1, x + w - .1, y + .1]); c.stroke(); }
       c.fillStyle = 'rgba(205,238,242,.13)'; poly(c, [x + .1, y, x + .1, y - 2.1, X, y - 2.7, x + w - .1, y - 2.1, x + w - .1, y], true); c.fill();
+      if (v.flap > 0) { for (const s of [-1, 1]) { c.save(); c.translate(s < 0 ? x : x + w, y + .1); c.rotate(-s * (1.35 + (r.calm ? 0 : Math.sin(r.t * 14) * .1 * v.flap))); rr(c, s < 0 ? 0 : -w / 2, -.08, w / 2, .3, .08); c.fillStyle = BRASS_DARK; c.fill(); rr(c, s < 0 ? 0 : -w / 2, -.08, w / 2, .14, .06); c.fillStyle = GLASS; c.fill(); c.restore(); } return; }
       rr(c, x, y, w, .42, .1); c.fillStyle = BRASS_DARK; c.fill(); rr(c, x + .04, y, w - .08, .2, .08); c.fillStyle = GLASS; c.fill(); for (let i = 0; i < 4; i++) disc(c, x + .2 + i * (w - .4) / 3, y + .31, .05, BRASS_LIT);
     },
   },

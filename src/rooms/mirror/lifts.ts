@@ -36,7 +36,7 @@ const room: RoomDef = {
       if (i === 2) b.rock(S.x - 3, HIGH, 3, 1);
       b.add('brassWheel', S.x + 1.4, 8.4, 4.4, 4.4, { spin: .1, teeth: 14 }); b.add('brassWheel', S.x + 5.6, 9.6, 2.6, 2.6, { spin: -.17, teeth: 8 }); b.add('brassWheel', S.x + 9, 3.2, 3.6, 3.6, { spin: -.1, teeth: 12 });
       const lift = (k: 'a' | 'b', n: number, x: number, pips: number) => {
-        b.add('chainLift', x, k === 'a' ? REST : HIGH, W, .4, { id: `${k}${i}${n}`, solid: i === 2 && k === 'b' ? 1 : 2, roof: 3, shake: 0, go: false });
+        b.add('chainLift', x, k === 'a' ? REST : HIGH, W, .4, { id: `${k}${i}${n}`, solid: i === 2 && k === 'b' ? 1 : 2, roof: 3, shake: 0, go: false, odd: 0, flap: 0 });
         b.add('weightPlaque', x + .2, 0, 1.1, 1.1, { id: `q${k}${i}${n}`, needBeam: true, pips, clean: false, of: `${k}${i}${n}` });
       };
       spots(S, 'a').forEach((x, n) => lift('a', n, x, w[i][n])); spots(S, 'b').forEach((x, n) => lift('b', n, x, w[i][3 + n]));
@@ -52,6 +52,7 @@ const room: RoomDef = {
     for (const S of [1, 2]) hatch(g, g.ent('hatch' + S));
     const c = g.ent('crate');
     for (let i = 0; i < 3; i++) for (let n = 0; n < 3; n++) pair(g, g.ent(`c${i}${n}`), c);
+    for (let i = 0; i < 3; i++) strangers(g, i, c);
     // the crate finds its own way home when it has fallen or been forgotten
     const away = Math.abs(c.x - c.hx) > .1 || c.y > c.hy + .1, busy = g.all('chainRun').some(r => r.up > 0 && r.load === 'ab');
     c.lost = away && !busy && (c.y > HIGH || Math.abs(g.s.pom.x - c.x) > 5) ? c.lost + DT : 0;
@@ -62,7 +63,7 @@ const room: RoomDef = {
   answer: v => { const j = joins(v.p), w = weights(v.w); return w.map((x, i) => { const k = works(x, j[i], i)[0]; return `a${k + 1}-b${j[i][k] + 1}`; }).join(' '); },
   hints: [
     { pom: 'Call out. Chains run through the rock above. Which lifts do they join?', wick: 'Wipe the dusty plates with light. The dots are weights.' },
-    { pom: 'A lift only moves with someone on both ends. Follow a chain and tell Wick which two go together.', wick: 'The heavier end sinks. Tell Pom how many dots each lift has. You can climb the rough wall.' },
+    { pom: 'A lift only moves with someone on both ends. Follow a chain and tell Wick which two go together.', wick: 'The heavier end sinks. Tell Pom how many dots each lift has. Two lifts with no chain between them just get cross.' },
     { pom: 'Whoever wants to go up needs the lighter end. In the last shaft, let the crate be your weight.', wick: 'The friend above needs more dots than the friend below. The crate is worth two dots, a friend one.' },
   ],
   *bot(b, g) {
@@ -107,6 +108,21 @@ function hatch(g: Game, e: Ent) {
   if (g.s.wick.on === e.id) { if (e.t > 1.6) { e.t = .6; g.fx('creak', e.x, e.y, 'both'); } if (!e.up) { e.t += DT; return; } }      // Wick is too tall for it
   e.t += DT; if (e.t < 1.6) return;
   if (g.slide(e, e.x, e.up ? LOW - .1 : HIGH, 2.4)) { e.up = !e.up; e.t = 0; g.fx('clack', e.x, e.y, 'pom'); }
+}
+/**
+ * Two lifts that are not joined, with somebody waiting hopefully on each: the upper one loses patience, opens its floor
+ * and lets them drop. So it pays to ask which chain goes where before walking out along the gallery.
+ */
+function strangers(g: Game, i: number, crate: Ent) {
+  const P = [g.s.pom, g.s.wick], low = [0, 1, 2].find(n => P.some(p => on(g, p, g.ent(`a${i}${n}`))));
+  for (let n = 0; n < 3; n++) {
+    const b = g.ent(`b${i}${n}`), r = g.all('chainRun').find(c => c.b === b.id)!;
+    if (b.flap > 0) { b.flap = cool(b.flap); if (b.flap <= 0) { if (P.some(p => g.touching(p, b))) b.flap = .1; else { b.solid = i === 2 ? 1 : 2; g.fx('clack', b.x, b.y, 'both'); } } continue; }
+    const box = i === 2 && Math.abs(crate.x + .55 - b.x - W / 2) < .55 && Math.abs(crate.y + crate.h - b.y) < .1;
+    if (low === undefined || r.a === `a${i}${low}` || r.up > 0 || !(box || P.some(p => on(g, p, b)))) { b.odd = 0; continue; }
+    b.odd += DT; if (b.odd > .5) b.shake = .5;
+    if (b.odd > 1.3 * g.ease) { b.odd = 0; b.flap = 1.1; b.solid = 0; r.sing = 1.4; r.groan = true; g.fx('whoosh', b.x + .7, b.y, 'both'); g.fx('giggle', b.x + .7, b.y, 'both'); }
+  }
 }
 const on = (g: Game, a: Actor, e: Ent) => a.poof <= 0 && a.on === e.id;
 function pair(g: Game, r: Ent, crate: Ent) {
