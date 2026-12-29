@@ -34,8 +34,8 @@ const room: RoomDef = {
       t.on = e.play + .01; t.x = a[0] + (b[0] - a[0]) * m; t.y = a[1] + (b[1] - a[1]) * m - Math.sin(m * Math.PI) * 1.1;
       if (i !== was && i > 0 && i <= q.n) { const c = g.ent(`p${k}${i - 1}${V.path[k][i - 1]}`); c.show = .55; g.fx('chime', c.x + 1, c.y, 'both', 2 + (2 - c.r) * 2); }
     });
-    // one hum, one pane: the nearest one ahead to where the horn points
-    const e = s.echoes[s.echoes.length - 1]; if (e?.aim !== undefined && e.t < DT * 1.5) { let best = 9; V.hit = ''; for (const c of P) { if (c.ring > 0 && c.ring > c.full * .5 || c.x < p.x) continue; const dx = c.x + PW / 2 - e.x, dy = c.y + .2 - e.y, d = Math.hypot(dx, dy), off = Math.abs(turn(Math.atan2(dy, dx) - e.aim)); if (d < 7 && off < FOG_CONE + .1 && off + d * .16 < best) { best = off + d * .16; V.hit = c.id; V.hitT = d / RING_SPEED; } } }
+    // one hum, one pane: the nearest one ahead to where the horn points. A little slack close by, or a level hum skips the very next pane
+    const e = s.echoes[s.echoes.length - 1]; if (e?.aim !== undefined && e.t < DT * 1.5) { let best = 9; V.hit = ''; for (const c of P) { if (c.ring > 0 && c.ring > c.full * .5 || c.x < p.x) continue; const dx = c.x + PW / 2 - e.x, dy = c.y + .2 - e.y, d = Math.hypot(dx, dy), off = Math.abs(turn(Math.atan2(dy, dx) - e.aim)); if (d < 7 && off < FOG_CONE + (d < 3 ? .35 : .1) && off + d * .16 < best) { best = off + d * .16; V.hit = c.id; V.hitT = d / RING_SPEED; } } }
     if (V.hit && (V.hitT -= DT) <= 0) {
       const c = g.ent(V.hit); V.hit = '';
       if (c.true) { c.ring = c.full = 6 * g.ease; g.fx('chime', c.x + 1, c.y, 'both', 2 + (2 - c.r) * 2); g.progress(); }

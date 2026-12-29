@@ -51,7 +51,7 @@ defineKinds({
   glassBell: { echo: e => ({ lines: [{ p: [e.x + e.w / 2, e.y + e.h, e.x + e.w / 2, e.y + 1.1] }, arc(e.x + e.w / 2, e.y + .6, .5, Math.PI, Math.PI * 2, {}), { p: [e.x - .1, e.y + 1.05, e.x + e.w + .1, e.y + 1.05] }, { p: [e.x + e.w / 2 - .5, e.y + .6, e.x - .1, e.y + 1.05] }, { p: [e.x + e.w / 2 + .5, e.y + .6, e.x + e.w + .1, e.y + 1.05] }], always: true, hot: e.play >= 0, sound: { x: e.x + e.w / 2, y: e.y + .7, k: 'chime', rate: .35, amp: e.play >= 0 ? 0 : .4 } }) },
   twins: { echo: e => {
     if (!(e.on > 0)) return null; const { x, y } = e, l = .06;   // a small Pom, and a small Wick behind
-    return { always: true, hot: true, lines: [{ p: [x - .4, y - .35, x - .28, y - .75, x, y - .85, x + .1, y - 1.15, x + .42, y - 1.5, x + .72, y - 1.1, x + .32, y - .8, x + .42, y - .4, x + .2, y, x - .25, y], close: true, smooth: true, w: l }, { p: [x - .4, y - .4, x - .75, y - .55 + Math.sin(e.on * 9) * .1], w: l }, { p: [x - .4, y - .25, x - .8, y - .2], w: l },
+    return { always: true, hot: true, watch: x, lines: [{ p: [x - .4, y - .35, x - .28, y - .75, x, y - .85, x + .1, y - 1.15, x + .42, y - 1.5, x + .72, y - 1.1, x + .32, y - .8, x + .42, y - .4, x + .2, y, x - .25, y], close: true, smooth: true, w: l }, { p: [x - .4, y - .4, x - .75, y - .55 + Math.sin(e.on * 9) * .1], w: l }, { p: [x - .4, y - .25, x - .8, y - .2], w: l },
       ring(x - 1, y - 1.75, .24, { w: l }, 10), { p: [x - 1.12, y - 1.45, x - 1.14, y - .7, x - 1.25, y], w: l }, { p: [x - .9, y - 1.45, x - .88, y - .7, x - .78, y], w: l }, { p: [x - 1.1, y - 1.35, x - 1.6, y - .75, x - 1.14, y - .75], w: l }] };
   } },
   // ---- fog-4: someone behind us
