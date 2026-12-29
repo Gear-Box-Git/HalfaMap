@@ -51,7 +51,7 @@ function stepReeds(g: Game) {
     if (flat && !e.coral) e.solid = 2;
     if (e.bend > .75 && e.coral) {
       e.sting = true;
-      for (const a of [g.s.pom, g.s.wick]) if (a.poof <= 0 && a.x > e.x - .2 && a.x < e.x + e.w + .2 && a.y > e.ry - .9 && a.y < e.ry + 1) { g.fx('squeak', a.x, a.y - 1); g.fx('sting', a.x, a.y - .6, 'wick'); g.poof(a); }
+      for (const a of [g.s.pom, g.s.wick]) if (a.poof <= 0 && a.x > e.x - .2 && a.x < e.x + e.w + .2 && a.y > e.ry - .9 && a.y < e.ry + 1) { g.fx('squeak', a.x, a.y - 1); g.fx('sting', a.x, a.y - .6, 'wick'); g.poof(a); for (const q of g.all('reedClump')) q.hold = Math.min(q.hold, .3); }     // ouch! every reed jumps up again
     }
   }
 }

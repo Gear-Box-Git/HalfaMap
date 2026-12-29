@@ -25,7 +25,7 @@ const room: RoomDef = {
     b.spawn(2.6, 11, 1.4, 11).exit(51, 11);
     pool(b, 6.5, 11.3, 9.5); pool(b, 23.4, 11.3, 7.6); pool(b, 34, 11.3, 7.2);
     SEAT.forEach(([x, y], i) => b.add('frogPad', x - .35, y, 2.2, .3, { id: 'pad' + i, solid: 2, tall: y < 9, seed: i }));
-    notes.forEach((n, i) => b.add('frog', SEAT[i][0], SEAT[i][1] - 1.1, 1.5, 1.1, { id: 'f' + i, solid: 2, note: n, hue: s.hues[i], needBeam: true, ring: 0, hold: 0, giggle: 0, duck: 0, squash: 0, seat: i, from: i, leap: 0, pressed: false }));
+    notes.forEach((n, i) => b.add('frog', SEAT[i][0], SEAT[i][1] - 1.1, 1.5, 1.1, { id: 'f' + i, solid: 2, note: n, hue: s.hues[i], needBeam: true, ring: 0, hold: 0, giggle: 0, duck: 0, squash: 0, at: 0, seat: i, from: i, leap: 0, pressed: false }));
     b.add('conductor', PERCH[0][0], PERCH[0][1] - 3.6, 2, 3.6, { id: 'heron', mood: '', moodT: 0, at: 0, fly: 0 });
     GATE.forEach((x, i) => b.add('reedGate', x, 5.5, 1.2, 5.5, { id: 'g' + i, solid: 1, block: true }));
     fringe(b, .5, 11, 6, 4.6, 41); fringe(b, 16.4, 11, 3.6, 3.8, 42); fringe(b, 41.4, 11, 2.4, 4, 43); fringe(b, 45.6, 11, 8.8, 5, 44);
@@ -38,7 +38,7 @@ const room: RoomDef = {
     // A frog only sings when it is standing in the light and hears its own note.
     const up = g.all('frog').filter(f => (f.lit ?? 0) > 3 - .5 * g.ease && f.note === n && !f.duck && Math.abs(f.x - x) < 16);
     if (up.includes(want)) {
-      want.hold = V.part === 2 ? HOLD * g.ease : 999; want.ring = 2;
+      want.at = g.s.tick; want.hold = V.part === 2 ? HOLD * g.ease : 999; want.ring = 2;
       g.fx('pipe', want.x + .75, want.y, 'pom', n); g.fx('ring', want.x + .75, want.y - .4, 'wick');
       const done = V.parts[V.part].filter((i: number) => g.ent('f' + i).hold > 0).length;
       if (done > V.best) { V.best = done; g.progress(); }
@@ -48,7 +48,13 @@ const room: RoomDef = {
     }
     const silly = up.find(f => !f.hold);
     if (silly) { silly.giggle = 1.6; g.fx('giggle', silly.x + .75, silly.y); h.mood = 'oops'; h.moodT = 1.2; }
-    else g.fx('unsure', h.x + 1, h.y);
+    else {
+      g.fx('unsure', h.x + 1, h.y); h.mood = 'oops'; h.moodT = 1.2;
+      if ((want.lit ?? 0) > 3 - .5 * g.ease && !want.duck && Math.abs(want.x - x) < 16) {       // wrong note: it dives, and the last singer forgets the tune
+        want.duck = 2.6; want.giggle = 1; g.fx('drip', want.x + .7, want.y + 1); g.fx('giggle', want.x + .7, want.y);
+        const last = g.all('frog').filter(f => f.hold > 0).sort((a, b) => b.at - a.at)[0]; if (last && V.part < 2) { last.hold = 0; last.giggle = 1; }
+      }
+    }
   },
   update(g) {
     const V = g.s.vars, h = g.ent('heron');
@@ -84,7 +90,7 @@ const room: RoomDef = {
   answer: v => { const n = voices(v.p), s = score(v.w); return s.parts.map(p => p.map(i => n[i]).join('')).join('/'); },
   hints: [
     { pom: 'Hop onto a frog. It will croak its own note.', wick: 'The heron shows a colour. Which frog is that colour? Shine about.' },
-    { pom: 'A frog sings if Wick lights it and you sing its note. Loud calls make them hide.', wick: 'Keep your light on the frog the heron wants. Tell Pom which one it is.' },
+    { pom: 'A frog sings if Wick lights it and you sing its note. Loud calls make them hide. So do wrong notes!', wick: 'Keep your light on the frog the heron wants. Tell Pom which one it is.' },
     { pom: 'Remember each frog\'s note. After they swap seats, ask Wick who went where. Then sing them all together.', wick: 'Say "far left" or "up high" so Pom knows which frog. Watch the colours when they swap seats!' },
   ],
   *bot(b, g) {

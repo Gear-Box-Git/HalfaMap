@@ -27,6 +27,7 @@ const room: RoomDef = {
     b.spawn(3.4, REST, 1.8, REST).exit(43, REST);
     b.add('grumble', 17.5, 4.2, 10, 11.8, { id: 'gr', mood: 0, t: 0, far: true });
     b.keepsake(6.6, REST, 'pom', 2);
+    b.add('rimPup', 39.4, REST - .9, 1, .9, { n: 0 }); b.add('rimPup', 40.6, REST - .75, .8, .75, { n: 1 });     // it is somebody's parent
     b.vars = { safe: safe(v), trod: {}, dreams: 0, calm: -1 };
   },
   update(g) {
@@ -51,7 +52,7 @@ const room: RoomDef = {
       else if (p.still > .1 && w.still > .1) { V.calm += DT; if (V.calm > 2.2) { V.calm = -1; gr.mood = 0; gr.t = 0; g.fx('settle', gr.x + 5, gr.y, 'both'); g.progress(); } }
       else { V.calm = 0; if (gr.t > 1.6 * g.ease) { V.calm = -1; wake(g, gr); } }   // time to shout, time to stop
     }
-    if (g.s.pom.x > X0 + COLS * STEP - 2 && g.s.wick.x > X0 + COLS * STEP - 2) g.solve();
+    if (g.s.pom.x > X0 + COLS * STEP - 2 && g.s.wick.x > X0 + COLS * STEP - 2) { if (!g.s.solved) { g.fx('purr', gr.x + 5, gr.y); g.fx('giggle', 40.4, REST - 1); } g.solve(); }
   },
   answer: v => safe(v).map(s => s === 1 ? 'up' : 'down').join(' '),
   hints: [

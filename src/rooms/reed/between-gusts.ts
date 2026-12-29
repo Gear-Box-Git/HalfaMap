@@ -37,7 +37,7 @@ const room: RoomDef = {
     const V = g.s.vars, s = g.s;
     if (s.phaseT < DT * 1.5 && s.tick > 2 && V.isle > 0) for (const [k, a] of [s.pom, s.wick].entries()) { a.x = a.sx = ISLE[V.isle][k]; a.y = a.sy = 10; }      // it puts you back on the last island
     // the wind
-    if (V.front === null) { V.wait -= DT; if (V.wait <= 0) { V.front = Math.min(s.pom.x, s.wick.x) - 13; V.big = V.gusts[V.n % V.gusts.length].big; V.n++; g.fx('whoosh', s.wick.x, s.wick.y - 2, 'wick', V.big ? 1 : 0); } }
+    if (V.front === null) { V.wait -= DT; if (V.wait <= 0) { V.front = Math.min(s.pom.x, s.wick.x) - 13; V.big = V.gusts[V.n % V.gusts.length].big || (V.isle > 1 && !V.big); V.n++; g.fx('whoosh', s.wick.x, s.wick.y - 2, 'wick', V.big ? 1 : 0); } }
     else { V.front += RUSH * DT; if (V.front > Math.max(s.pom.x, s.wick.x) + 9 + WIDE * g.ease) { V.front = null; V.wait = V.gusts[V.n % V.gusts.length].wait; } }
     const safe = cover(g, s.pom.x) > 0;
     g.hush = safe && (V.big || s.pom.charge < .85);                        // a small gust hides a call, only a big one hides a shout

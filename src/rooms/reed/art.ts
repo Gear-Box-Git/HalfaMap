@@ -285,7 +285,9 @@ defineArt({
       void r; void h;
     },
   },
-  blinkTrail: { z: 12, draw(c, v) { const n = v.beats.length; if (!n) return; const wide = v.beats.reduce((a: number, b: number) => a + (b ? .5 : .2) + .16, -.16); let x = v.x - wide / 2; c.beginPath(); c.roundRect(x - .2, v.y - .24, wide + .4, .48, .24); c.fillStyle = 'rgba(7,48,47,.8)'; c.fill(); for (const b of v.beats) { const l = b ? .5 : .2; c.beginPath(); c.roundRect(x, v.y - .1, l, .2, .1); c.fillStyle = COL.yellow; c.fill(); x += l + .16; } } },
+  blinkTrail: { z: 12, draw(c, v, r) {
+    if (v.dizzy) for (let i = 0; i < 5; i++) { const a = i * 1.257 + (r.calm ? 0 : r.t * 4); hueMark(c, 'cream', v.x + Math.cos(a) * .95, v.y + .35 + Math.sin(a) * .28, .2 + Math.sin(a) * .05, COL.yellow); }
+    const n = v.beats.length; if (!n) return; const wide = v.beats.reduce((a: number, b: number) => a + (b ? .5 : .2) + .16, -.16); let x = v.x - wide / 2; c.beginPath(); c.roundRect(x - .2, v.y - .24, wide + .4, .48, .24); c.fillStyle = 'rgba(7,48,47,.8)'; c.fill(); for (const b of v.beats) { const l = b ? .5 : .2; c.beginPath(); c.roundRect(x, v.y - .1, l, .2, .1); c.fillStyle = COL.yellow; c.fill(); x += l + .16; } } },
   tussock: {
     z: 5,
     draw(c, v, r) {

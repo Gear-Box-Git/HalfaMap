@@ -23,20 +23,30 @@ const hops = (v: Variant) => [...pom(v.p).rocks, ...wick(v.w).eddies].sort();
 
 const aboard = (g: Game, e: Ent) => (['pom', 'wick'] as Who[]).filter(w => g.standing(g.s[w], e));
 function stepBoats(g: Game) {
+  if (g.s.vars.mix && g.all('leafBoat').every(e => e.big || !e.go)) remix(g);
   for (const e of g.all('leafBoat')) if (!e.big) {
     const on = aboard(g, e), here = (['pom', 'wick'] as Who[]).filter(w => g.s[w].x < LAND - 1.5), home = DOCK + .15, end = LAND - e.w - .1;
     const full = on.length > 0 && here.every(w => on.includes(w));
     e.wob = Math.max(0, e.wob - DT);
     e.wait = full && !e.go ? e.wait + DT : 0;
     if (e.go === 1) {
-      if (e.snag && e.x + e.w > e.snagX) { e.wob = 1; e.go = 2; g.fx('thud', e.snagX, e.y, 'pom'); g.fx('splash', e.snagX, e.y); for (const w of on) g.poof(g.s[w]); }
+      if (e.snag && e.x + e.w > e.snagX) { e.wob = 1; e.go = 2; g.fx('thud', e.snagX, e.y, 'pom'); g.fx('splash', e.snagX, e.y); for (const w of on) g.poof(g.s[w]); g.s.vars.mix = true; }
       else if (g.slide(e, end, e.y, 3.4)) { if (!on.length) { e.rest += DT; if (e.rest > 2) { e.go = 2; e.rest = 0; } } else { e.rest = 0; g.progress(); } }
     } else if (e.go === 2) { if (g.slide(e, home, e.y, 5)) e.go = 0; }
     else if (e.wait > .7) {
       if (e.flow > 0) { e.go = 1; e.rest = 0; g.fx('whoosh', e.x, e.y); }
-      else if (e.wob <= 0) { e.wob = 1.6; g.fx('unsure', e.x + 1.5, e.y - .5); }              // it only noses back against the dock
+      else if (e.wob <= 0) { e.wob = 1.6; e.wait = 0; g.s.vars.mix = true; g.fx('unsure', e.x + 1.5, e.y - .5); g.fx('splash', e.x + 1, e.y); g.fx('giggle', e.x + 1, e.y - 1); for (const w of on) g.poof(g.s[w]); }   // it backs into the dock and tips everyone out
     }
   }
+}
+/** A boat that went wrong stirs the water up: the three streams trade places, stones and all, so it is no use ticking them off. */
+function remix(g: Game) {
+  g.s.vars.mix = false;
+  const boats = [0, 1, 2].map(i => g.ent('b' + i)), was = boats.map(b => [b.flow, b.snag]);
+  boats.forEach((b, i) => { [b.flow, b.snag] = was[(i + 2) % 3]; });
+  for (const q of g.all('brook')) q.flow = boats[q.seed].flow;
+  for (const q of g.all('sunkStone')) if (q.lane !== undefined) { q.lane = (q.lane + 1) % 3; q.x = boats[q.lane].snagX; q.y = DECK[q.lane] + .15; }
+  g.fx('whoosh', 29, 8, 'wick'); g.fx('drip', 29, 8, 'pom');
 }
 function stepRide(g: Game) {
   const V = g.s.vars, e = g.ent('raft'), s = g.s, both = ['pom', 'wick'] as Who[];
@@ -65,7 +75,7 @@ function stepRide(g: Game) {
 }
 
 const room: RoomDef = {
-  id: 'reed-2', place: 1, name: 'Under the Stream', size: [73, 16], variants: [64, 64], minutes: 5, keepsake: 3, valid,
+  id: 'reed-2', place: 1, name: 'Under the Stream', size: [73, 16], variants: [64, 64], minutes: 7, keepsake: 3, valid,
   build(b, v) {
     const P = pom(v.p), W = wick(v.w);
     b.walls().ceil([[0, 2], [6, 1.5], [19, 1], [35, 1.5], [44, 1], [61, 1.5], [67, 3]]);
@@ -84,7 +94,7 @@ const room: RoomDef = {
       if (i < 2) b.add('ledge', 21.6, DECK[i], 2.9, .4, { solid: 2 });
       const flow = W.flow.includes(i) ? 1 : -1, snagX = 30 + ((i * 7 + v.p) % 3) * .9;
       b.add('brook', DOCK, DECK[i] + .15, LAND - DOCK, .5, { flow, seed: i });
-      if (P.snag.includes(i)) b.add('sunkStone', snagX, DECK[i] + .15, .9, .5, { id: 'snag' + i, deep: .45 });
+      if (P.snag.includes(i)) b.add('sunkStone', snagX, DECK[i] + .15, .9, .5, { id: 'snag' + i, deep: .45, lane: i });
       b.add('leafBoat', DOCK + .15, DECK[i], 3, .3, { id: 'b' + i, solid: 2, flow, snag: P.snag.includes(i), snagX, go: 0, wait: 0, wob: 0, rest: 0, big: false });
     }
     b.add('leafBoat', RIDE0 + .55, RIVER, 4.2, .35, { id: 'raft', solid: 2, big: true, wob: 0 });
@@ -92,7 +102,7 @@ const room: RoomDef = {
     for (const i of W.eddies) b.add('whirl', OX(i) - .2, RIVER + .1, 1.7, .4, { id: 'o' + i, needBeam: true, bump: 0 });
     fringe(b, .5, 11, 5.5, 5, 21); fringe(b, 36.6, 10, 1.4, 3, 22); fringe(b, 66.6, 11.5, 6, 4, 23);
     fringe(b, -1, 16.4, 8.5, 3.6, 24, true); fringe(b, 19.6, 16.4, 4, 3.2, 25, true); fringe(b, 35, 16.4, 4.6, 3.4, 26, true); fringe(b, 66.6, 16.4, 6.6, 3.4, 27, true);
-    b.vars = { ride: 0, wait: 0, k: 0, hop: 0, back: 0, obs: hops(v), air: { pom: 0, wick: 0 }, spin: { pom: 0, wick: 0 }, far: false };
+    b.vars = { ride: 0, wait: 0, k: 0, hop: 0, back: 0, obs: hops(v), air: { pom: 0, wick: 0 }, spin: { pom: 0, wick: 0 }, far: false, mix: false };
   },
   update(g) {
     const V = g.s.vars;
@@ -110,10 +120,10 @@ const room: RoomDef = {
   hints: [
     { pom: 'Call at the dark water. Something is hiding under it.', wick: 'Shine down at the water. Are there petals going round and round?' },
     { pom: 'Tell Wick where the stones are. In the little streams, a stone stops a boat.', wick: 'Whirling water spins you off. In the little streams, watch which way the petals float.' },
-    { pom: 'Pick the stream with no stone that also runs to the right. On the big leaf, call ahead and shout "hop!" for stones.', wick: 'Pick the stream that runs to the right with no stone. On the big leaf, shine ahead and shout "hop!" for whirls.' },
+    { pom: 'Pick the stream with no stone that also runs to the right. If a boat tips you out, the streams change: call again. On the big leaf, call ahead and shout "hop!" for stones.', wick: 'Pick the stream that runs to the right with no stone. On the big leaf, shine ahead and shout "hop!" for whirls.' },
   ],
   *bot(b, g) {
-    const P = pom(g.v.p), W = wick(g.v.w), safe = path(P, W), lane = lanes(P, W)[0];
+    const P = pom(g.v.p), W = wick(g.v.w), safe = path(P, W), lane = () => { const e = [0, 1, 2].map(i => g.ent('b' + i)); return e.findIndex(q => q.flow > 0 && !q.snag); };
     if (g.s.pom.x < 19 || g.s.wick.x < 19) {
       if (g.s.pom.x < 8) { yield* b.walk('pom', 7.4); yield* b.voice(1); }
       if (g.s.wick.x < 8) { yield* b.walk('wick', 6.4); yield* b.face('wick', 1); yield* b.shineAt(12, 11, 1); }
@@ -122,7 +132,7 @@ const room: RoomDef = {
         for (const i of [...safe, 99]) { yield* b.leap(who, i === 99 ? 19.8 : spotX(i), { glide: false }); if (g.s[who].poof > 0) break; if (i !== 99) yield* b.walk(who, spotX(i) + .5, { eps: .08, hop: false }); }
       }
     }
-    for (let n = 0; n < 6 && (g.s.pom.x < 35 || g.s.wick.x < 35); n++) yield* sail(b, g, lane);
+    for (let n = 0; n < 6 && (g.s.pom.x < 35 || g.s.wick.x < 35); n++) { yield* b.until(() => !g.s.vars.mix, 10); yield* sail(b, g, lane()); }
     if (g.s.vars.ride < 2) yield* board(b, g);
     for (let i = 0; g.s.vars.ride < 2; i++) {
       if (i > 60 * 90) throw new Error('ride never ended');

@@ -95,7 +95,7 @@ defineKinds({
   /** Painted sign: a bud that curls backwards wants its beats back to front. */
   budSign: { light: () => ({}) },
   /** The blinks Wick has just made, so nobody loses count. */
-  blinkTrail: { light: e => ({ beats: e.beats }) },
+  blinkTrail: { light: e => ({ beats: e.beats, dizzy: !!e.dizzy }) },
   /** `soft` is Pom's, after a call. `dry` is Wick's. */
   tussock: {
     echo: e => ({ lines: [{ p: [e.x - .1, e.y + 1.1, e.x, e.y + .15, e.x + .25, e.y, e.x + e.w - .25, e.y, e.x + e.w, e.y + .15, e.x + e.w + .1, e.y + 1.1].map(r3), smooth: true, dash: e.ring > 0 && e.soft }], hot: e.ring > 0 && !e.soft, always: e.ring > 0, ...(e.ring > 0 && { label: e.soft ? 'mud' : 'firm', lx: r3(e.x + e.w / 2), ly: r3(e.y - .3) }) }),

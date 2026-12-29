@@ -1,4 +1,4 @@
-import type { RoomDef, Variant, Who } from '../../core/types.ts';
+import type { Ent, RoomDef, Variant, Who } from '../../core/types.ts';
 import { DT, type Game } from '../../core/game.ts';
 import type { Bot } from '../../core/bot.ts';
 import { Rng, perm } from '../../core/rng.ts';
@@ -18,15 +18,15 @@ const way = (p: P, w: W) => p.bees.map((b, i) => 3 - b - w.left[i]);          //
 const valid = pairing(36, 36, pom, wick, (p, w) => lift(p, w).length === 1 && p.bees.every((b, i) => b !== w.left[i]));
 
 const room: RoomDef = {
-  id: 'reed-3', place: 1, name: 'Seedpod Lifts', size: [65, 16], variants: [36, 36], word: 5, keepsake: 4, minutes: 6, valid,
+  id: 'reed-3', place: 1, name: 'Seedpod Lifts', size: [65, 16], variants: [36, 36], word: 5, keepsake: 4, minutes: 8, valid,
   build(b, v) {
     const p = pom(v.p), w = wick(v.w);
     b.walls().ceil([[0, 1], [12, 1.5], [21, 1], [32, 1.5], [36, .5], [58, 1.5]]);
     b.floor([[0, 12], [13, 7], [20, 12], [31, 8], [DOCK, 16], [BANK, 9]]).carve(13, 10.5, 7, 1.5);
     b.spawn(2.9, 12, 1.6, 12).exit(62, 9);
     pool(b, DOCK, 12.4, BANK - DOCK);
-    SONG.forEach((x, i) => b.add('songPod', x, HOME, 1.8, .35, { id: 'a' + i, solid: 2, note: p.notes[i], ripe: w.ripe === i, up: 0, ring: 0, sung: 0, popT: 0, needBeam: true, squash: 0 }));
-    SUN.forEach((x, i) => b.add('sunPod', x, HOME - .1, 2, .35, { id: 'n' + i, solid: 2, airy: p.airy.includes(i), sunny: w.sunny.includes(i), ring: 0, needBeam: true, warm: 0, tired: 0 }));
+    SONG.forEach((x, i) => b.add('songPod', x, HOME, 1.8, .35, { id: 'a' + i, solid: 2, note: p.notes[i], ripe: w.ripe === i, seat: i, up: 0, ring: 0, sung: 0, popT: 0, needBeam: true, squash: 0 }));
+    SUN.forEach((x, i) => b.add('sunPod', x, HOME - .1, 2, .35, { id: 'n' + i, solid: 2, airy: p.airy.includes(i), sunny: w.sunny.includes(i), seat: i, ring: 0, needBeam: true, warm: 0, tired: 0 }));
     b.add('boardwalk', 20, 8, 11, .35, { solid: 2 });
     b.add('ledge', 15.2, 5.2, 1.7, .4, { solid: 2 }); b.keepsake(16.05, 5.2, 'wick', 4);
     b.add('puffBoat', DOCK + .1, 8, FLY, .35, { id: 'fly', solid: 2, note: p.big, ring: 0, sung: 0, wob: 0 });
@@ -52,18 +52,20 @@ const room: RoomDef = {
     answerEchoes(g, 'songPod', 4); answerEchoes(g, 'sunPod', 4); answerEchoes(g, 'puffBoat', 4);
     for (const e of g.s.ents) for (const k of ['sung', 'wob', 'bump', 'tired', 'squash']) if (e[k] > 0) e[k] = Math.max(0, e[k] - DT);
     for (const e of g.all('songPod')) {
+      if (trundle(g, e, SONG, HOME)) continue;
       e.up = Math.max(0, e.up - DT);
       if (e.popT > 0) { e.popT -= DT; e.solid = 0; if (e.popT <= 0) { e.popT = 0; e.solid = 2; g.fx('rustle', e.x + .9, e.y); } continue; }
       const heavy = g.standing(s.pom, e);
       if (heavy && e.up > 0 && !e.squash) { e.squash = 1.2; g.fx('squeak', e.x + .9, e.y); }
       if (heavy) e.up = 0;
       if (e.up > 0) g.slide(e, e.x, 4.3, 1.9); else g.slide(e, e.x, HOME, heavy ? 4 : 1.1);
-      if (!e.ripe && e.y < 7.9) { e.popT = 2.4; e.solid = 0; e.up = 0; e.dx = e.dy = 0; e.y = HOME; g.fx('pop', e.x + .9, 8.4); g.fx('giggle', e.x + .9, 8); }
+      if (!e.ripe && e.y < 7.9) { e.popT = 2.4; e.solid = 0; e.up = 0; e.dx = e.dy = 0; e.y = HOME; g.fx('pop', e.x + .9, 8.4); g.fx('giggle', e.x + .9, 8); turnRound(g, 'songPod'); }
     }
     for (const e of g.all('sunPod')) {
+      if (trundle(g, e, SUN, HOME - .1)) continue;
       const lit = (e.lit ?? 0) > 3 - .7 * g.ease, rider = g.standing(s.pom, e);
       if (lit && e.sunny) e.warm = Math.min(1, e.warm + DT * 1.4); else e.warm = Math.max(0, e.warm - DT);
-      if (e.warm >= 1 && !e.airy && rider && !e.tired) { e.tired = 2.5; g.fx('squeak', e.x + 1, e.y); }           // swells, strains, stays
+      if (e.warm >= 1 && !e.airy && rider && !e.tired) { e.tired = 3.5; g.fx('squeak', e.x + 1, e.y); g.fx('giggle', e.x + 1, e.y); turnRound(g, 'sunPod'); }           // swells, strains, and waddles off with Pom aboard
       const top = e.airy ? 7.8 : HOME - .5;
       if (e.warm >= 1 && rider) g.slide(e, e.x, top, 1.7); else g.slide(e, e.x, HOME - .1, 1);
     }
@@ -93,7 +95,7 @@ const room: RoomDef = {
   answer: v => { const p = pom(v.p), w = wick(v.w); return `${p.notes[w.ripe]} pod ${lift(p, w)[0]} fly ${way(p, w).join('')}`; },
   hints: [
     { pom: 'Hum at the round pods. Each one hums its own note back.', wick: 'Shine on the pods. One of the first three is ripe. Hop on it.' },
-    { pom: 'Keep singing the ripe pod\'s note while Wick rides. Later, find a pod that is full of air.', wick: 'Green pods pop! Later, keep your light on a pod with a sun on it, while Pom sits on top.' },
+    { pom: 'Keep singing the ripe pod\'s note while Wick rides. Later, find a pod that is full of air.', wick: 'Green pods pop, and then they all swap places. Look again! Later, keep your light on a pod with a sun on it, while Pom sits on top.' },
     { pom: 'In the air: the pod\'s own note takes you up, any other note takes you down. Listen for humming bees and tell Wick where they are.', wick: 'In the air: tell Pom which layer blows to the right. Up, middle, or down?' },
   ],
   *bot(b, g) {
@@ -103,7 +105,7 @@ const room: RoomDef = {
       for (let n = 0; n < 8 && !(W.wick.x > 13 && W.wick.y < 8.2); n++) {
         if (W.pom.x < 13) yield* b.walk('pom', 3.4);
         const e = g.ent('a' + w.ripe);
-        yield* b.until(() => e.y > HOME - .1 && !e.popT, 40);
+        yield* b.until(() => e.y > HOME - .1 && !e.popT && Math.abs(e.x - SONG[e.seat]) < .01, 40);
         yield* b.walk('wick', e.x - .3); yield* b.leap('wick', e.x + .9, { glide: false });
         for (let k = 0; k < 9 && W.wick.y > 5; k++) { yield* b.sing(e.note); yield* b.wait(.5); }
         yield* b.leap('wick', 14.6);
@@ -112,7 +114,7 @@ const room: RoomDef = {
         yield* b.walk('wick', 19.4); yield* b.walk('pom', 20.7);
         const e = g.ent('n' + lift(p, w)[0]);
         for (let n = 0; n < 8 && W.pom.y > 8.2; n++) {
-          yield* b.until(() => e.y > HOME - .3, 30);
+          yield* b.until(() => e.y > HOME - .3 && Math.abs(e.x - SUN[e.seat]) < .01, 30);
           yield* b.walk('wick', e.x > 26 ? 23 : 19.6); yield* b.walk('pom', e.x - .5); yield* b.leap('pom', e.x + 1);
           for (let k = 0; k < 60 * 14 && W.pom.y > 8.02; k++) { const [ex, ey] = g.eye(), dx = e.x + 1 - ex, dy = e.y + .5 - ey, d = Math.hypot(dx, dy); b.wick.sense = true; b.wick.ax = dx / d; b.wick.ay = dy / d; yield; }
           if (W.pom.y < 8.1) yield* b.walk('pom', 32, { max: 8 });
@@ -123,6 +125,15 @@ const room: RoomDef = {
     yield* b.leave();
   },
 };
+/** A wrong pod sets the whole row waddling along by one place. Paint and voices have to be looked and listened for again. */
+function turnRound(g: Game, k: string) { for (const e of g.all(k)) { e.seat = (e.seat + 1) % 3; e.lit = 0; e.ring = 0; } g.fx('rustle', g.all(k)[1].x, HOME); }
+function trundle(g: Game, e: Ent, row: number[], y: number): boolean {
+  const x = row[e.seat]; if (Math.abs(e.x - x) < 1e-3) return false;
+  if (e.popT > 0) { e.popT -= DT; e.x = x; return true; }
+  if (x < e.x) y += .7;                                               // the one going round to the front ducks under the others
+  e.up = 0; if (Math.abs(e.y - y) > .01) g.slide(e, e.x, y, 3); else g.slide(e, x, y, 2.6);
+  return true;
+}
 function* fly(b: Bot, g: Game, way: number[]): Generator<void, void, void> {
   const V = g.s.vars, f = g.ent('fly');
   if (V.fly === 0) { yield* b.both(b.walk('wick', DOCK + .9), b.walk('pom', DOCK + 2)); yield* b.until(() => V.fly === 1, 5); }

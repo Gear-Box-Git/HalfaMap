@@ -37,28 +37,36 @@ const room: RoomDef = {
     b.add('vine', 29.2, 3.3, .9, 7.7, { climb: true }); b.add('ledge', 28.4, 3.2, 2.6, .4, { solid: 2 });
     b.add('ledge', 41.4, 3.4, 1.7, .4, { solid: 2 }); b.keepsake(42.25, 3.4, 'pom', 5);
     BEDS.forEach((q, i) => b.add('lily', q.x, q.y, q.w, .35, { id: 'l' + i, solid: 0, beat: t[i], back: l.back[i], hue: l.hue[i], open: 0, bloom: 0, shake: 0, tall: q.stage === 2, big: q.stage === 3, near: false, ring: 0, tick: -1, seed: i }));
-    b.add('blinkTrail', 0, 0, .1, .1, { id: 'trail', beats: [] });
+    b.add('blinkTrail', 0, 0, .1, .1, { id: 'trail', beats: [], dizzy: false });
     fringe(b, .5, 11, 7, 3.6, 51); fringe(b, 12, 11, 4, 4.8, 52); fringe(b, 27.9, 11, 2.8, 3.2, 53); fringe(b, 38.8, 5, 6, 2.6, 54); fringe(b, 55.8, 5, 5.6, 3, 55);
     fringe(b, -1, 16.4, 8.6, 3.4, 56, true); fringe(b, 11.8, 16.4, 4.2, 3.2, 57, true); fringe(b, 39, 16.4, 22, 4.2, 58, true);
-    b.vars = { buf: [], bufT: 0, want: wanted(v), stage: 0 };
+    b.vars = { buf: [], bufT: 0, run: 0, dizzy: 0, want: wanted(v), stage: 0 };
   },
   onBlink(g, long) {
-    const V = g.s.vars, w = g.s.wick;
-    V.buf = [...V.buf, long ? 1 : 0].slice(-5); V.bufT = 1.7 * g.ease;
+    const V = g.s.vars, w = g.s.wick; let longest = 5, met = false;
+    if (V.dizzy > 0) return;
+    const close = g.all('lily').filter(e => e.open <= 0 && Math.abs(e.x + e.w / 2 - w.x) < 6); if (close.length) longest = Math.max(...close.map(e => e.beat.length));
+    V.run++; V.buf = [...V.buf, long ? 1 : 0].slice(-5); V.bufT = 1.7 * g.ease;
     for (const e of g.all('lily')) {
       const [x, y] = mid(e); if (Math.abs(x - w.x) > SEE + (e.big ? 3 : 0) || Math.abs(y - w.y) > 9) continue;
       const q: number[] = V.want[+e.id.slice(1)];
       if (V.buf.slice(-q.length).join() === q.join()) {
-        if (e.open <= 0) g.progress();
+        met = true; if (e.open <= 0) g.progress();
         e.open = LIFE[e.hue] * (e.tall ? 1.5 : e.big ? 1.6 : 1) * g.ease; g.fx('open', x, y); g.fx('chime', x, y, 'both');
       } else if (V.buf.length >= q.length && e.open <= 0 && Math.abs(x - w.x) < 6) e.shake = .6;
+    }
+    if (met) V.run = 0;
+    else if (V.run >= longest * 2) {                                 // blinking anything and everything only makes Wick dizzy
+      V.run = 0; V.buf = []; V.bufT = 0; V.dizzy = 3; g.fx('unsure', w.x, w.y - 2.4); g.fx('giggle', w.x, w.y - 1);
+      for (const e of close) e.shake = .9;
     }
   },
   update(g) {
     const V = g.s.vars, s = g.s, tr = g.ent('trail');
     answerEchoes(g, 'lily', 3, 0, e => { if (g.s.echoes.some(q => q.loud > 0 && q.t < .5)) e.ring = 0; });       // only a hum is soft enough to hear a tick through
-    if (V.bufT > 0) { V.bufT -= DT; if (V.bufT <= 0) V.buf = []; }
-    tr.x = s.wick.x; tr.y = s.wick.y - 3; tr.beats = V.buf;
+    if (V.bufT > 0) { V.bufT -= DT; if (V.bufT <= 0) { V.buf = []; V.run = 0; } }
+    V.dizzy = Math.max(0, V.dizzy - DT);
+    tr.x = s.wick.x; tr.y = s.wick.y - 3; tr.beats = V.buf; tr.dizzy = V.dizzy > 0;
     for (const e of g.all('lily')) {
       const [x, y] = mid(e), rx = Math.max(0, Math.abs(s.pom.x - x) - (e.big ? 3 : 0));
       e.near = Math.hypot(rx, s.pom.y - .6 - y) < HEAR;
@@ -80,14 +88,14 @@ const room: RoomDef = {
   answer: v => wanted(v).map(q => q.map(b => b ? 'L' : 's').join('')).join(' '),
   hints: [
     { pom: 'Stand near a closed bud. Something ticks inside it. Short beats and long beats.', wick: 'Your lantern can blink. A tap is short. Holding it is long. Look at the painted sign.' },
-    { pom: 'Tell Wick the beats: "short, long". Then wait for a flower to stand on.', wick: 'Blink the beats Pom hears. If the bud curls backwards, blink them back to front.' },
+    { pom: 'Tell Wick the beats: "short, long". Then wait for a flower to stand on.', wick: 'Blink the beats Pom hears. If the bud curls backwards, blink them back to front. Too many wrong blinks make you dizzy!' },
     { pom: 'Listen for the next bud while you stand on this one. Hurry if Wick says it is closing.', wick: 'Coral ones close soonest. If the flower under Pom shivers, blink its beats again!' },
   ],
   *bot(b, g) {
     const s = g.s, over = (w: Who, k: number) => s[w].x > END[k] + .1 && (k < 2 || s[w].y < 5.4);
     const open = function* (i: number): Generator<void, void, void> {
       const e = g.ent('l' + i), need = e.w > 5 ? 9 : 4.5;
-      for (let n = 0; n < 6 && e.open < need; n++) { yield* b.until(() => s.wick.poof <= 0, 5); yield* b.wait(.1); for (const q of g.s.vars.want[i]) yield* b.blink(!!q); }
+      for (let n = 0; n < 6 && e.open < need; n++) { yield* b.until(() => s.wick.poof <= 0, 5); yield* b.until(() => g.s.vars.dizzy <= 0, 5); yield* b.wait(.1); for (const q of g.s.vars.want[i]) yield* b.blink(!!q); }
       yield* b.until(() => e.solid === 2, 3);
     };
     const go = function* (who: Who, i: number, last: boolean): Generator<void, void, void> { const e = g.ent('l' + i); yield* b.leap(who, e.x + (e.w > 5 ? 1 : e.w / 2), { glide: false }); if (!last) return; };
