@@ -1,5 +1,5 @@
 /** Pictures for the shared kinds of thing. Place-specific art lives beside its rooms. */
-import { COL, HUE, HUE_DARK, brush, clamp, defineArt, disc, hash, hueMark, rr, smoothPath, type C2, type RC } from './base.ts';
+import { COL, HUE, HUE_DARK, brush, clamp, defineArt, disc, hash, hueMark, rr, smoothPath, sprite, stillArt, type C2, type RC } from './base.ts';
 
 function slab(c: C2, x: number, y: number, w: number, h: number, hue: string, seed: number, r = .14) {
   rr(c, x, y, w, h, r); c.fillStyle = HUE[hue]; c.fill();
@@ -34,6 +34,7 @@ export function drawGrumble(c: C2, v: { x: number; y: number; w: number; h: numb
   c.save(); c.translate(v.x, v.y + v.h); c.scale(v.w, v.h * (1 + br + up * .07)); c.translate(0, -1);
   const body = new Path2D(), pts = [-.01, 1.04, 0, .8, .03, .55, .09, .32, .14, .19, .12, -.03, .3, .09, .46, .05, .63, .075, .85, -.06, .85, .18, .92, .34, .98, .57, 1, .8, 1.01, 1.04];
   smoothPath(body, pts); body.closePath();
+  sprite(c, 'grumble', -.1, -.2, 1.2, 1.3, c => {
   c.fillStyle = COL.plum; c.fill(body); c.save(); c.clip(body);
   const g = c.createRadialGradient(.62, .2, .05, .5, .5, .8); g.addColorStop(0, 'rgba(160,72,88,.55)'); g.addColorStop(1, 'rgba(30,8,16,.55)'); c.fillStyle = g; c.fillRect(-.2, -.2, 1.4, 1.4);
   c.lineCap = 'round'; for (let i = 0; i < 150; i++) { const x = hash(i * 1.7), y = hash(i * 3.1); c.strokeStyle = i % 3 ? COL.plumLight : COL.plumDark; c.globalAlpha = .28; c.lineWidth = .006; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + .008, y + .025, x + (hash(i) - .5) * .03, y + .05); c.stroke(); }
@@ -41,6 +42,7 @@ export function drawGrumble(c: C2, v: { x: number; y: number; w: number; h: numb
   // tufts on the ears and shoulders
   c.strokeStyle = COL.plum; c.lineWidth = .014; for (const [x, y, d] of [[.12, -.03, -1], [.85, -.06, 1], [.045, .55, -1], [.965, .55, 1], [.085, .36, -1], [.925, .37, 1]]) for (const k of [-1, 0, 1]) { c.beginPath(); c.moveTo(x, y + .03); c.lineTo(x + d * .035 + k * .014, y - .035 + Math.abs(k) * .02); c.stroke(); }
   c.fillStyle = '#7d3040'; for (const [x, s] of [[.18, 1], [.8, -1]]) { c.beginPath(); c.moveTo(x - .02 * s, .14); c.lineTo(x - .035 * s, .03); c.lineTo(x + .05 * s, .1); c.fill(); }
+  }, true);
   const eyes: [number, number][] = [[.37, .3], [.64, .3]], ar = v.w / v.h;
   eyes.forEach(([x, y], i) => {
     const open = o.happy ? 0 : v.mood === 2 ? 1 : v.mood === 1 && i === 0 ? .85 : 0;
@@ -129,3 +131,4 @@ defineArt({
   vine: { z: -1, draw(c, v, r) { const { x, y, w, h } = v; c.lineCap = 'round'; for (let k = 0; k < 3; k++) { c.strokeStyle = k % 2 ? r.pal.moss : r.pal.mossLit; c.lineWidth = .13; c.beginPath(); for (let i = 0; i <= 20; i++) c.lineTo(x + w * (k + .5) / 3 + Math.sin(i * .9 + k * 2) * .12, y + h * i / 20); c.stroke(); } for (let i = 0; i < h * 2.4; i++) { const ly = y + i / 2.4, s = i % 2 ? 1 : -1; c.fillStyle = i % 3 ? r.pal.moss : r.pal.mossLit; c.beginPath(); c.ellipse(x + w / 2 + s * .34, ly + .2, .24, .12, s * .5, 0, 7); c.fill(); } } },
   grumble: { z: -4, draw: (c, v, r) => drawGrumble(c, v as any, r) },
 });
+stillArt('exit', 'mural', 'gate', 'crate', 'vine', 'ledge');

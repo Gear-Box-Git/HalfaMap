@@ -16,6 +16,8 @@ export interface Options {
   solo?: boolean;
   /** Relaxed timing: windows are roughly doubled. */
   relaxed?: boolean;
+  /** Two computers: a call, a word over the phone and a press each arrive a little late, so timing windows are half as long again. */
+  online?: boolean;
 }
 const bits = (i: Input) => (i.jump ? 1 : 0) | (i.sense ? 2 : 0) | (i.act ? 4 : 0) | (i.use ? 8 : 0) | (i.lean ? 16 : 0);
 
@@ -53,10 +55,13 @@ export class Game {
     for (;;) { const v = { p: r.int(def.variants[0]), w: r.int(def.variants[1]) }; if (!def.valid || def.valid(v)) return v; }
   }
 
+  /** The hints that fit the part of the room the friends have reached. */
+  get hints() { return this.def.later?.(this) ?? this.def.hints; }
+
   // ---- helpers for rooms -------------------------------------------------------------
   get time() { return this.s.tick * DT; }
   /** Multiply any timing window by this. */
-  get ease() { return (this.o.relaxed ? 2 : 1) * (this.o.solo ? 3 : 1); }
+  get ease() { return (this.o.relaxed ? 2 : this.o.online ? 1.5 : 1) * (this.o.solo ? 3 : 1); }
   ent(id: string): Ent { const e = this.s.ents.find(e => e.id === id); if (!e) throw new Error(`${this.def.id}: no entity ${id}`); return e; }
   all(k: string): Ent[] { return this.s.ents.filter(e => e.k === k && !e.gone); }
   input(who: Who): Input { return this.inp[who]; }
@@ -86,12 +91,12 @@ export class Game {
     this.move(e, e.x + (x - e.x) / d * st, e.y + (y - e.y) / d * st);
     return false;
   }
-  /** Gently return someone to their last safe footing. */
-  poof(a: Actor) { if (a.poof <= 0 && this.s.phase === 'play') { a.poof = .7; a.vx = a.vy = 0; this.fx('poof', a.x, a.y - a.h / 2); } }
+  /** Gently return someone to their last safe footing. They stop standing on whatever let them down, or it would go on letting them down. */
+  poof(a: Actor) { if (a.poof <= 0 && this.s.phase === 'play') { a.poof = .7; a.vx = a.vy = 0; a.on = ''; a.ground = false; this.fx('poof', a.x, a.y - a.h / 2); } }
   /** The Grumble carries both friends back to the start. Puzzle progress is kept. */
   caught() { if (this.s.phase === 'play') { this.s.phase = 'caught'; this.s.phaseT = 0; this.fx('caught', this.s.pom.x, this.s.pom.y); } }
   /** The same trip, asked for from the pause menu when someone has lost their way. */
-  home() { this.caught(); }
+  home() { if (this.s.phase === 'play') { this.s.phase = 'caught'; this.s.phaseT = 0; this.fx('home', this.s.pom.x, this.s.pom.y); } }
   /** Make a noise that sleepers may hear. */
   noise(x: number, y: number, loud: Loud) { if (!this.hush) grumbleHears(this, x, y, loud); }
 
@@ -193,8 +198,9 @@ export class Game {
       if (n.solid !== 1 || n.gone || !(n.dx || n.dy || n.fresh)) continue;
       const l = a.x + a.w / 2 - n.x, r = n.x + n.w - (a.x - a.w / 2), t = a.y - n.y, b = n.y + n.h - (a.y - a.h);
       if (l <= 0 || r <= 0 || t <= 0 || b <= 0) continue;
-      if (t < .6) a.y = n.y;
-      else a.x += l < r ? -l : r;
+      if (t < .6 && this.free(a, a.x, n.y, n.id)) { a.y = n.y; continue; }
+      const out = (l < r ? [-l, r] : [r, -l]).find(d => this.free(a, a.x + d, a.y, n.id));     // the near side, or the far one if rock is in the way
+      if (out !== undefined) a.x += out; else this.poof(a);                                    // nowhere left to stand
     }
   }
   private crates() {
@@ -288,10 +294,10 @@ export class Game {
       for (let i = Math.floor(l * 2); i <= Math.floor(r * 2) && !hit; i++) hit = this.cell(i, j) > 0;
       if (hit) { best = { y: ty, id: '' }; break; }
     }
-    for (const n of this.s.ents) if (n.solid && !n.gone && r > n.x && l < n.x + n.w && y0 <= n.y + .16 && y1 >= n.y - .02 && (!best || n.y < best.y)) best = { y: n.y, id: n.id };
+    for (const n of this.s.ents) if (n.solid && !n.gone && r > n.x && l < n.x + n.w && y0 <= n.y + .16 && y1 >= n.y - .02 && (!best || n.y < best.y) && (n.y >= y0 || this.free(a, a.x, n.y, n.id))) best = { y: n.y, id: n.id };
     return best;
   }
-  private climbable(a: Actor): boolean {
+  climbable(a: Actor): boolean {
     for (let j = Math.floor((a.y - a.h * .7) * 2); j <= Math.floor((a.y - .1) * 2); j++)
       for (const x of [a.x - a.w / 2 - .12, a.x + a.w / 2 + .12]) if (this.cell(Math.floor(x * 2), j) === 2) return true;
     return this.s.ents.some(e => e.climb && !e.gone && a.x > e.x - .15 && a.x < e.x + e.w + .15 && a.y > e.y + .05 && a.y - a.h * .7 < e.y + e.h);
@@ -302,6 +308,7 @@ export class Game {
     const s = this.s, a = s.pom;
     a.cool = Math.max(0, a.cool - DT);
     if (a.poof > 0) { a.charge = a.acting = 0; return; }
+    if (i.sense && i.my > .7 && a.charge > 0) { a.charge = 0; a.cool = .15; }        // down swallows a shout before it gets out
     if (i.sense && a.cool <= 0) a.charge += DT;
     else if (a.charge > 0) { this.voice(loudness(a.charge)); a.charge = 0; }
     if (i.act) { a.acting += DT; a.charge = 0; }
@@ -373,6 +380,7 @@ export class Game {
   private progressSoft() { this.s.progress = Math.max(this.s.progress, this.s.tick - 45 * 60); }
   private leanIn(p: Input, w: Input) {
     const s = this.s, close = Math.abs(s.pom.x - s.wick.x) < 1.6 && Math.abs(s.pom.y - s.wick.y) < 1;
+    if (this.def.mode === 'open' || s.vars.joined) return;               // nothing is hidden from anyone
     if (s.lean > 0) { s.lean = Math.max(0, s.lean - DT); return; }
     s.vars.leanT = p.lean && w.lean && close && s.leanLeft > 0 ? (s.vars.leanT ?? 0) + DT : 0;
     if (s.vars.leanT > .4) { s.lean = 5; s.leanLeft--; s.vars.leanT = 0; this.fx('lean', (s.pom.x + s.wick.x) / 2, s.pom.y - 1.5); }
@@ -386,8 +394,12 @@ export class Game {
     // Pom's player turns the horn and hums; breath comes back slowly, so where to listen matters.
     if (p.ax || p.ay) a.aim = Math.atan2(p.ay, p.ax);
     else if (p.mx || p.my) { const want = Math.atan2(p.my, p.mx), d = Math.atan2(Math.sin(want - a.aim), Math.cos(want - a.aim)); a.aim += Math.max(-4 * DT, Math.min(4 * DT, d)); }
-    if (p.sense && !(s.vars.fogPrev) && a.cool <= 0 && a.poof <= 0) {
-      a.cool = 1.6; s.echoes.push({ x: a.x, y: a.y - 1.2, r: 11, t: 0, loud: 0, aim: a.aim });
+    const V = s.vars, puffs = V.breath !== undefined;
+    if (puffs) { V.breath = Math.min(3, V.breath + DT * this.ease / V.refill); V.pff = Math.max(0, (V.pff ?? 0) - DT); }
+    if (p.sense && !V.fogPrev && a.cool <= 0 && a.poof <= 0 && puffs && V.breath < 1) V.pff = .7;
+    else if (p.sense && !V.fogPrev && a.cool <= 0 && a.poof <= 0) {
+      if (puffs) V.breath--;
+      a.cool = puffs ? .5 : 1.6; s.echoes.push({ x: a.x, y: a.y - 1.2, r: 11, t: 0, loud: 0, aim: a.aim });
       this.fx('voice', a.x, a.y - 1.2, 'both', 0);
     }
     s.vars.fogPrev = p.sense;

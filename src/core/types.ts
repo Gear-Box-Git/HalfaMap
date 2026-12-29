@@ -33,6 +33,7 @@ export interface Actor {
   coyote: number; jumpBuf: number; cool: number; still: number;
   say: number; sayT: number;
   prev: number;                         // button bits last tick
+  sit?: number; tilt?: number;          // campfires: 0..1 seated, and leaning over (radians, + is to the right)
 }
 
 /** Anything in a room that is not rock. Extra fields are per kind and must stay JSON-safe. */
@@ -58,6 +59,8 @@ export interface Echo { x: number; y: number; r: number; t: number; loud: Loud; 
 export interface Fx { n: number; tick: number; t: string; x: number; y: number; to: Who | 'both'; v?: number; s?: string }
 
 export interface EchoView {
+  /** In fog only: x of something crossing ahead that the picture should keep in view along with the friends. */
+  watch?: number;
   lines?: { p: number[]; close?: boolean; smooth?: boolean; dash?: boolean; w?: number }[];
   label?: string; lx?: number; ly?: number;   // e.g. 'low'
   sound?: { x: number; y: number; k: string; rate: number; amp: number }; // audible without an echo
@@ -105,6 +108,8 @@ export interface RoomDef {
   /** The answer for a variant, as text. Used to prove neither half is enough alone. */
   answer(v: Variant): string;
   hints: [Hint, Hint, Hint];
+  /** Hints for the part the friends have reached, where it works differently from the start. Null: use `hints`. */
+  later?(g: import('./game.ts').Game): [Hint, Hint, Hint] | null;
   /** Plays the room with real inputs. Used by proofs and full playthroughs. */
   bot(b: import('./bot.ts').Bot, g: import('./game.ts').Game): Generator<void, void, void>;
   /** Phrasebook word (1..12) learned on finishing. */

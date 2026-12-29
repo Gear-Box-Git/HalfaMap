@@ -1,7 +1,7 @@
 {
   "name": "half-a-map",
   "productName": "Half a Map",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "A two-player co-op puzzle adventure. One of you hears the world, the other sees it.",
   "author": "Stephen (Gear-Box-Git)",
   "license": "UNLICENSED",
@@ -12,11 +12,16 @@
     "build": "node tools/build.mjs",
     "dev": "node tools/build.mjs --serve",
     "check": "tsc --noEmit",
-    "test": "node --test --test-reporter=dot 'tests/**/*.test.ts'"
+    "test": "node --test --test-reporter=dot 'tests/**/*.test.ts'",
+    "test:ui": "node tests/browser/ui.mjs",
+    "desktop": "node tools/build.mjs && electron .",
+    "package": "node tools/package.mjs"
   },
   "devDependencies": {
+    "@electron/packager": "^20.3.1",
     "@types/node": "^26.6.12",
     "@types/ws": "^8.18.2",
+    "electron": "^45.8.2",
     "esbuild": "^0.28.2",
     "typescript": "^7.1.2",
     "ws": "^8.23.4"

@@ -1,0 +1,130 @@
+# Push a tag such as v1.0.0: prove every room, build, try the finished zips on real machines, then publish those same files.
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+env:
+  # Used only as an environment variable, never pasted into a script.
+  TAG: ${{ github.ref_name }}
+jobs:
+  prove:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: npm }
+      - name: The tag, package.json and CHANGELOG.md agree
+        run: node tools/release.mjs check "$TAG"
+      - run: npm ci
+      - run: npm run check
+      - name: Every variant of every room
+        run: npm test
+        env: { FULL: '1' }
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: node tools/package.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: zips, path: out/, if-no-files-found: error, compression-level: 0, retention-days: 7, overwrite: true }
+
+  try-windows:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: zips, path: zips }
+      - name: Unzip into a clean folder and play
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = Get-ChildItem zips/*-windows-x64.zip | Select-Object -First 1
+          $want = ((Get-Content zips/SHA256SUMS.txt | Where-Object { $_.EndsWith($zip.Name) }) -split ' ')[0]
+          if ((Get-FileHash $zip.FullName -Algorithm SHA256).Hash.ToLower() -ne $want) { throw 'checksum mismatch' }
+          $clean = Join-Path $env:RUNNER_TEMP 'Zoës games 遊び'; Expand-Archive $zip.FullName -DestinationPath $clean
+          $out = Join-Path $env:RUNNER_TEMP 'smoke.json'
+          $p = Start-Process -FilePath (Join-Path $clean 'Half a Map/Half a Map.exe') -ArgumentList '--smoke', "--smoke-out=$out" -PassThru
+          $null = $p.Handle
+          if (-not $p.WaitForExit(150000)) { $p.Kill(); throw 'the game never finished its check' }
+          if (Test-Path $out) { Get-Content $out }
+          if ($p.ExitCode -ne 0) { throw "exit code $($p.ExitCode)" }
+
+  try-linux:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: zips, path: zips }
+      - name: Unzip into a clean folder and play
+        run: |
+          (cd zips && sha256sum --check SHA256SUMS.txt)
+          clean="$RUNNER_TEMP/Zoës games 遊び"; mkdir "$clean"; unzip -q zips/*-linux-x64.zip -d "$clean"; cd "$clean/Half a Map"
+          sudo chown root:root sandbox-helper; sudo chmod 4755 sandbox-helper      # what README.txt tells players on this system
+          code=0; timeout 150 xvfb-run -a ./start.sh --smoke --smoke-out="$RUNNER_TEMP/smoke.json" || code=$?
+          cat "$RUNNER_TEMP/smoke.json" || true; exit $code
+
+  # Depends on someone else's free service, so it informs and does not block.
+  internet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm install --no-save playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - name: Two browsers meet through the public service
+        run: node tests/browser/webrtc.mjs --internet --out internet.json
+      - name: Say how it went
+        if: always()
+        run: |
+          { echo '### Internet join through the public meeting service'; echo '```json'; cat internet.json 2>/dev/null || echo 'no result'; echo; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+  publish:
+    needs: [prove, build, try-windows, try-linux]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: zips, path: zips }
+      - name: Release notes from CHANGELOG.md
+        run: |
+          (cd zips && sha256sum --check SHA256SUMS.txt)
+          node tools/release.mjs notes "$TAG" zips > notes.md
+          cat notes.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish the files that were tested
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Run again after a failure? A draft left half filled is thrown away. A release people may already have is never replaced.
+          published=$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq '.[] | select(.tag_name == env.TAG) | "\(.draft) \(.id)"')
+          while read -r draft id; do
+            [ -n "$id" ] || continue
+            if [ "$draft" = true ]; then gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/$id"; continue; fi
+            gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS.txt --dir there
+            if cmp there/SHA256SUMS.txt zips/SHA256SUMS.txt; then echo 'These very files are already published.'; exit 0; fi
+            echo "::error::$TAG is already published with other files. Give the new build a new version."; exit 1
+          done <<< "$published"
+          extra=(); case "$TAG" in *-*) extra+=(--prerelease);; esac
+          gh release create "$TAG" zips/*.zip zips/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag --title "Half a Map $TAG" --notes-file notes.md "${extra[@]}"

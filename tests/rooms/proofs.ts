@@ -1,21 +1,20 @@
 /** Proofs that every variant of every room can be finished, needs both halves, and leaks nothing. */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { ROOMS } from '../src/rooms/index.ts';
-import { Game } from '../src/core/game.ts';
-import { run } from '../src/core/bot.ts';
-import { pomScene, wickScene } from '../src/core/scene.ts';
-import { Rng } from '../src/core/rng.ts';
-import type { RoomDef, Variant } from '../src/core/types.ts';
+import { ROOMS } from '../../src/rooms/index.ts';
+import { Game } from '../../src/core/game.ts';
+import { run } from '../../src/core/bot.ts';
+import { pomScene, wickScene } from '../../src/core/scene.ts';
+import { Rng } from '../../src/core/rng.ts';
+import type { RoomDef, Variant } from '../../src/core/types.ts';
 
 const only = process.env.ROOM;                       // ROOM=rim-2 node --test …
 const FULL = !!process.env.FULL;                     // every variant, not a spread sample
-const rooms = ROOMS.filter(r => !only || r.id.startsWith(only));
 /** Spread sample that always includes the ends. */
 function some(vs: Variant[], n: number) { return FULL || vs.length <= n ? vs : Array.from({ length: n }, (_, i) => vs[Math.floor(i * (vs.length - 1) / (n - 1))]); }
 const key = (v: Variant) => `${v.p}/${v.w}`;
 
-for (const def of rooms) describe(def.id, () => {
+export function prove(prefix: string) { for (const def of ROOMS.filter(r => r.id.startsWith(prefix) && (!only || r.id.startsWith(only)))) describe(def.id, () => {
   const vs = Game.variants(def), split = def.mode !== 'fog';
   test('has variants', () => assert.ok(vs.length >= 4, `${vs.length} variants`));
   test('every variant can be finished', () => {
@@ -74,4 +73,4 @@ for (const def of rooms) describe(def.id, () => {
       const res = run(g); assert.ok(res.ok, `seed ${seed} ${key(v)}: ${res.error}`);
     }
   });
-});
+}); }

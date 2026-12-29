@@ -1,35 +1,37 @@
 /** Pom and Wick, rigged from code. Origin is between the feet; Pom is one unit wide. */
 import type { Pose } from '../core/scene.ts';
-import { COL, clamp, disc, type C2, type RC } from './base.ts';
+import { COL, clamp, disc, halo, type C2, type RC } from './base.ts';
 
-const BODY = new Path2D('M-36-34C-36-64-14-76 0-78 20-76 38-58 36-32 34-8 18-2 0-2S-36-8-36-34z');
-const SHADE = new Path2D('M-36-34C-36-8-18-2 0-2 14-2 26-6 32-18 8-10-20-14-30-54-34-48-36-42-36-34z');
-const HORN = new Path2D('M-14-6C-12-32 4-40 30-60L58-20C34-16 20-14 14-4z');
-const FOOT = new Path2D('M-9-9h13v5q11 0 11 11h-24q-9 0-6-7h6z');
+export const BODY = new Path2D('M-36-34C-36-64-14-76 0-78 20-76 38-58 36-32 34-8 18-2 0-2S-36-8-36-34z');
+export const SHADE = new Path2D('M-36-34C-36-8-18-2 0-2 14-2 26-6 32-18 8-10-20-14-30-54-34-48-36-42-36-34z');
+export const HORN = new Path2D('M-14-6C-12-32 4-40 30-60L58-20C34-16 20-14 14-4z');
+export const FOOT = new Path2D('M-9-9h13v5q11 0 11 11h-24q-9 0-6-7h6z');
 
-export function drawPom(c: C2, p: Pose, r: RC, o: { joy?: number; sleepy?: boolean } = {}) {
+export function drawPom(c: C2, p: Pose, r: RC, o: { joy?: number; sleepy?: boolean; tails?: number } = {}) {
   const t = r.t, run = clamp(Math.abs(p.vx) / 4), walk = p.ground ? run : 0, ph = p.x * 5.2;
   const breath = Math.sin(t * 2.1) * .02, air = p.ground ? 0 : clamp(p.vy / 12, -.12, .16);
-  const chg = clamp(p.charge / .85), sing = p.acting > 0 ? 1 : 0, joy = o.joy ?? 0;
+  const chg = clamp(p.charge / .85), sing = p.acting > 0 ? 1 : 0, joy = o.joy ?? 0, sit = p.sit ?? 0;
   c.save(); c.translate(p.x, p.y); c.scale(p.face / 74, 1 / 74);
   if (p.poof > 0) c.globalAlpha *= p.poof > .35 ? (p.poof - .35) / .35 : 1 - p.poof / .35;
   if (joy) c.translate(0, -Math.abs(Math.sin(t * 7)) * 18 * joy);
+  if (p.tilt) c.rotate(p.tilt * p.face);
   // three ribbon tails, trailing behind
   c.lineCap = c.lineJoin = 'round'; c.strokeStyle = COL.coralDark;
   const drag = clamp(p.vx * p.face / 4, -1, 1) * 16, lift = clamp(-p.vy * 2.2, -22, 22), sway = r.calm ? 0 : 1;
-  for (let i = 0; i < 3; i++) {
-    const y0 = -34 - i * 9, w = Math.sin(t * 2.4 + i * .9) * 5 * sway + Math.sin(ph * .5 + i) * 5 * walk;
-    const ex = -66 - i * 9 - drag, ey = -10 - i * 24 + w - lift * (.6 + i * .2);
+  const reach = o.tails ?? 1;
+  if (reach > .02) for (let i = 0; i < 3; i++) {
+    const y0 = -34 - i * 9 + sit * 5, w = Math.sin(t * 2.4 + i * .9) * 5 * sway + Math.sin(ph * .5 + i) * 5 * walk;
+    const ex = -26 + (-40 - i * 9 - drag) * reach, ey = -10 - i * 24 + w - lift * (.6 + i * .2);
     c.lineWidth = 8 - i * .8; c.beginPath(); c.moveTo(-26 + i, y0); c.bezierCurveTo(-46, y0 - 6 - w * .5, ex + 22, ey - 16, ex, ey); c.stroke();
   }
   // feet
   for (const s of [-1, 1]) {
     const a = ph + (s > 0 ? Math.PI : 0), fx = s * 13 + Math.cos(a) * 11 * walk, fy = -Math.max(0, Math.sin(a)) * 13 * walk + (p.ground ? 0 : 5 + s * 3);
-    c.save(); c.translate(fx, fy - 5); c.rotate(p.ground ? 0 : .25); c.fillStyle = s < 0 ? '#7c3034' : '#8f3a3c'; c.fill(FOOT); c.restore();
+    c.save(); c.translate(fx + sit * 17, fy - 5 - sit * 3); c.rotate(p.ground ? sit * -.75 : .25); c.fillStyle = s < 0 ? '#7c3034' : '#8f3a3c'; c.fill(FOOT); c.restore();
   }
   // velvety body
   const squash = 1 + breath - air * .8 - sing * .04, lean = p.push ? .16 : run * .06;
-  c.save(); c.translate(0, -4 - Math.abs(Math.sin(ph)) * 3 * walk); c.rotate(lean); c.scale(1 / Math.sqrt(squash) * (1 + chg * .07), squash);
+  c.save(); c.translate(0, -4 + sit * 4 - Math.abs(Math.sin(ph)) * 3 * walk); c.rotate(lean); c.scale(1 / Math.sqrt(squash) * (1 + chg * .07), squash);
   c.fillStyle = COL.coral; c.fill(BODY); c.fillStyle = '#dd6a5f'; c.fill(SHADE);
   c.save(); c.clip(BODY); c.strokeStyle = '#ffb3a2'; c.lineWidth = 2; c.globalAlpha *= .4;           // nap of the velvet
   for (let i = 0; i < 9; i++) { const x = -20 + i * 6; c.beginPath(); c.moveTo(x, -66 + Math.abs(i - 4) * 3); c.lineTo(x + 3, -58 + Math.abs(i - 4) * 3); c.stroke(); }
@@ -43,8 +45,8 @@ export function drawPom(c: C2, p: Pose, r: RC, o: { joy?: number; sleepy?: boole
   c.restore(); c.restore(); c.restore();
 }
 
-export function drawWick(c: C2, p: Pose, r: RC, o: { joy?: number; closed?: boolean; dimBeam?: boolean } = {}) {
-  const t = r.t, run = clamp(Math.abs(p.vx) / 4.4), walk = p.ground ? run : 0, ph = p.x * 3.3, sway = r.calm ? 0 : 1, joy = o.joy ?? 0;
+export function drawWick(c: C2, p: Pose, r: RC, o: { joy?: number; closed?: boolean; dimBeam?: boolean; bent?: number } = {}) {
+  const t = r.t, run = clamp(Math.abs(p.vx) / 4.4), walk = p.ground ? run : 0, ph = p.x * 3.3, sway = r.calm ? 0 : 1, joy = o.joy ?? 0, sit = p.sit ?? 0;
   c.save(); c.translate(p.x, p.y); c.scale(p.face / 80, 1 / 80);
   if (p.poof > 0) c.globalAlpha *= p.poof > .35 ? (p.poof - .35) / .35 : 1 - p.poof / .35;
   if (joy) c.translate(0, -Math.abs(Math.sin(t * 6 + 1)) * 16 * joy);
@@ -54,14 +56,16 @@ export function drawWick(c: C2, p: Pose, r: RC, o: { joy?: number; closed?: bool
   for (const s of [-1, 1]) {
     const a = ph + (s > 0 ? Math.PI : 0); let fx = s * 10 + Math.cos(a) * 20 * walk, fy = -Math.max(0, Math.sin(a)) * 16 * walk;
     if (p.climb) { fy = -18 + Math.sin(p.y * 6 + s * 1.6) * 14; fx = 16; } else if (!p.ground) { fx = s * 7 - 10; fy = -8 + s * 6; }
-    const hx = s * 6, hy = -60 - bob, kx = (hx + fx) / 2 + (p.climb ? -14 : 9 * (walk ? 1 : s)), ky = (hy + fy) / 2 - 3;
+    if (sit) fx += (36 + s * 7 - fx) * sit;
+    const hx = s * 6, hy = -60 - bob + sit * 47; let kx = (hx + fx) / 2 + (p.climb ? -14 : 9 * (walk ? 1 : s)), ky = (hy + fy) / 2 - 3;
+    if (sit) { kx += (20 + s * 6 - kx) * sit; ky += (-37 - s * 3 - ky) * sit; }
     c.strokeStyle = s < 0 ? '#9c773b' : '#b98f4a'; c.lineWidth = 6; c.beginPath(); c.moveTo(hx, hy); c.lineTo(kx, ky); c.lineTo(fx, fy - 3); c.stroke();
   }
-  c.translate(0, -bob); c.rotate(run * .05 + (p.glide ? .22 : 0));
+  c.translate(0, -bob + sit * 47); c.translate(0, -56); c.rotate((p.tilt ?? 0) * p.face); c.translate(0, 56); c.rotate(run * .05 + (p.glide ? .22 : 0));
   // papery wings
   const spread = p.glide ? 1 : clamp(-p.vy / 14) * (p.ground ? 0 : .7), flap = Math.sin(t * (p.glide ? 9 : 2)) * (p.glide ? .1 : .025) * sway;
   for (const [i, f, d] of [[1, '#d6ae6b', .28], [0, '#f3d9a0', 0]] as const) {
-    c.save(); c.translate(-3, -106); c.rotate(spread * 1.05 + flap + d * (1 - spread) - i * .1); c.scale(1 + spread * .5, 1 + spread * .1);
+    c.save(); c.translate(-3, -106); if (o.bent && !i) c.scale(1, 1 - o.bent * .28); c.rotate(spread * 1.05 + flap + d * (1 - spread) - i * .1 + (o.bent && !i ? o.bent * 1.15 : 0)); c.scale(1 + spread * .5, 1 + spread * .1);
     c.fillStyle = f; c.beginPath(); c.moveTo(0, -8); c.bezierCurveTo(-48, -20, -58, 26, -46, 68); c.bezierCurveTo(-30, 60, -10, 46, 2, 30); c.closePath(); c.fill();
     c.strokeStyle = '#b98f4a'; c.globalAlpha *= .35; c.lineWidth = 1.6; c.beginPath(); for (const k of [0, 1, 2]) { c.moveTo(-4, 2 + k * 4); c.quadraticCurveTo(-26, 6 + k * 14, -42 + k * 6, 40 + k * 8); } c.stroke(); c.restore();
   }
@@ -77,10 +81,11 @@ export function drawWick(c: C2, p: Pose, r: RC, o: { joy?: number; closed?: bool
   else disc(c, 6 + clamp(p.vx * p.face, 0, 3), clamp(p.vy * .5, -3, 3), 8, '#fffbe8');
   c.restore(); c.restore();
 }
+/** Sitting folds the legs and leaning tips the back: where that puts a head that would stand at (x, y - up). */
+export function headAt(p: Pose, up: number): [number, number] { const sit = p.sit ?? 0, hip = .7 - sit * .59, r = up - .7, a = (p.tilt ?? 0) * (sit ? 1 : 0); return p.who === 'wick' ? [p.x + Math.sin(a) * r, p.y - hip - Math.cos(a) * r] : [p.x + Math.sin(a) * up, p.y - Math.cos(a) * up]; }
 /** Warm halo behind Wick's head. */
 export function wickHalo(c: C2, x: number, y: number, k = 1) {
-  const g = c.createRadialGradient(x, y - 1.72, 0, x, y - 1.72, 1.5 * k); g.addColorStop(0, 'rgba(255,223,140,.42)'); g.addColorStop(.5, 'rgba(255,223,140,.16)'); g.addColorStop(1, 'rgba(255,223,140,0)');
-  c.fillStyle = g; c.fillRect(x - 2 * k, y - 1.72 - 2 * k, 4 * k, 4 * k);
+  halo(c, x, y - 1.72, 1.6 * k, 'rgba(255,223,140,.42)', 'rgba(255,223,140,0)');
 }
 /** Outline-only versions for the echo half. */
 export function outlinePom(c: C2, p: Pose) { c.save(); c.translate(p.x, p.y); c.scale(p.face / 74, 1 / 74); c.lineWidth *= 74; c.stroke(BODY); c.translate(0, -64); c.stroke(HORN); c.restore(); }

@@ -1,5 +1,5 @@
 import { Game, DT, loudness } from './game.ts';
-import type { Input, Loud, Note, Who } from './types.ts';
+import type { Ent, Input, Loud, Note, State, Who } from './types.ts';
 import { NO_INPUT } from './types.ts';
 
 type G = Generator<void, void, void>;
@@ -12,7 +12,9 @@ export class Bot {
   pom: Input = { ...NO_INPUT }; wick: Input = { ...NO_INPUT };
   private held: Record<Who, Partial<Input>> = { pom: {}, wick: {} };
   readonly g: Game; readonly solo: boolean;
-  constructor(g: Game) { this.g = g; this.solo = !!g.o.solo; }
+  /** Seconds to wait and see after pressing something. On two computers the answer is never instant, and people know it. */
+  readonly pause: number;
+  constructor(g: Game, pause = 0) { this.g = g; this.solo = !!g.o.solo; this.pause = pause; }
 
   /** In fog, Wick's player drives the one body. */
   private drive(who: Who): Input { return this.g.def.mode === 'fog' ? this.wick : this[who]; }
@@ -73,13 +75,13 @@ export class Bot {
     if (up && dir) for (let i = 0; i < 90 && !this.g.s.wick.ground; i++) { this.wick.mx = dir; yield; }
   }
   *face(who: Who, dir: -1 | 1): G { while (this.g.s[who].face !== dir) { this[who].mx = dir * .3; yield; } }
-  *sing(n: Note): G { for (let i = 0; i < 8; i++) { this.pom.act = true; this.pom.my = n === 3 ? -1 : n === 1 ? 1 : 0; yield; } yield; yield; }
+  *sing(n: Note): G { for (let i = 0; i < 8; i++) { this.pom.act = true; this.pom.my = n === 3 ? -1 : n === 1 ? 1 : 0; yield; } yield; yield; yield* this.wait(this.pause); }
   *voice(l: Loud): G {
     yield* this.until(() => this.g.s.pom.cool <= 0, 3);
-    while (this.g.s.pom.charge === 0 || loudness(this.g.s.pom.charge) < l) { this.pom.sense = true; yield; } yield; yield;
+    while (this.g.s.pom.charge === 0 || loudness(this.g.s.pom.charge) < l) { this.pom.sense = true; yield; } yield; yield; yield* this.wait(this.pause);
   }
-  *blink(long = false): G { for (let i = 0; i < (long ? 28 : 8); i++) { this.wick.act = true; yield; } yield; yield; }
-  *use(who: Who): G { for (let i = 0; i < 4; i++) { this[who].use = true; yield; } yield; yield; }
+  *blink(long = false): G { for (let i = 0; i < (long ? 28 : 8); i++) { this.wick.act = true; yield; } yield; yield; yield* this.wait(this.pause); }
+  *use(who: Who): G { for (let i = 0; i < 4; i++) { this[who].use = true; yield; } yield; yield; yield* this.wait(this.pause); }
   /** Shine at a world point until `done` (or for `sec`). Leaves the beam latched if `keep`. */
   *shineAt(x: number, y: number, sec: number, done?: () => boolean, keep = false): G {
     for (let i = 0; i < sec * 60; i++) {
@@ -97,6 +99,23 @@ export class Bot {
     yield* this.both(this.walk('pom', c + .3, { eps: .4 }), this.walk('wick', c - .3, { eps: .4 }));
     yield* this.until(() => this.g.s.phase !== 'play', 5, 'for exit');
   }
+}
+
+/**
+ * A game that can be held on to. Online, the state is a new object every tick, so a script that keeps `g.s.pom` or a
+ * `g.ent(…)` would go on looking at an old picture. Everything reached through this is always the present one.
+ */
+export function live(g: Game, state: () => State = () => g.s): Game {
+  const look = <T extends object>(now: () => T | undefined): T => { let last = now()!; return new Proxy({} as T, {
+    get: (_, k) => ((last = now() ?? last) as any)[k], has: (_, k) => k in (last = now() ?? last), ownKeys: () => Reflect.ownKeys(last = now() ?? last),
+    getOwnPropertyDescriptor: (_, k) => { const d = Reflect.getOwnPropertyDescriptor(last, k); return d && { ...d, configurable: true }; },
+  }); };
+  const ents = new Map<string, Ent>(); let at: { s: State; i: Map<string, Ent> } | null = null;
+  const find = (id: string) => { const s = state(); if (at?.s !== s) at = { s, i: new Map() }; let e = at.i.get(id); if (!e && (e = s.ents.find(e => e.id === id))) at.i.set(id, e); return e; };
+  const ent = (e: Ent) => { let p = ents.get(e.id); if (!p) ents.set(e.id, p = look(() => find(e.id))); return p; };
+  const pom = look(() => state().pom), wick = look(() => state().wick), vars = look(() => state().vars);
+  const s = new Proxy({} as State, { get: (_, k) => k === 'pom' ? pom : k === 'wick' ? wick : k === 'vars' ? vars : k === 'ents' ? state().ents.map(ent) : (state() as any)[k] });
+  return Object.create(g, { s: { get: () => s } });
 }
 
 export interface RunResult { ok: boolean; ticks: number; error?: string }

@@ -20,7 +20,7 @@ Read `src/core/types.ts`, `src/core/game.ts`, `src/core/bot.ts` and the example 
 - Give people a sense job: Wick's paint needs shining on (`needBeam: true`, check `lit`), Pom needs to hum, sing or listen.
 - Multiply every time window by `g.ease`. Solo mode is ×3 and holds the other friend's buttons down.
 - Call `g.progress()` on each real step (it resets hints) and `g.solve()` when done. The exit opens unless `g.s.vars.locked`.
-- `answer(v)` states the solution as text. `hints` come in three layers for each player: a nudge, a pointer, nearly the answer (never naming the variant's answer). Short, plain, age 8.
+- `answer(v)` states the solution as text. `hints` come in three layers for each player: a nudge, a pointer, nearly the answer (never naming the variant's answer). Short, plain, age 8. A room with parts can add `later` hints and set `g.s.vars.part` to 1, 2, …
 - `bot` finishes the room from the start position **whatever state the puzzle is in** (someone may have been mashing buttons). Prefer sequences plus `b.latch` over `b.both`, because latching also works solo.
 - Pits are fine: a fall returns you to your last safe footing.
 - `g.fx(type, x, y, to, value)` plays sounds and sparkles. Existing types: hop land step poof note voice pipe creak click scrape thud open unsure solved keepsake crunch boom stir wake settle blink say exit chime splash whoosh pop rustle ring drip glow squeak purr giggle clack hum-low hum-mid hum-high. If you need another, use a plain word and list it in your report.
@@ -29,7 +29,7 @@ Read `src/core/types.ts`, `src/core/game.ts`, `src/core/bot.ts` and the example 
 ## Checking your work
 ```
 npx tsc --noEmit
-ROOM=reed-3 node --test 'tests/rooms.test.ts'          # FULL=1 for every variant
+ROOM=reed-3 node --test 'tests/rooms/*.test.ts'          # FULL=1 for every variant
 NODE_PATH=$(npm root -g) node tools/shot.mjs reed-3 --at 2,10,25      # writes shots/, then look at them
 ```
 Look at real pictures at several moments, in both halves, and fix what looks wrong: floating things, clipped things, unreadable clues, empty stretches, clutter. The pictures are the product.

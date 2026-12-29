@@ -11,8 +11,8 @@ const p = await b.newPage({ viewport: { width: w, height: h } }); p.on('pageerro
 await p.goto(`http://localhost:${srv.address().port}/dev.html`); await p.waitForFunction('window.ready');
 const ids = a.includes('--all') ? await p.evaluate('rooms()') : a[0].split(','), v = opt('v')?.split('/').map(Number), show = opt('show');
 for (const id of ids) {
-  console.log(id, JSON.stringify(await p.evaluate(([id, v, show, w, h]) => window.start(id, v && { p: v[0], w: v[1] }, { view: { ...(show && { show }) } }, w, h), [id, v, show, w, h])));
-  for (const t of opt('at', '3').split(',')) { const s = await p.evaluate(t => window.to(t), Number(t)); await p.locator('canvas').screenshot({ path: `shots/${id}-${t}${show ? '-' + show : ''}.png` }); console.log(`  shots/${id}-${t}.png`, JSON.stringify(s)); }
+  console.log(id, JSON.stringify(await p.evaluate(([id, v, show, w, h, vars]) => window.start(id, v && { p: v[0], w: v[1] }, { view: { ...(show && { show }) }, vars }, w, h), [id, v, show, w, h, JSON.parse(opt('vars', '{}'))])));
+  for (const t of opt('at', '3').split(',')) { const s = await p.evaluate(t => window.to(t), Number(t)); if (opt('toys')) await p.evaluate(t => window.toys(t), Number(opt('toys'))); await p.locator('canvas').screenshot({ path: `shots/${id}-${t}${show ? '-' + show : ''}.png` }); console.log(`  shots/${id}-${t}.png`, JSON.stringify(s)); }
   if (a.includes('--bench')) console.log('  ms/frame (software rendering here):', await p.evaluate('bench(20)'));
 }
 await b.close(); srv.close();
