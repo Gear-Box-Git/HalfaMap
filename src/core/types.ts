@@ -33,6 +33,7 @@ export interface Actor {
   coyote: number; jumpBuf: number; cool: number; still: number;
   say: number; sayT: number;
   prev: number;                         // button bits last tick
+  sit?: number; tilt?: number;          // campfires: 0..1 seated, and leaning over (radians, + is to the right)
 }
 
 /** Anything in a room that is not rock. Extra fields are per kind and must stay JSON-safe. */
