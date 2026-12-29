@@ -39,6 +39,13 @@ defineArt({
     },
   },
   mat: { z: 1, draw(c, v) { rr(c, v.x, v.y, v.w, v.h + .06, .1); c.fillStyle = '#b06a52'; c.fill(); for (let i = .15; i < v.w; i += .28) line(c, .05, '#e6b08a', v.x + i, v.y + .04, v.x + i, v.y + v.h); } },
+  tap: {
+    z: 1, draw(c, v, r) {
+      const x = v.x + v.w / 2, y = v.y + v.h / 2, j = v.dry ? Math.sin(r.t * 50) * .05 : 0; line(c, .2, DUSK.bronzeDark, x, v.y + v.h + .4, x, y); line(c, .3, DUSK.bronze, x - .22, v.y + v.h + .3, x + .22, v.y + v.h + .3);
+      c.save(); c.translate(x + j, y); c.rotate(v.turn * Math.PI * 2); for (let i = 0; i < 5; i++) { c.rotate(Math.PI * .4); disc(c, .34, 0, .15, i ? DUSK.bronzeLit : HUE.coral); } disc(c, 0, 0, .33, DUSK.bronzeLit); disc(c, 0, 0, .2, DUSK.bronze); line(c, .07, HUE.coral, .05, 0, .28, 0); c.restore();
+      if (v.shut) halo(c, x, y, .9, .7);
+    },
+  },
   pail: {
     z: 5,
     draw(c, v) {

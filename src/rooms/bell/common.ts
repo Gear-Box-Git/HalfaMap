@@ -27,7 +27,7 @@ export function carryStep(g: Game, kind: string) {
   const V = g.s.vars, p = g.s.pom;
   if (V.carry && p.poof > 0) { g.ent(V.carry).back = 1; V.carry = ''; }
   for (const e of g.all(kind)) {
-    e.held = V.carry === e.id;
+    e.held = V.carry === e.id; if (e.stuck) e.use = undefined;                                       // settled for good: no more "use" beside it
     if (e.held) { const x = p.x + p.face * .1 - e.w / 2, y = p.y - 1.5 - e.h; e.x += (x - e.x) * .4; e.y += (y - e.y) * .5; }
     else if (e.back) { const d = Math.hypot(e.hx - e.x, e.hy - e.y), k = Math.min(1, 11 * DT / Math.max(d, 1e-6)); e.x += (e.hx - e.x) * k; e.y += (e.hy - e.y) * k; if (d < .02) { e.x = e.hx; e.y = e.hy; e.back = 0; } }
   }

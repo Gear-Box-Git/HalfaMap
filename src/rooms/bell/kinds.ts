@@ -19,7 +19,9 @@ defineKinds({
     light: e => ({ on: !!e.on, open: !!e.open, rattle: e.rattle }),
   },
   burr: { echo: e => ({ lines: [ring(mid(e), cy(e), .36)] }), light: () => ({}) },
-  mat: { echo: e => ({ lines: [rectLine(e.x, e.y, e.w, e.h)], ...(e.drip && { sound: { x: mid(e), y: e.y - .5, k: 'drip', rate: .7, amp: .55 }, label: 'plip', lx: mid(e), ly: e.y - 1.7 }) }), light: () => ({}) },
+  mat: { echo: e => ({ lines: [rectLine(e.x, e.y, e.w, e.h)], ...(e.drip && { sound: { x: mid(e), y: e.y - .5, k: 'drip', rate: .7, amp: .55 }, label: e.flow > .5 ? 'SPLOSH' : e.flow > 0 ? 'plip plip' : 'plip', lx: mid(e), ly: e.y - 1.7 }) }), light: () => ({}) },
+  /** A tap on the planks, and the pipe it feeds: the pipe runs inside the wall, where only an echo goes. */
+  tap: { echo: e => ({ lines: [ring(mid(e), cy(e), .36), { p: [mid(e), e.y + e.h, mid(e), e.jog, e.foot, e.jog, e.foot, 11.2], w: .06 }] }), light: e => ({ turn: e.turn, shut: !!e.shut, dry: e.wet > 0 }) },
   haze: { light: e => ({ dusk: e.dusk ?? 0 }) },
   pail: { echo: e => ({ always: !!e.held, lines: [{ p: [e.x, e.y, e.x + e.w, e.y, e.x + e.w * .84, e.y + e.h, e.x + e.w * .16, e.y + e.h], close: true }] }), light: e => ({ hue: e.hue, full: e.full }) },
   plank: { echo: e => ({ lines: [rectLine(e.x, e.y, e.w, e.h)] }), light: () => ({}) },
