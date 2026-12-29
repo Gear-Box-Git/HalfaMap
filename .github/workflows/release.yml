@@ -1,15 +1,18 @@
-# Push a tag such as v1.0.0: prove every room, build, try the finished zips on real machines, then publish those same files.
+# Press "Run workflow" on main (it makes the tag itself), or push a tag such as v1.0.0: prove every room, build, try the finished zips on real machines, then publish those same files.
 name: Release
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag: { description: 'Version to publish. Must match package.json and CHANGELOG.md.', required: true, default: v1.0.0 }
 permissions:
   contents: read
 concurrency:
   group: release-${{ github.ref }}
 env:
   # Used only as an environment variable, never pasted into a script.
-  TAG: ${{ github.ref_name }}
+  TAG: ${{ inputs.tag || github.ref_name }}
 jobs:
   prove:
     runs-on: ubuntu-latest
@@ -20,7 +23,13 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 22, cache: npm }
       - name: The tag, package.json and CHANGELOG.md agree
-        run: node tools/release.mjs check "$TAG"
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          node tools/release.mjs check "$TAG"
+          case "$GITHUB_REF" in refs/heads/main|refs/tags/*) ;; *) echo '::error::Run this on main.'; exit 1;; esac
+          # The button never moves a tag that is already there.
+          at=$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha 2>/dev/null) || at=''
+          if [[ "$at" =~ ^[0-9a-f]{40}$ ]] && [ "$at" != "$GITHUB_SHA" ]; then echo "::error::$TAG already names another commit."; exit 1; fi
       - run: npm ci
       - run: npm run check
       - name: Every variant of every room
@@ -127,4 +136,4 @@ jobs:
             echo "::error::$TAG is already published with other files. Give the new build a new version."; exit 1
           done <<< "$published"
           extra=(); case "$TAG" in *-*) extra+=(--prerelease);; esac
-          gh release create "$TAG" zips/*.zip zips/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag --title "Half a Map $TAG" --notes-file notes.md "${extra[@]}"
+          gh release create "$TAG" zips/*.zip zips/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Half a Map $TAG" --notes-file notes.md "${extra[@]}"
