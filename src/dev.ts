@@ -8,6 +8,7 @@ import './render/all-art.ts';
 import { SCENES } from './story/scenes.ts';
 import { CREDITS_SCENE } from './story/credits.ts';
 import { CAMPS } from './story/camp.ts';
+import './story/campArt.ts';
 
 const story = (id: string) => id === 'credits' ? CREDITS_SCENE : SCENES[id as keyof typeof SCENES], roomOrCamp = (id: string) => CAMPS.find(r => r.id === id) ?? roomById(id);
 
@@ -27,6 +28,8 @@ Object.assign(window, {
   bench(n: number) { const t = performance.now(); for (let i = 0; i < n; i++) view.draw(g, 1 / 60); el.getContext('2d')!.getImageData(0, 0, 1, 1); return (performance.now() - t) / n; },
   length: () => { while (g.s.phase !== 'done' && g.s.tick < 60 * 900) { if (!over && g.s.phase === 'play') over = !!script.next().done; const i = b.take(); g.step(i.pom, i.wick); } return g.time; },
   game: () => g,
+  /** Start every keepsake playing at once, `t` seconds in (campfires). */
+  toys(t: number) { g.s.pom.x = 11; g.s.wick.x = 16; for (const e of g.s.ents) if (e.k === 'campToy') Object.assign(e, { t, by: 'pom', ux: 11, uy: 12, dir: 1 }); view.draw(g, 1 / 60); },
   story: (id: string) => story(id).length,
   storyAt(id: string, t: number, w: number, h: number, o: any) { if (el.width !== w || el.height !== h) { el.width = w; el.height = h; } story(id).draw(el.getContext('2d')!, w, h, t, o); },
   storyBench(id: string, t: number) { const c = el.getContext('2d')!, t0 = performance.now(); for (let i = 0; i < 15; i++) story(id).draw(c, el.width, el.height, t + i / 60, { calm: false, contrast: false }); c.getImageData(0, 0, 1, 1); return Math.round((performance.now() - t0) / 15 * 10) / 10; },
