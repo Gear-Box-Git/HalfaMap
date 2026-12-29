@@ -110,6 +110,7 @@ function swing(g: Game) {
   for (const a of [g.s.pom, g.s.wick]) if (g.standing(a, e)) { n++; const l = e.x + .5, r = e.x + e.w - .5; if (a.x < l || a.x > r) { a.x = a.x < l ? l : r; a.vx = 0; } push += Math.max(-1, Math.min(1, (a.x - mid(e)) / 1.2)) * .068 * k; }
   const was = e.v; e.v += (-2.2 * Math.sin(e.a) + push - e.v * (n ? .24 : 2.4)) * DT; e.a = Math.max(-PEAK * 1.18 / 10, Math.min(PEAK * 1.18 / 10, e.a + e.v * DT));
   const x = PX + Math.sin(e.a) * L - e.w / 2, y = PY + Math.cos(e.a) * L; g.move(e, x, y);
-  if (n && was * e.v < 0 && Math.abs(e.a) > .06) { g.fx('creak', mid(e), e.y - 2, 'pom'); if (n === 2) { g.s.vars.side++; if (g.s.vars.side % 4 === 0) g.progress(); } }
+  e.turn = Math.max(0, (e.turn ?? 0) - DT);
+  if (n && was * e.v < 0 && Math.abs(e.a) > .06) { e.turn = .45; g.fx('creak', mid(e), e.y - 2, 'pom'); if (n === 2) { g.s.vars.side++; if (g.s.vars.side % 4 === 0) g.progress(); } }
 }
 export default room;

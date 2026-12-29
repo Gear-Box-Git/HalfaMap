@@ -41,6 +41,25 @@ defineKinds({
   knotPeg: { echo: e => ({ lines: [rectLine(e.x + .22, e.y, e.w - .44, e.h), ...(e.creaky ? [{ p: [e.x, e.y + .2, e.x + .3, e.y + .45, e.x + .1, e.y + .6, e.x + e.w, e.y + .9] }] : [])], label: e.creaky ? 'crk' : '', lx: mid(e), ly: e.y - .3, ...(e.creaky && { sound: { x: mid(e), y: cy(e), k: 'creak', rate: .6, amp: .35 } }) }), light: e => ({ loose: !!e.loose }) },
   tangle: { light: e => ({ ropes: e.ropes, drop: e.drop, dropT: e.dropT }) },
   hoist: { echo: e => ({ lines: [rectLine(e.x, e.y, e.w, e.h)] }), light: e => ({ top: e.top, tilt: e.tilt }) },
-  swingSeat: { echo: e => ({ lines: [rectLine(e.x, e.y, e.w, e.h), { p: [e.x, e.y - .55, e.x, e.y] }, { p: [e.x + e.w, e.y - .55, e.x + e.w, e.y] }, { p: [e.x + .2, e.y, e.px, e.py] }, { p: [e.x + e.w - .2, e.y, e.px, e.py] }] }), light: e => ({ px: e.px, py: e.py, a: e.a }) },
+  swingSeat: { echo: e => ({ always: e.turn > 0, ...(e.turn > 0 && { hot: true, label: 'creak!', lx: mid(e), ly: e.y - 3.6 }), lines: [rectLine(e.x, e.y, e.w, e.h), { p: [e.x, e.y - .55, e.x, e.y] }, { p: [e.x + e.w, e.y - .55, e.x + e.w, e.y] }, { p: [e.x + .2, e.y, e.px, e.py] }, { p: [e.x + e.w - .2, e.y, e.px, e.py] }] }), light: e => ({ px: e.px, py: e.py, a: e.a }) },
   timbers: { light: e => ({ style: e.style ?? 0 }) },
+  // ---- bell-3
+  /** A parcel. Pom hears the lumps inside; the wrapping only says whose it is. */
+  parcel: {
+    echo: e => { const n = e.weight, k = n > 3 ? 3 : n, lines = [rectLine(e.x, e.y, e.w, e.h)]; for (let i = 0; i < n; i++) { const row = i < k ? 0 : 1, m = row ? n - k : k, j = row ? i - k : i; lines.push(ring(e.x + e.w * (j + 1) / (m + 1), e.y + e.h * (n > 3 ? row ? .72 : .32 : .5), .1, { w: .07 }, 6) as any); } return { lines, always: !!e.held }; },
+    light: e => ({ wrap: e.wrap }),
+  },
+  pan: { echo: e => ({ lines: [rectLine(e.x, e.y, e.w, e.h)] }), light: e => ({ ok: !!e.ok, dip: e.dip ?? 0 }) },
+  tally: { light: e => ({ n: e.n, lit: (e.lit ?? 0) > 0, ok: !!e.ok }) },
+  brassLever: { echo: e => ({ lines: [{ p: [mid(e), e.y + e.h, mid(e) + Math.sin(e.throw ?? 0) * .9, e.y + e.h - Math.cos(e.throw ?? 0) * 1.1] }] }), light: e => ({ throw: e.throw ?? 0 }) },
+  liftPlate: { echo: e => ({ lines: [rectLine(e.x, e.y, e.w, e.h)] }), light: e => ({ top: e.top, ok: !!e.ok }) },
+  skyLantern: { light: e => ({ on: !!e.on, warm: e.warm, up: e.up, tx: e.tx, ty: e.ty, hue: e.hue }) },
+  paperBoat: { echo: e => ({ lines: [{ p: [e.x - .2, e.y, e.x + e.w + .3, e.y, e.x + e.w - .5, e.y + .55, e.x + .5, e.y + .55], close: true }] }), light: e => ({ warm: e.warm, sink: !!e.sink, bump: e.bump }) },
+  bowLamp: { light: e => ({ warm: e.warm ?? 0 }) },
+  ballast: { echo: e => ({ lines: [{ p: [mid(e), e.y, mid(e), e.y + e.h] }, ring(mid(e), e.y + e.h * .4, .2)] }), light: () => ({}) },
+  /** Old iron in the mist: only an echo finds it. */
+  mistIron: { echo: e => ({ lines: [rectLine(e.x, e.y, e.w, e.h), { p: [e.x, e.y, e.x + e.w, e.y + e.h] }, { p: [e.x + e.w, e.y, e.x, e.y + e.h] }], ...(e.hit > 0 && { hot: true, always: true, label: 'bonk', lx: mid(e), ly: e.y - .2 }) }) },
+  mistBank: { light: () => ({}) },
+  /** Paper lanterns in a net: far too soft to echo. */
+  garland: { light: e => ({ hit: e.hit, seed: e.seed }) },
 });
