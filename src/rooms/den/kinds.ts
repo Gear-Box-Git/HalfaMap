@@ -2,6 +2,7 @@
 import { defineKinds, rectLine } from '../../core/kinds.ts';
 import { NOTE_NAME, grumblePath } from '../../core/kinds.ts';
 import type { Ent } from '../../core/types.ts';
+import { ROUNDS } from './shell-floor.ts';
 
 const zig = (x: number, y: number, w: number) => { const p: number[] = []; for (let i = 0; i <= w * 2; i++) p.push(x + i / 2, y - (i % 2 ? .18 : .02)); return p; };
 
@@ -52,6 +53,28 @@ defineKinds({
   denMat: {
     echo: e => e.flat ? { lines: [rectLine(e.x, e.y, e.w, e.h, { dash: true })] } : { lines: [{ p: Array.from({ length: 17 }, (_, i) => i / 16 * 6.283).flatMap(a => [e.x + .6 + Math.cos(a) * .6, e.y + .6 + Math.sin(a) * .6]) }, { p: [e.x + .95, e.y + .6, e.x + .75, e.y + .85, e.x + .42, e.y + .75, e.x + .42, e.y + .45, e.x + .7, e.y + .35], smooth: true }] },
     light: e => ({ flat: !!e.flat, open: e.open, from: e.from ?? 1 }),
+  },
+  /**
+   * The big shells of the pups' game. On tiptoe they make no sound at all; in the dust there is nothing to see. A pup that
+   * only Pom may find giggles at a hum; one that only Wick may find blinks in the light.
+   */
+  hideShell: {
+    echo: (e, g) => {
+      const V = g.s.vars, who = V.st === 'go' ? ROUNDS[V.rd].legs[V.leg] : '', y = e.y - e.lift * 1.5, m = e.x + e.w / 2; if (who === 'wick') return null;
+      const show = e.lift > .4, dome = [e.x, y + 1.7, e.x + .12, y + .9, e.x + .55, y + .25, m, y, e.x + e.w - .55, y + .25, e.x + e.w - .12, y + .9, e.x + e.w, y + 1.7];
+      return { hot: !!e.move || e.ring > 0 || show, always: who === 'pom' || e.ring > 0 || show, lines: [{ p: dome, smooth: true, close: true }, ...[-.5, 0, .5].map(k => ({ p: [m + k * .5, y + .3, m + k * 1.7, y + 1.5] }))], ...(show ? { label: e.pup ? 'ta-daa!' : 'nobody', lx: m, ly: y - .3 } : e.ring > 0 ? { label: 'hee hee', lx: m, ly: y - .3 } : {}) };
+    },
+    light: (e, g) => { const V = g.s.vars; return V.st === 'go' && ROUNDS[V.rd].legs[V.leg] === 'pom' ? null : { peek: V.st === 'hide' && e.pup && ROUNDS[V.rd].knows === 'wick' && (e.lit ?? 0) > 0, lift: e.lift, pup: e.lift > .3 && e.pup, move: e.move }; },
+  },
+  /** What the one who cannot follow gets instead. */
+  cupHush: {
+    echo: (e, g) => g.s.vars.st === 'go' && ROUNDS[g.s.vars.rd].legs[g.s.vars.leg] === 'wick' ? { always: true, label: 'shhh… tip toe', lx: e.x + e.w / 2, ly: e.y + 1.6 } : null,
+    light: (_e, g) => g.s.vars.st === 'go' && ROUNDS[g.s.vars.rd].legs[g.s.vars.leg] === 'pom' ? {} : null,
+  },
+  /** A pup with a nutshell drum. It beats the start, and asks nicely until somebody does. */
+  pupDrum: {
+    echo: (e, g) => ({ hot: e.beat > 0, always: e.beat > 0, lines: [rectLine(e.x + .2, e.y + .6, .8, .8), { p: [e.x + .2, e.y + .6, e.x + 1, e.y + 1.4] }, { p: [e.x + 1, e.y + .6, e.x + .2, e.y + 1.4] }], sound: { x: e.x + .6, y: e.y + .6, k: 'patter', rate: 1, amp: .3 }, ...(e.beat > 0 && { label: g.s.vars.st === 'go' ? 'rub-a-dub!' : 'tup', lx: e.x + .6, ly: e.y - .2 }) }),
+    light: (e, g) => ({ beat: e.beat, ready: g.s.vars.st === 'hide' || g.s.vars.st === 'pause', done: g.s.vars.rd > 2 }),
   },
   /** A burrow in the wall with somebody small in it. */
   pupHole: {
