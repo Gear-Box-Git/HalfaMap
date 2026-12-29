@@ -1,4 +1,46 @@
 /** What each sense makes of this place's things. */
-import { defineKinds } from '../../core/kinds.ts';
+import { NOTE_NAME, archLine, defineKinds, rectLine } from '../../core/kinds.ts';
+import { cy, mid, person } from './common.ts';
 
-defineKinds({});
+const ring = (x: number, y: number, r: number, o: object = {}, n = 12) => ({ p: Array.from({ length: n }, (_, i) => [x + Math.cos(i / n * Math.PI * 2) * r, y + Math.sin(i / n * Math.PI * 2) * r]).flat(), close: true, smooth: true, ...o });
+void NOTE_NAME; void archLine;
+
+defineKinds({
+  // ---- neighbours: Pom feels a small person; what they say is all light
+  villager: {
+    echo: e => ({ lines: person(e) }),
+    light: e => ({ n: e.look, face: e.face, say: e.talk > 0 ? e.ask : [], no: e.no > 0, joy: Math.min(1, e.joy), walk: e.walk, hold: e.hold, done: !!e.done, shut: !!e.shut }),
+  },
+  festoon: { light: e => ({ n: e.n, on: e.lit ?? 0 }) },
+  // ---- bell-1
+  house: { echo: e => ({ lines: [{ p: [e.x - .3, e.y + e.h * .36, e.x + e.w * .45, e.y, e.x + e.w + .3, e.y + e.h * .36] }, { p: [e.x + e.w * .1, e.y + e.h, e.x + e.w * .1, e.y + e.h * .36] }, { p: [e.x + e.w * .9, e.y + e.h, e.x + e.w * .9, e.y + e.h * .36] }] }), light: e => ({ style: e.style, on: e.glow ?? 0 }) },
+  burrow: {
+    echo: e => ({ lines: [ring(mid(e), cy(e), e.w / 2)], ...(e.in && { sound: { x: mid(e), y: cy(e), k: 'chirr', rate: 1.1, amp: .8 }, label: 'hic!', lx: mid(e), ly: e.y - .3 }) }),
+    light: e => ({ on: !!e.on, open: !!e.open, rattle: e.rattle }),
+  },
+  burr: { echo: e => ({ lines: [ring(mid(e), cy(e), .36)] }), light: () => ({}) },
+  mat: { echo: e => ({ lines: [rectLine(e.x, e.y, e.w, e.h)], ...(e.drip && { sound: { x: mid(e), y: e.y - .5, k: 'drip', rate: .7, amp: .55 }, label: 'plip', lx: mid(e), ly: e.y - 1.7 }) }), light: () => ({}) },
+  haze: { light: () => ({}) },
+  pail: { echo: e => ({ always: !!e.held, lines: [{ p: [e.x, e.y, e.x + e.w, e.y, e.x + e.w * .84, e.y + e.h, e.x + e.w * .16, e.y + e.h], close: true }] }), light: e => ({ hue: e.hue, full: e.full }) },
+  plank: { echo: e => ({ lines: [rectLine(e.x, e.y, e.w, e.h)] }), light: () => ({}) },
+  ladder: { light: () => ({}) },
+  danceFloor: {
+    echo: e => ({ lines: [rectLine(e.x, e.y, e.w, e.h)], hot: e.live && e.strong && e.beat < .5, ...(e.live && { label: e.beat < .55 ? (e.strong ? 'TOK!' : 'tok') : '', lx: mid(e), ly: e.strong ? 9.3 : 10.6, sound: { x: mid(e), y: e.y, k: 'tok', rate: 1.25, amp: .3 } }) }),
+    light: e => ({ hum: e.hum, step: e.step ?? 0 }),
+  },
+  lanternGate: { echo: e => ({ lines: [rectLine(e.x, e.y, e.w, e.h), { p: [mid(e), e.y, mid(e), e.y + e.h] }] }), light: e => ({ n: e.n }) },
+  // ---- bell-2
+  /** Hanging rope. `creaky` is Pom's fact, `lamp` is Wick's. */
+  creakRope: {
+    echo: e => { const x = mid(e), y = e.y + e.fall, p: number[] = []; for (let i = 0; i <= 12; i++) p.push(x + (e.creaky && i > 3 && i < 9 ? (i % 2 ? .17 : -.17) : 0), y + e.h * i / 12); return { lines: [{ p }, ...(e.creaky ? [{ p: [x - .1, y + e.h * .36, x - .55, y + e.h * .4] }, { p: [x + .1, y + e.h * .52, x + .5, y + e.h * .5] }, { p: [x, y + e.h * .64, x - .5, y + e.h * .7] }] : [])], hot: e.creaky && e.slip > 0, always: e.slip > 0, ...(e.creaky && e.slip > 0 && { label: 'crrrk', lx: x, ly: e.y + 2 }) }; },
+    light: e => ({ lamp: !!e.lamp, fall: e.fall }),
+  },
+  basket: { echo: e => ({ lines: [{ p: [e.x, e.y - .5, e.x + .1, e.y + e.h, e.x + e.w - .1, e.y + e.h, e.x + e.w, e.y - .5] }, { p: [e.x, e.y, e.x + e.w, e.y] }] }), light: e => ({ top: e.top }) },
+  winch: { echo: e => ({ lines: [ring(mid(e), cy(e), e.w * .45)] }), light: e => ({ turn: e.turn ?? 0 }) },
+  /** A peg with a knot. The ropes above are too thin and soft to answer an echo. */
+  knotPeg: { echo: e => ({ lines: [rectLine(e.x + .22, e.y, e.w - .44, e.h), ...(e.creaky ? [{ p: [e.x, e.y + .2, e.x + .3, e.y + .45, e.x + .1, e.y + .6, e.x + e.w, e.y + .9] }] : [])], label: e.creaky ? 'crk' : '', lx: mid(e), ly: e.y - .3, ...(e.creaky && { sound: { x: mid(e), y: cy(e), k: 'creak', rate: .6, amp: .35 } }) }), light: e => ({ loose: !!e.loose }) },
+  tangle: { light: e => ({ ropes: e.ropes, drop: e.drop, dropT: e.dropT }) },
+  hoist: { echo: e => ({ lines: [rectLine(e.x, e.y, e.w, e.h)] }), light: e => ({ top: e.top, tilt: e.tilt }) },
+  swingSeat: { echo: e => ({ lines: [rectLine(e.x, e.y, e.w, e.h), { p: [e.x, e.y - .55, e.x, e.y] }, { p: [e.x + e.w, e.y - .55, e.x + e.w, e.y] }, { p: [e.x + .2, e.y, e.px, e.py] }, { p: [e.x + e.w - .2, e.y, e.px, e.py] }] }), light: e => ({ px: e.px, py: e.py, a: e.a }) },
+  timbers: { light: e => ({ style: e.style ?? 0 }) },
+});
