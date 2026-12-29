@@ -104,6 +104,43 @@ defineArt({
       if (v.cough > 0) for (let i = 0; i < 5; i++) { const k = 1 - v.cough / 1.2; c.globalAlpha = (1 - k) * .8; disc(c, x + Math.sin(i * 2.4) * .5 * (.4 + k), y - k * (1 + i * .25), .2 + k * .35, i % 2 ? SOOT : '#40555c'); } c.globalAlpha = 1;
     },
   },
+  noteMirror: {
+    z: 2, glow: v => ({ x: v.x + v.w / 2, y: v.y + v.h / 2, r: 2, c: '#cfeff2' }),
+    draw(c, v, r) {
+      const x = v.x + v.w / 2, y = v.y + v.h / 2, R = v.w / 2, [ax, ay] = v.arm, d = Math.hypot(ax, ay) || 1;
+      c.lineCap = 'round'; for (const [w, col] of [[.36, BRASS_DARK], [.2, BRASS]] as const) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(x + ax / d * R, y + ay / d * R); c.lineTo(x + ax, y + ay); c.stroke(); }
+      rr(c, x + ax - (ay ? .6 : .14), y + ay - (ay ? .22 : .6), ay ? 1.2 : .28, ay ? .28 : 1.2, .1); c.fillStyle = BRASS; c.fill();
+      gear(c, x + ax / d * (R + .25), y + ay / d * (R + .25), .42, 8, v.ang * 2, BRASS_LIT, BRASS_DARK, 4);
+      mirrorPlate(c, x, y, R - .06, v.ang + (v.shake && !r.calm ? Math.sin(r.t * 34) * .05 : 0), r);
+    },
+  },
+  roseWindow: {
+    z: -1, glow: v => v.fill > .05 ? { x: v.x + 1, y: v.y + 1, r: 1.2 + v.fill * 2.6, c: HUE[v.hue] } : null,
+    draw(c, v, r) {
+      const x = v.x + v.w / 2, y = v.y + v.h / 2, R = v.w / 2, j = v.sneeze > .9 && !r.calm ? Math.sin(r.t * 50) * .05 : 0;
+      if (v.fill > .02) { const g = c.createLinearGradient(0, y, 0, v.floor); g.addColorStop(0, HUE[v.hue]); g.addColorStop(1, HUE[v.hue] + '30'); c.globalAlpha = .34 * v.fill; c.fillStyle = g; c.beginPath(); c.moveTo(x - R * .8, y); c.lineTo(x + R * .8, y); c.lineTo(x + R * 1.7, v.floor); c.lineTo(x - R * 1.7, v.floor); c.fill(); c.globalAlpha = .5 * v.fill; c.beginPath(); c.ellipse(x, v.floor - .05, R * 1.7, .16, 0, 0, 7); c.fill(); c.globalAlpha = 1; }
+      c.translate(x + j, y); disc(c, 0, .06, R + .14, r.pal.rockDark); disc(c, 0, 0, R + .1, BRASS_DARK); disc(c, 0, 0, R, v.fill > 0 ? HUE[v.hue] : HUE_DARK[v.hue]);
+      if (v.fill < 1) { c.globalAlpha = .5 * (1 - v.fill); disc(c, 0, 0, R, '#1d4a58'); c.globalAlpha = 1; }
+      for (let i = 0; i < 6; i++) { c.save(); c.rotate(i * Math.PI / 3 + .52); c.fillStyle = i % 2 ? '#fff' : HUE_DARK[v.hue]; c.globalAlpha = i % 2 ? .28 : .5; c.beginPath(); c.ellipse(R * .66, 0, R * .26, R * .2, 0, 0, 7); c.fill(); c.restore(); }
+      c.strokeStyle = BRASS_DARK; c.lineWidth = .07; for (let i = 0; i < 6; i++) { c.beginPath(); c.moveTo(Math.cos(i * Math.PI / 3) * R * .5, Math.sin(i * Math.PI / 3) * R * .5); c.lineTo(Math.cos(i * Math.PI / 3) * R, Math.sin(i * Math.PI / 3) * R); c.stroke(); }
+      disc(c, 0, 0, R * .52, BRASS_DARK); disc(c, 0, 0, R * .46, v.on ? '#fff8e0' : COL.cream); hueMark(c, v.hue, 0, 0, R * .4, HUE_DARK[v.hue]);
+      c.strokeStyle = v.on ? COL.yellow : BRASS; c.lineWidth = .1; c.beginPath(); c.arc(0, 0, R + .06, 0, 7); c.stroke();
+    },
+  },
+  dozyBird: {                                                        // a plump glass finch that would rather be asleep
+    z: 1, draw(c, v, r) {
+      const x = v.x + v.w / 2, y = v.y + v.h, up = clamp(v.up * 2), f = up && !r.calm ? Math.sin(r.t * 26) * .12 * up : 0;
+      c.strokeStyle = BRASS_DARK; c.lineWidth = .1; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - .62, y); c.lineTo(x + .62, y); c.stroke(); c.lineWidth = .035; c.beginPath(); c.moveTo(x - .5, y); c.lineTo(x, y - 2.2); c.lineTo(x + .5, y); c.moveTo(x, y - 2.2); c.lineTo(x, 0); c.stroke();
+      c.translate(x, y - .05); c.scale(1 - f * .5, 1 + f + (up ? .08 : Math.sin(r.t * 1.5 + x) * .025));
+      c.fillStyle = '#6fa9b4'; c.beginPath(); c.moveTo(.2, -.35); c.lineTo(.72, -.62 - up * .16); c.lineTo(.62, -.3); c.fill();
+      c.fillStyle = up ? '#c4ecef' : '#93c4cc'; c.beginPath(); c.ellipse(0, -.42, .44, .42, 0, 0, 7); c.fill(); c.fillStyle = '#f2dfb2'; c.beginPath(); c.ellipse(-.1, -.3, .25, .25, 0, 0, 7); c.fill();
+      c.fillStyle = '#6fa9b4'; c.save(); c.translate(.14, -.46); c.rotate(-f * 5 - up * .5); c.beginPath(); c.ellipse(.08, .08, .26, .15, .5, 0, 7); c.fill(); c.restore();
+      c.fillStyle = '#e0a94a'; c.beginPath(); c.moveTo(-.4, -.56); c.lineTo(-.6, -.47 + (up ? .03 : .06)); c.lineTo(-.37, -.43); c.fill();
+      if (up > .2) { disc(c, -.2, -.6, .115, '#fff'); disc(c, -.23, -.59, .06, COL.ink); c.strokeStyle = COL.ink; c.lineWidth = .04; c.beginPath(); c.moveTo(-.34, -.77); c.lineTo(-.1, -.72); c.stroke(); }
+      else { c.strokeStyle = COL.ink; c.lineWidth = .045; c.beginPath(); c.arc(-.21, -.62, .085, .3, 2.8); c.stroke(); }
+      c.strokeStyle = '#93c4cc'; c.lineWidth = .05; for (const k of [-1, 0, 1]) { c.beginPath(); c.moveTo(0, -.8); c.quadraticCurveTo(k * .08, -.95, k * .13 + .05, -.98 - up * .08); c.stroke(); }
+    },
+  },
 });
 
 /** Far off: glasshouse ribs and leaning chimneys, then wheels and hanging panes, then pipes and ferns. */

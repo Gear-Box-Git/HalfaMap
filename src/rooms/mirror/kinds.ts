@@ -43,5 +43,15 @@ defineKinds({
     echo: e => ({ lines: [{ p: [e.x, e.y + .3, e.x + .25, e.y + e.h * .8, cx(e), e.y + e.h, e.x + e.w - .25, e.y + e.h * .8, e.x + e.w, e.y + .3], smooth: true }] }),
     light: e => ({ good: e.good, on: e.on, fill: r3(e.fill ?? 0), touch: r3(e.touch ?? 0), cough: r3(e.cough ?? 0), burn: r3(e.burn ?? 0), hx: e.hx - cx(e), hy: e.hy - cy(e) }),
   },
+
+  /** Two. To an ear a polished disc is a disc: which way it faces is Wick's to say. Its note is Pom's. */
+  noteMirror: {
+    echo: e => ({ lines: [ringLine(cx(e), cy(e), e.w / 2 + .1), ringLine(cx(e), cy(e), e.w / 2 - .3), { p: [cx(e), cy(e) + Math.sign(e.arm[1]) * 1.25, cx(e) + e.arm[0], cy(e) + e.arm[1]] }], hot: e.ring > 0, always: e.ring > 0, ...(e.ring > 0 && { label: NOTE_NAME[e.note], lx: cx(e), ly: cy(e) + .2 }) }),
+    light: e => ({ ang: r3(e.mirror!), arm: e.arm, shake: e.ring > 1.2 }),
+  },
+  /** A rod in the rock joining two mirrors. */
+  gearRod: { echo: e => { const [[ax, ay], [bx, by]] = e.ends, a = Math.atan2(by - ay, bx - ax), c = Math.cos(a) * 1.3, s = Math.sin(a) * 1.3; return { lines: [{ p: [ax + c, ay + s, bx - c, by - s], w: .14 }, cogLine(ax + c, ay + s, .5, 0, 8), cogLine(bx - c, by - s, .5, 0, 8)] }; } },
+  roseWindow: { echo: e => ({ lines: [ringLine(cx(e), cy(e), e.w / 2)] }), light: e => ({ hue: e.hue, fill: r3(e.fill), on: e.on, sneeze: r3(e.sneeze), floor: e.floor }) },
+  dozyBird: { echo: e => ({ lines: [ringLine(cx(e), cy(e), .45), { p: [e.x, e.y + e.h, e.x + e.w, e.y + e.h] }] }), light: e => ({ up: r3(e.up) }) },
 });
 export { cogLine, ringLine, plate, cx, cy, r3, NOTE_NAME };
