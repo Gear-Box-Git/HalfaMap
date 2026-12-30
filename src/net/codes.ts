@@ -50,4 +50,10 @@ export function readCode(text: string): Code | { error: string } {
   if (kind === 3) return { kind: 'net', place: 'half-a-map-1-' + mid.toString(36), key };
   return { kind: 'lan', port, key, ip: ip(kind === 0 ? (0xc0a80000 | h & 0xffff) >>> 0 : kind === 1 ? 0x0a000000 | h : (0xac100000 | h & 0xfffff) >>> 0) };
 }
+/** The first code in a text that can be right, so that a whole invitation can be pasted. */
+export function findCode(text: string): string | null {
+  if (!('error' in readCode(text))) return text.trim();
+  for (const m of String(text).slice(0, 4000).matchAll(/(?<!\w)\w{4}(?:[-–—]\w{4}){2,3}(?!\w)/g)) if (!('error' in readCode(m[0]))) return m[0];
+  return null;
+}
 export function randomBits(n: number): number { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] >>> (32 - n); }

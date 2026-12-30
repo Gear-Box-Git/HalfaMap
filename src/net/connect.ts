@@ -74,7 +74,7 @@ export interface Hosting {
   /** Stop listening and say goodbye to the guest. */
   close(): void;
 }
-export async function host(o: { lan?: boolean; net?: boolean } = {}): Promise<Hosting> {
+export async function host(o: { lan?: boolean; net?: boolean; /** Can be found on this network without a code. */ nearby?: boolean } = {}): Promise<Hosting> {
   const key = randomBits(KEY_BITS), b = bridge();
   let current: Link | null = null, currentMe = '', greeting = 0, wrong = 0, closed = false, onGuest: ((l: Link) => void) | null = null, waiting: Link | null = null;
   const undo: (() => void)[] = [];
@@ -98,7 +98,7 @@ export async function host(o: { lan?: boolean; net?: boolean } = {}): Promise<Ho
   };
   const ways: Promise<boolean>[] = [];
   const way = (name: 'lan' | 'net', p: Promise<string>) => ways.push(p.then(c => { h.codes[name] = c; delete h.problems[name]; h.onCodes(); return true; }, e => { h.problems[name] = e instanceof JoinError ? e.message : 'Something went wrong while setting this up.'; h.onCodes(); return false; }));
-  if (o.lan !== false) way('lan', b ? hostLan(b, key, admit, h, undo) : Promise.reject(new JoinError('Same-network games need the desktop game on the hosting side.')));
+  if (o.lan !== false) way('lan', b ? hostLan(b, key, admit, h, undo, !!o.nearby) : Promise.reject(new JoinError('Same-network games need the desktop game on the hosting side.')));
   if (o.net !== false) way('net', hostNet(key, admit, undo, () => closed));
   // Ready as soon as one way works; the other fills in when it can.
   await new Promise<void>(done => { let left = ways.length; if (!left) done(); for (const w of ways) w.then(ok => { if (ok || !--left) done(); }); });
@@ -106,7 +106,7 @@ export async function host(o: { lan?: boolean; net?: boolean } = {}): Promise<Ho
   return h;
 }
 
-async function hostLan(b: Bridge, key: number, admit: (l: Link) => void, h: Hosting, undo: (() => void)[]): Promise<string> {
+async function hostLan(b: Bridge, key: number, admit: (l: Link) => void, h: Hosting, undo: (() => void)[], nearby: boolean): Promise<string> {
   const links = new Map<number, ReturnType<typeof makeLink>>();
   b.lan.on(e => {
     if (e.t === 'open') { const id = e.id, w = makeLink('lan', { send: t => b.lan.send(id, t), close: () => { links.delete(id); b.lan.drop(id); } }); links.set(id, w); admit(w.link); }
@@ -114,7 +114,7 @@ async function hostLan(b: Bridge, key: number, admit: (l: Link) => void, h: Host
     else { const w = links.get(e.id); links.delete(e.id); w?.closed(); }
   });
   undo.push(() => void b.lan.stop());
-  const r = await b.lan.start(key);
+  const r = await b.lan.start(key, nearby);
   if ('error' in r) return fail(r.error);
   const good = r.addresses.filter(a => isPlayable(a.address));
   if (!good.length) { b.lan.stop(); return fail('This computer is not on a network.'); }
@@ -173,6 +173,11 @@ export async function join(code: string): Promise<Link> {
   if ('error' in c) return fail(c.error);
   return greetHost(c.kind === 'lan' ? await joinLan(c.ip, c.port) : await joinNet(c.place), { key: c.key });
 }
+/** Games waiting on this network, each with the code that joins it. Only the desktop game can look. */
+export async function nearby(): Promise<{ name: string; code: string }[]> {
+  const list = await bridge()?.lan.find().catch(() => []) ?? [];
+  return list.filter(g => isPlayable(g.address)).map(g => ({ name: g.name, code: lanCode(g.address, g.port, g.key) }));
+}
 /** Keep trying the same code after a dropout. Resolves null when time runs out or `stop` says so. */
 export async function rejoin(code: string, o: { seconds?: number; onTry?: (n: number, last: string) => void; stop?: () => boolean } = {}): Promise<Link | null> {
   const end = Date.now() + (o.seconds ?? 120) * 1000; let last = '';
@@ -194,7 +199,7 @@ function joinLan(ip: string, port: number): Promise<Link> {
     ws.onopen = () => {
       clearTimeout(t); ws.onerror = null;
       const w = makeLink('lan', { send: x => ws.send(x), close: () => ws.close(), backlog: () => ws.bufferedAmount });
-      ws.onmessage = e => w.receive(e.data); ws.onclose = () => w.closed(); done(w.link);
+      ws.onmessage = e => w.receive(e.data); ws.onclose = e => { if (e.code === 4001) w.receive('{"no":"key"}'); w.closed(); }; done(w.link);      // the desktop server turns a wrong key away before the page hears of it
     };
   });
 }

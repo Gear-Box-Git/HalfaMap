@@ -24,7 +24,7 @@ Get the newest version from [Releases](../../releases/latest).
 ### Three ways
 
 - **Same screen.** Two on one keyboard, two controllers, or one of each.
-- **Two screens.** One of you hosts and reads out a join code. It works on the same network or over the internet. Talk aloud or on a call: the talking *is* the game. If a code does not work, *Connect by hand* swaps two pasted texts instead.
+- **Two screens.** One of you chooses *Host a game*, the other *Join a game*. On the same network the game is listed: press it once. Over the internet, press *Copy an invitation* and send it; your friend pastes it, or types the code. Talk aloud or on a call: the talking *is* the game. If it will not connect, *They cannot join* says what to try.
 - **Alone.** Press Tab to change friend. The one you leave keeps holding on.
 
 ### Keys

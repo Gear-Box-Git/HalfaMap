@@ -8,7 +8,8 @@ import { Game } from '../src/core/game.ts';
 import { Rng } from '../src/core/rng.ts';
 import { NO_INPUT, type Who } from '../src/core/types.ts';
 import { DEAD_MS, localPair, makeLink, parse, SimClock, type Link } from '../src/net/link.ts';
-import { lanCode, netCode, readCode } from '../src/net/codes.ts';
+import { createSocket } from 'node:dgram';
+import { findCode, lanCode, netCode, readCode } from '../src/net/codes.ts';
 import { checkState, GuestSync, HostSync, packInput, readInput } from '../src/net/sync.ts';
 import { diff, patch, tidy } from '../src/net/patch.ts';
 import { same, session, TICK, until, type Session } from './net/pair.ts';
@@ -177,6 +178,10 @@ describe('greeting', () => {
   });
 });
 
+test('a code is found inside a whole invitation', () => {
+  const c = netCode(12345, 678); assert.equal(findCode(`1. Open Half a Map and choose "Join a game".\n2. Or type the code: ${c}\n\nThen call me.`), c); assert.equal(findCode(c.toLowerCase().replaceAll('-', '')), c.toLowerCase().replaceAll('-', ''));
+  for (const no of ['', 'hello there', 'ABCD-EFGH-JKMN', c.slice(0, -1)]) assert.equal(findCode(no), null);
+});
 describe('the desktop LAN server', () => {
   const { createLan } = createRequire(import.meta.url)('../desktop/lan.cjs');
   const open = async (port: number, first?: string) => { const ws = new WebSocket(`ws://127.0.0.1:${port}/half-a-map`), got: string[] = []; const closed = new Promise<number>(r => ws.on('close', c => r(c))); ws.on('message', d => got.push(String(d))); ws.on('error', () => {}); await new Promise(r => { ws.on('open', r); ws.on('close', r); }); if (first && ws.readyState === 1) ws.send(first); return { ws, got, closed }; };
@@ -201,6 +206,20 @@ describe('the desktop LAN server', () => {
       }
       assert.equal(seen.filter(e => e.t === 'open').length, 4);
     } finally { for (const w of dead) w.terminate(); await lan.stop(); }
+  });
+  test('is found on the network without a code while it waits, and only then', async () => {
+    const a = createLan(() => {}), b = createLan(() => {}), look = createLan(() => {}), mine = async (key: number) => (await look.find()).filter((g: any) => g.key === key);
+    const r = await a.start(501234, true); await b.start(501235);
+    try {
+      const [g, ...more] = await mine(501234); assert.equal(more.length, 0); assert.equal(g.port, r.port); assert.ok(g.name && g.name.length <= 24); assert.deepEqual(await mine(501235), [], 'not unless asked to be');
+      const s = createSocket('udp4'), heard: string[] = []; s.on('message', m => heard.push(String(m))); for (const t of ['half-a-map?', 'x'.repeat(200), 'half-a-map?'.padEnd(1000)]) s.send(t, 47826, '127.0.0.1'); await nap(200); s.close(); assert.deepEqual(heard, [], 'short calls, strangers and floods get no answer');
+      const friend = await open(r.port, hi(501234)); await nap(40); assert.deepEqual(await mine(501234), [], 'a full game is not offered'); friend.ws.close(); await nap(80); assert.equal((await mine(501234)).length, 1, 'and is again once they leave');
+    } finally { await a.stop(); await b.stop(); }
+    assert.deepEqual(await mine(501234), []);
+  });
+  test('nothing but a sane answer is believed', async () => {
+    const s = createSocket('udp4'); let bound = 0; for (const p of [47826, 47827, 47828, 47829]) if (!bound) await new Promise<void>(r => { const t = createSocket('udp4'); t.once('error', () => r()); t.bind(p, '0.0.0.0', () => { bound = p; t.on('message', (_, f) => { for (const x of ['{', '[]', '{"game":"half-a-map"}', '{"game":"half-a-map","port":99999,"key":1}', '{"game":"half-a-map","port":80,"key":-1}', JSON.stringify({ game: 'half-a-map', port: 47810, key: 500001, name: '<b>\u202e' + 'x'.repeat(60) })]) t.send(x, f.port, f.address); }); setTimeout(() => t.close(), 1500); r(); }); });
+    s.close(); const got = (await createLan(() => {}).find()).filter((g: any) => g.port === 80 || g.key < 2 || g.key === 500001); assert.equal(got.length, 1); assert.match(got[0].name, /^bx+$/); assert.ok(got[0].name.length <= 24);
   });
   test('guessing the key is slowed to a stop', async () => {
     const lan = createLan(() => {}), r = await lan.start(1);

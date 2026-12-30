@@ -16,7 +16,8 @@ import { CREDITS, CREDITS_SCENE } from './story/credits.ts';
 import { Sound, captionFor } from './audio/index.ts';
 import { Saves, SLOTS, clean, type Loaded, type Save, type Slot } from './save/save.ts';
 import { HostSync, GuestSync, type RoomStart } from './net/sync.ts';
-import { host, join, rejoin, manualAccept, manualAnswer, manualOffer, type Answer, type Hosting } from './net/connect.ts';
+import { findCode } from './net/codes.ts';
+import { host, join, nearby, rejoin, manualAccept, manualAnswer, manualOffer, type Answer, type Hosting } from './net/connect.ts';
 import type { Link } from './net/link.ts';
 import { bridge } from './net/bridge.ts';
 import { selftest } from './net/selftest.ts';
@@ -129,10 +130,10 @@ function toTitle() {
 let listed: Loaded[] = [];
 const refresh = async () => { listed = await saves.list(); };
 const titlePage = (): Page => ({
-  cls: 'title', body: [h('h1', 'logo', h('span', '', 'Half '), h('span', '', 'a Map'))],
+  cls: 'title', body: [h('h1', 'logo', h('span', '', 'Half '), h('span', '', 'a Map')), h('p', 'ways', 'Play on this screen, or each on your own: host a game, and your friend joins it.')],
   items: [
     { label: listed.some(l => l.save) ? 'Continue' : 'Play', primary: true, on: () => listed.some(l => l.state !== 'empty') ? menu.push(slotsPage(s => menu.push(setupPage(s)))) : menu.push(setupPage(1)) },
-    { label: 'Two screens', on: () => menu.push(twoPage) }, { label: 'Settings', on: () => menu.push(settings) },
+    { label: 'Host a game', on: hostFirst }, { label: 'Join a game', on: () => menu.push(joinPage()) }, { label: 'Settings', on: () => menu.push(settings) },
     ...(bridge() ? [{ label: 'Quit', on: () => bridge()!.quit() }] : []),
   ],
 });
@@ -205,23 +206,41 @@ const roomSelect = (): Page => {
 };
 
 // two screens
-const twoPage = (): Page => ({ title: 'Two screens', body: ['Each of you sees only your own half. Sit in the same room, or call each other: talking is the game.'], items: [
-  { label: 'Start a game', note: 'You keep the save. You get a code to read out.', primary: true, on: () => menu.push(slotsPage(n => { const s = listed[n - 1]?.save; if (s?.finished && s.next === 'credits') menu.push(() => hostAgain(s)); else void hostStart(n); })) }, { label: 'Join a game', note: 'Type the code your friend reads out', on: () => menu.push(joinPage) },
-  { label: 'Connect by hand', note: 'If codes do not work: copy and paste two long texts', on: () => menu.push(handPage) }, { label: 'Back', on: () => menu.back() }] });
-let hostNote = '';
-function hostPage(): Page {
-  const c = hosting?.codes ?? {}, p = hosting?.problems ?? {};
-  return { title: 'Waiting for your friend', body: [
-    ...(c.lan ? [h('p', '', 'On the same network, they type:'), h('div', 'code', c.lan)] : []), ...((hosting?.lanChoices.length ?? 0) > 1 ? [h('p', '', 'If that does not work: ' + hosting!.lanChoices.slice(1).map(l => l.code).join('  or  '))] : []),
-    ...(c.net ? [h('p', '', 'Over the internet, they type:'), h('div', 'code', c.net)] : [h('p', '', p.net ?? (hosting ? 'Getting an internet code…' : 'Getting ready…'))]),
-    ...(p.lan && bridge() ? [p.lan] : []), ...(hostNote ? [hostNote] : []),
-    'Over the internet, the two games find each other through a free public meeting service (PeerJS), then talk directly. That shows your friend, and that service, your internet address.',
-  ], items: [{ label: 'You play', value: () => cap(first), step: () => { first = other(first); set.first = first; keepSettings(); } }, { label: 'Stop waiting', on: toTitle }], back: toTitle };
+/** Straight to waiting for a friend, unless there is a journey to choose. */
+function hostFirst() {
+  const go = (n: Slot) => { const s = listed[n - 1]?.save; if (s?.finished && s.next === 'credits') menu.push(() => hostAgain(s)); else void hostStart(n); };
+  if (listed.some(l => l.state !== 'empty')) menu.push(slotsPage(go)); else go(1);
 }
-async function hostStart(n: Slot) {
-  openSlot(n); first = set.first; mode = 'host'; hostNote = ''; wireHost(); menu.push(hostPage); const mine = hs;      // they may give up and start again while we look
-  try { const x = await host({}); if (hs !== mine) { x.close(); return; } hosting = x; x.onCodes = () => { if (!hs?.connected) menu.render(true); }; x.onProblem = m => { hostNote = m; if (!hs?.connected) menu.render(true); }; x.onGuest = l => hs?.attach(l); menu.render(true); }
-  catch (e) { if (hs === mine) menu.push(() => ({ title: 'Could not start', body: [(e as Error).message], items: [{ label: 'Connect by hand', primary: true, on: () => { toTitle(); menu.push(twoPage); menu.push(handPage); } }, { label: 'Try again', on: () => { toTitle(); menu.push(twoPage); void hostStart(n); } }, { label: 'Back', on: toTitle }], back: toTitle })); }
+let hostNote = '', handed = false;
+const invitation = (code: string) => `Come and play Half a Map with me!\n\n1. Open Half a Map and choose "Join a game".\n2. Paste this whole message there, or type the code: ${code}\n\nThen call me. Talking is the game.`;
+function hostPage(): Page {
+  const c = hosting?.codes ?? {}, p = hosting?.problems ?? {}, near = !!c.lan && set.nearby, code = c.net ?? c.lan, note = h('p', ''); note.setAttribute('role', 'status');
+  return { title: 'Waiting for your friend', body: [
+    ...(near ? [h('h3', '', 'On the same network'), h('p', '', 'They choose “Join a game”, and this game is listed. Nothing to type.' + (bridge()!.platform === 'win32' ? ' If Windows asks about the network, choose “Allow”.' : ''))] : []),
+    h('h3', '', c.net ? 'Anywhere else, over the internet' : c.lan ? 'Or with a code, on this network' : 'Over the internet'),
+    ...(code ? [h('p', '', 'They choose “Join a game” and type this code, or paste your invitation.'), h('div', 'code', code)] : (hostNote && !hosting ? [] : [h('p', '', p.net ?? (hosting ? 'Getting an internet code…' : 'Getting ready…'))])),
+    ...(code && !c.net ? [h('p', '', p.net ?? 'Getting an internet code…')] : []), ...(hostNote ? [hostNote] : []), note,
+  ], items: [
+    ...(code ? [{ label: 'Copy an invitation', note: 'To send by message or email', primary: true, on: async () => { const t = area(invitation(code), true); note.after(t); const ok = await copyText(t); if (ok) t.remove(); note.textContent = ok ? 'Copied. Paste it into a message to your friend.' : 'Could not copy by itself. Copy this text:'; } }] : []),
+    { label: 'You play', value: () => cap(first), step: () => { first = other(first); set.first = first; keepSettings(); } },
+    ...(hostNote && !hosting ? [{ label: 'Try again', primary: true, on: hostAnew }] : []),
+    { label: 'They cannot join', on: () => menu.push(hostHelp) }, { label: 'Stop waiting', on: toTitle }], back: toTitle };
+}
+const hostHelp = (): Page => { const c = hosting?.codes ?? {}, p = hosting?.problems ?? {}, lan = hosting?.lanChoices ?? []; return { title: 'They cannot join', wide: true, body: [
+  ...(bridge() ? [h('h3', '', 'On the same network'), h('p', '', p.lan ?? 'If this game is not in their list, they can type this code instead:'), ...(c.lan ? [h('div', 'code', c.lan)] : []), ...(lan.length > 1 ? [h('p', '', 'or ' + lan.slice(1).map(l => l.code).join(', or '))] : []),
+    ...(bridge()!.platform === 'win32' ? ['Windows Firewall must allow Half a Map on this computer. A guest Wi-Fi often keeps computers apart.'] : ['A firewall on this computer must allow Half a Map. A guest Wi-Fi often keeps computers apart.'])] : []),
+  h('h3', '', 'Over the internet'), 'You both need the same version. Some networks refuse direct connections; a phone hotspot for one of you usually helps.',
+  'The two games find each other through a free public meeting service (PeerJS), then talk directly. That shows your friend, and that service, your internet address.',
+], items: [{ label: 'Connect by hand', note: 'Works without the meeting service: you swap two long texts', primary: true, on: () => void offerByHand(l => { handed = true; if (hs) hs.attach(l); else l.close(); }) },
+  ...(bridge() ? [{ label: 'Listed for computers nearby', value: () => set.nearby ? 'Yes' : 'No', step: () => { set.nearby = !set.nearby; keepSettings(); hostAnew(); } }] : []), { label: 'Back', on: () => menu.back() }] }; };
+async function hostStart(n: Slot) { openSlot(n); first = set.first; mode = 'host'; handed = false; wireHost(); menu.push(hostPage); await hostOpen(); }
+/** The same game with a new code, so that whoever was told the old one cannot use it. */
+function hostAnew() { hosting?.close(); hosting = null; menu.render(true); void hostOpen(); }
+let openings = 0;
+async function hostOpen() {
+  const mine = hs, turn = ++openings, stale = () => hs !== mine || turn !== openings; hostNote = '';      // they may give up and start again while we look
+  try { const x = await host({ nearby: set.nearby }); if (stale()) { x.close(); return; } hosting = x; const show = () => { if (!hs?.connected && hosting === x) menu.render(true); }; x.onCodes = show; x.onProblem = m => { hostNote = m; show(); }; x.onGuest = l => hs?.attach(l); show(); }
+  catch (e) { if (!stale() && !hs?.connected && !handed) { hostNote = (e as Error).message; menu.render(true); } }
 }
 function wireHost() {
   hs = new HostSync(anyRoom); const s = hs; let started = false;
@@ -229,7 +248,7 @@ function wireHost() {
     if (hs !== s) return;
     if (st === 'joined') {
       s.sendApp({ a: 'save', save }); bridge()?.awake(true);
-      if (!started) { started = true; void writeSave(); enter(save!.next === 'credits' ? 'epilogue' : save!.next); }
+      if (!started) { started = true; menu.close(); void writeSave(); enter(save!.next === 'credits' ? 'epilogue' : save!.next); }
       else { menu.close(); paused = false; if (scene) s.sendApp({ a: 'scene', id: scene.id, t: scene.t }); else if (s.paused) s.setPaused(false); hud.say('Together again'); }
     } else if (st === 'lost') { asking = false; menu.show(lostPage); }
   };
@@ -243,13 +262,31 @@ function theyAsk(title: string, body: string, yes: string, go: () => void) {
   const done = () => { asking = false; menu.close(); if (hs?.paused) hs.setPaused(false); };
   menu.show(() => ({ title, body: ['Your friend asks for this.', body], items: [{ label: 'Keep trying', primary: true, on: done }, { label: yes, on: () => { done(); go(); } }], back: done }));
 }
-const lostPage = (): Page => ({ title: 'Your friend has dropped out', body: ['The room is waiting exactly as it was. When they come back, it carries on.', ...(hosting?.codes.lan ? [h('div', 'code', hosting.codes.lan)] : []), ...(hosting?.codes.net ? [h('div', 'code', hosting.codes.net)] : [])], items: [...(hosting ? [] : [{ label: 'Connect by hand again', primary: true, on: () => void offerByHand(l => { if (hs) hs.attach(l); else l.close(); }) }]), { label: 'Save and leave', on: () => void leave() }], back: () => {} });
+const lostPage = (): Page => ({ title: 'Your friend has dropped out', body: ['The room is waiting exactly as it was, and their game keeps trying to come back. If they closed it, they can join again the same way as before.', ...(hosting?.codes.net ?? hosting?.codes.lan ? [h('div', 'code', (hosting!.codes.net ?? hosting!.codes.lan)!)] : [])], items: [...(hosting && !handed ? [] : [{ label: 'Connect by hand again', primary: true, on: () => void offerByHand(l => { handed = true; if (hs) hs.attach(l); else l.close(); }) }]), { label: 'Save and leave', on: () => void leave() }], back: () => {} });
 const theyPaused = (): Page => ({ title: 'Paused', body: ['Your friend pressed pause.'], items: [{ label: 'Carry on', primary: true, on: () => setPause(false) }], back: () => setPause(false) });
-const joinPage = (): Page => {
-  const i = h('input'); i.type = 'text'; i.placeholder = 'Code'; i.value = set.lastCode; i.autocomplete = 'off'; i.spellcheck = false; i.setAttribute('aria-label', 'Code'); const note = h('p', '', 'Type the code your friend reads out. Capitals and dashes do not matter.');
-  const go = async () => { note.textContent = 'Looking for your friend…'; const code = i.value; try { const l = await join(code); set.lastCode = code; keepSettings(); joinCode = code; guestStart(l); } catch (e) { note.textContent = (e as Error).message; } };
-  i.onkeydown = e => { if (e.key === 'Enter') void go(); }; return { title: 'Join a game', top: true, body: [note, i], items: [{ label: 'Join', primary: true, on: go }, { label: 'Back', on: () => menu.back() }] };
-};
+/** Games on this network to press, and a box for a code. It keeps looking for as long as it is on screen. */
+function joinPage(): () => Page {
+  const i = h('input'); i.type = 'text'; i.placeholder = 'Code or invitation'; i.value = set.lastCode; i.autocomplete = 'off'; i.spellcheck = false; i.setAttribute('aria-label', 'Code or invitation');
+  const note = h('p', ''); note.setAttribute('role', 'status'); const list = h('div', 'items near'), seek = h('p', '', 'Looking…'); let busy = false, shown = '', wait: any, looking = false;
+  const go = async (code: string, typed = false) => {
+    if (busy) return; busy = true; note.textContent = 'Joining…';
+    try { const l = await join(code); if (!note.isConnected) { l.close(); return; } if (typed) { set.lastCode = code; keepSettings(); } joinCode = code; guestStart(l); } catch (e) { note.textContent = (e as Error).message; } finally { busy = false; }
+  };
+  const typed = () => { const c = findCode(i.value); if (c) i.value = c; void go(i.value, true); };
+  i.onfocus = () => i.select(); i.onkeydown = e => { if (e.key === 'Enter') typed(); };
+  i.oninput = () => { clearTimeout(wait); note.textContent = ''; if (findCode(i.value)) wait = setTimeout(() => { if (i.isConnected && findCode(i.value)) typed(); }, 500); };      // a whole code needs no button
+  const look = async () => {
+    if (looking || !bridge()) return; looking = true;
+    while (menu.open && (!list.parentElement || list.isConnected)) {
+      const games = await nearby(), now = games.map(g => g.code + g.name).join();
+      if (now !== shown) { shown = now; const had = list.contains(document.activeElement); list.replaceChildren(...games.map(g => { const b = h('button', 'item', h('span', 'label', g.name, h('small', '', 'Waiting for a friend')), h('span', 'value', 'Join')); b.type = 'button'; b.onclick = () => void go(g.code); return b; })); if (had) (list.querySelector('button') ?? i).focus(); if (games.length && document.activeElement === i && !i.value) list.querySelector('button')!.focus(); }
+      seek.textContent = games.length ? '' : 'Looking… Your friend’s game appears here once they choose “Host a game”.'; await new Promise(r => setTimeout(r, 1200));
+    }
+    looking = false;
+  };
+  return () => { setTimeout(look); return { title: 'Join a game', top: true, body: [...(bridge() ? [h('h3', '', 'On the same network'), seek, list, h('h3', '', 'With a code')] : ['Type the code your friend gives you, or paste their invitation.']), i, note], items: [{ label: 'Join', primary: true, on: typed }, { label: 'I cannot join', on: () => menu.push(joinHelp) }, { label: 'Back', on: () => menu.back() }] }; };
+}
+const joinHelp = (): Page => ({ title: 'I cannot join', body: [...(bridge() ? [] : ['The desktop game can also find games on your own network by itself.']), 'You both need the same version, and your friend’s game must still be waiting.', 'On the same network, ask your friend to choose “They cannot join” and read you the code there.', 'Some networks refuse direct connections. A phone hotspot for one of you usually helps.'], items: [{ label: 'Connect by hand', note: 'Works without the meeting service: you swap two long texts', primary: true, on: () => menu.push(handPage) }, { label: 'Back', on: () => menu.back() }] });
 const waiting = (t: string): (() => Page) => () => ({ title: 'Together', body: [t], items: [{ label: 'Leave', on: toTitle }], back: () => {} });
 function guestStart(l: Link) {
   mode = 'guest'; guestSave = null; gs = new GuestSync(anyRoom); const s = gs; bridge()?.awake(true); menu.show(waiting('Joined. Waiting for your friend to begin.'));
@@ -281,10 +318,7 @@ async function offerByHand(use: (l: Link) => void) {
     try { const o = await manualOffer(), t = area(o.text, true), r = area(), note = h('p', '', '2. Paste what they send back:');
       menu.push(() => ({ title: 'Starting by hand', body: [h('p', '', '1. Send this to your friend:'), t, note, r], items: [{ label: 'Copy the first text', on: () => { t.select(); void navigator.clipboard?.writeText(o.text).catch(() => document.execCommand('copy')); } }, { label: 'Connect', primary: true, on: async () => { note.textContent = 'Connecting…'; try { const l = await manualAccept(o, r.value); use(l); } catch (e) { note.textContent = (e as Error).message; } } }, { label: 'Back', on: () => { o.cancel(); menu.back(); } }] }));
     } catch (e) { hud.visible(true); hud.say((e as Error).message); } }
-const handPage = (): Page => ({ title: 'Connect by hand', body: ['For when codes do not work. You each send the other one long text, by message or email.'], items: [
-  { label: 'I am starting the game', on: () => void offerByHand(l => { openSlot(([set.slot as Slot, ...SLOTS]).find(n => listed[n - 1]?.state !== 'newer') ?? 1); first = set.first; mode = 'host'; wireHost(); hs!.attach(l); }) },
-  { label: 'I am joining', on: () => menu.push(() => { const a = area(), b = area('', true), note = h('p', '', '1. Paste the text from your friend:'); let mine: Answer | null = null; return { title: 'Joining by hand', top: true, body: [note, a, h('p', '', '2. Send this back to them:'), b], items: [{ label: 'Make my reply', primary: true, on: async () => { try { mine?.cancel(); const r = mine = await manualAnswer(a.value); b.value = r.text; b.select(); void navigator.clipboard?.writeText(r.text).catch(() => {}); note.textContent = 'Reply copied. Send it, then wait here.'; const l = await r.link; joinCode = ''; guestStart(l); } catch (e) { note.textContent = (e as Error).message; } } }, { label: 'Back', on: () => { mine?.cancel(); menu.back(); } }] }; }) },
-  { label: 'Back', on: () => menu.back() }] });
+const handPage = (): Page => { const a = area(), b = area('', true), note = h('p', '', '1. Your friend chooses “They cannot join”, then “Connect by hand”, and sends you a text. Paste it here:'); let mine: Answer | null = null; return { title: 'Connect by hand', top: true, body: [note, a, h('p', '', '2. Send this back to them:'), b], items: [{ label: 'Make my reply', primary: true, on: async () => { try { mine?.cancel(); const r = mine = await manualAnswer(a.value); b.value = r.text; b.select(); void navigator.clipboard?.writeText(r.text).catch(() => {}); note.textContent = 'Reply copied. Send it, then wait here.'; const l = await r.link; joinCode = ''; guestStart(l); } catch (e) { note.textContent = (e as Error).message; } } }, { label: 'Back', on: () => { mine?.cancel(); menu.back(); } }] }; };
 
 const { settings, controls } = settingsPages(set, keepSettings, menu, ctl);
 

@@ -18,8 +18,8 @@ async function open(name, ctx, lan) {
   p.on('pageerror', e => errors.push(name + ': ' + e.message)); p.on('console', m => { if (m.type() === 'error' && !/WebSocket/.test(m.text())) errors.push(name + ': ' + m.text()); });
   if (lan) {
     const server = p.lan = createLan(e => { if (e.id === p.shut) return; if (e.t === 'open') { if (Date.now() < p.outage) { p.shut = e.id; return server.drop(e.id); } p.guestId = e.id; } p.evaluate(e => window.__lanOn?.(e), e).catch(() => {}); });
-    for (const k of ['start', 'stop', 'send', 'drop']) await p.exposeFunction('__lan_' + k, async (...a) => { const r = await server[k](...a); return k === 'start' && r.port ? { ...r, addresses: [{ name: 'here', address: '127.0.0.1' }] } : r; });
-    await p.addInitScript(() => { const L = localStorage, k = 'desk/'; window.halfamap = { desktop: true, platform: 'linux', version: 'test', lan: { start: k => __lan_start(k), stop: () => __lan_stop(), send: (i, t) => void __lan_send(i, t), drop: i => void __lan_drop(i), on: f => window.__lanOn = f }, files: { read: async n => L.getItem(k + n), write: async (n, t) => (L.setItem(k + n, t), true), remove: async n => L.removeItem(k + n) }, fullscreen: async () => false, awake() {}, quit() {} }; });
+    for (const k of ['start', 'stop', 'send', 'drop', 'find']) await p.exposeFunction('__lan_' + k, async (...a) => { const r = await server[k](...a); return k === 'start' && r.port ? { ...r, addresses: [{ name: 'here', address: '127.0.0.1' }] } : r; });
+    await p.addInitScript(() => { const L = localStorage, k = 'desk/'; window.halfamap = { desktop: true, platform: 'linux', version: 'test', lan: { start: (k, near) => __lan_start(k, near), find: () => __lan_find(), stop: () => __lan_stop(), send: (i, t) => void __lan_send(i, t), drop: i => void __lan_drop(i), on: f => window.__lanOn = f }, files: { read: async n => L.getItem(k + n), write: async (n, t) => (L.setItem(k + n, t), true), remove: async n => L.removeItem(k + n) }, fullscreen: async () => false, awake() {}, quit() {} }; });
   }
   await p.goto(url); await p.waitForFunction('window.__ready', null, { timeout: 20000 }); return p;
 }
@@ -33,14 +33,28 @@ async function walks(H, G) { const w = (await S(G)).first, x = await H.evaluate(
 const cut = H => { H.outage = Date.now() + 1500; H.lan.drop(H.guestId); };
 async function meet(o = {}) {
   const H = await open('host', null, true), G = await open('guest', o.guest); if (o.before) await o.before(G);
-  await click(H, 'Two screens'); await click(H, 'Start a game'); await click(H, 'Journey 1'); await H.locator('.code').first().waitFor({ timeout: 15000 });
+  await click(H, 'Host a game'); await H.locator('.code').first().waitFor({ timeout: 15000 });
   H.code = await H.locator('.code').first().innerText(); await joinWith(G, H.code); await until(G, 'half.state.scene?.id === "opening"', 'the opening'); return [H, G];
 }
-async function joinWith(G, code) { await click(G, 'Two screens'); await click(G, 'Join a game'); await G.locator('#menu input').fill(' ' + code.toLowerCase().replaceAll('-', ' ')); await click(G, 'Join'); }
+async function joinWith(G, code) { await click(G, 'Join a game'); await G.locator('#menu input').fill(' ' + code.toLowerCase().replaceAll('-', ' ')); await click(G, 'Join'); }
 const room = async (H, G, id = 'rim-2') => { await H.evaluate(id => half.enter(id), id); await until(G, `half.state.room?.id === ${JSON.stringify(id)}`, id); await playing(H, G, id); };
 const over = async (...ps) => { for (const p of ps) { await p.lan?.stop(); await p.context().close(); } };
 
 const cases = {
+  async 'same network: the game is listed, one press joins, and it comes back after a drop'() {
+    const H = await open('host', null, true), G = await open('guest', null, true); await click(G, 'Join a game'); await says(G, 'looking'); await click(H, 'Host a game'); await says(H, 'this game is listed');
+    await G.locator('.near button').first().waitFor({ timeout: 8000 }); assert.equal(await G.locator('.near button').count(), 1); assert.ok(await G.evaluate('document.activeElement.closest(".near")'), 'ready to press'); await G.keyboard.press('Enter'); await until(G, 'half.state.scene?.id === "opening"', 'the opening');
+    await room(H, G); await walks(H, G); assert.deepEqual(await G.evaluate('halfamap.lan.find()'), [], 'a full game is not offered'); cut(H); await says(G, 'line went quiet'); await playing(H, G, 'coming back'); await over(H, G);
+  },
+  async 'same network: not listed when the host says so, and the old code stops working'() {
+    const H = await open('host', null, true), G = await open('guest', null, true); await click(H, 'Host a game'); await says(H, 'this game is listed'); const old = await H.locator('.code').first().innerText();
+    await click(H, 'They cannot join'); await click(H, 'Listed for computers nearby'); await click(H, 'Back'); await until(H, `document.querySelector('.code') && document.querySelector('.code').innerText !== ${JSON.stringify(old)}`, 'a new code'); assert.ok(!(await H.locator('#menu').innerText()).includes('is listed'));
+    assert.deepEqual(await G.evaluate('halfamap.lan.find()'), []); await joinWith(G, old); await says(G, 'earlier game'); await over(H, G);
+  },
+  async 'a whole invitation can be pasted, and joins by itself'() {
+    const H = await open('host', null, true), G = await open('guest'); await click(H, 'Host a game'); await H.locator('.code').first().waitFor(); await H.evaluate('navigator.clipboard.writeText = async t => { window.copied = t; }'); await click(H, 'Copy an invitation'); await says(H, 'copied');
+    await click(G, 'Join a game'); await G.locator('#menu input').fill((await H.evaluate('window.copied')).replaceAll('\n', ' ')); await until(G, 'half.state.scene?.id === "opening"', 'the opening'); await over(H, G);
+  },
   async 'the guest may skip a scene, by pressing twice'() {
     const [H, G] = await meet(); await nap(600); await G.keyboard.press('Space'); await nap(300); assert.equal((await S(H)).scene?.id, 'opening', 'one press is not enough'); await G.keyboard.press('Space');
     await until(G, 'half.state.room?.id === "rim-1"', 'the first room'); await playing(H, G, 'after the scene'); await walks(H, G); await over(H, G);
@@ -76,7 +90,7 @@ const cases = {
     await H.evaluate('half.sceneOver()'); await until(H, 'half.state.scene?.id === "credits"', 'the credits'); await H.evaluate('half.sceneOver()'); await says(H, 'you rang the bell'); await says(G, 'the journey is finished'); await click(G, 'All right');
     const was = (await S(H)).first; await click(H, 'The other way round'); await click(H, 'Start again'); await says(H, 'waiting for your friend'); await H.locator('.code').first().waitFor({ timeout: 15000 }); await joinWith(G, await H.locator('.code').first().innerText());
     await until(G, 'half.state.scene?.id === "opening"', 'the opening'); const s = await S(H); assert.notEqual(s.first, was); assert.deepEqual([s.mode, s.save.next, s.save.runs, s.save.swapped, s.save.finished], ['host', 'opening', 1, false, true]);
-    await H.evaluate('half.state.save.next = "credits"; half.pause(true)'); await click(H, 'Save and leave'); await click(H, 'Two screens'); await click(H, 'Start a game'); await click(H, 'Journey 1'); await says(H, 'this journey is finished'); await over(H, G);
+    await H.evaluate('half.state.save.next = "credits"; half.pause(true)'); await click(H, 'Save and leave'); await click(H, 'Host a game'); await click(H, 'Journey 1'); await says(H, 'this journey is finished'); await over(H, G);
   },
   async 'swapping and skipping: the host just does it, the guest asks'() {
     const [H, G] = await meet(); await room(H, G); assert.deepEqual([(await S(H)).first, (await S(G)).first], ['pom', 'wick']);
@@ -105,20 +119,20 @@ const cases = {
     const [H, G] = await meet(); await room(H, G); await H.evaluate(() => { half.game().s.phase = 'done'; }); await until(G, 'half.state.room?.id === "rim-3"', 'the next room'); await playing(H, G, 'rim-3'); await nap(300);
     const c = G.context(); await H.keyboard.press('Escape'); await click(H, 'Save and leave'); await says(G, 'your friend has gone'); await G.close(); const H2 = await open('the other host', c, true);
     await H2.evaluate(async () => { for (const n of [1, 2, 3]) { const t = localStorage.getItem('halfamap/slot' + n); if (t) localStorage.setItem('desk/slot' + n, t); } const t = localStorage.getItem('halfamap/settings'); if (t) localStorage.setItem('desk/settings', t); }); await H2.reload(); await H2.waitForFunction('window.__ready');
-    await click(H2, 'Two screens'); await click(H2, 'Start a game'); await click(H2, 'Journey 1'); await H2.locator('.code').first().waitFor(); await joinWith(H, await H2.locator('.code').first().innerText()); await playing(H2, H, 'the other way about');
+    await click(H2, 'Host a game'); await click(H2, 'Journey 1'); await H2.locator('.code').first().waitFor(); await joinWith(H, await H2.locator('.code').first().innerText()); await playing(H2, H, 'the other way about');
     assert.equal((await S(H)).room.id, 'rim-3'); assert.deepEqual([(await S(H2)).first, (await S(H)).first], ['wick', 'pom'], 'each has the friend they had');
     await H2.evaluate(() => { half.game().s.phase = 'done'; }); await until(H, 'half.state.room?.id === "rim-4"', 'onward'); await nap(400); const l = await H.evaluate('half.saves.list()'); assert.equal(l[0].save.next, 'rim-4'); assert.equal(l[1].state, 'empty'); await over(H2, H);
   },
   async 'an invitation given up on cannot spoil the next one'() {
-    const H = await open('host'), begin = async () => { await click(H, 'Two screens'); await click(H, 'Start a game'); await click(H, 'Journey 1'); await says(H, 'stop waiting'); };
+    const H = await open('host'), begin = async () => { await click(H, 'Host a game'); await says(H, 'stop waiting'); };
     H.meeting = () => {}; await begin(); await click(H, 'Stop waiting'); H.meeting = ws => ws.send('{"type":"OPEN"}'); await begin(); await H.locator('.code').first().waitFor(); const code = await H.locator('.code').first().innerText();
     await nap(12500); assert.equal(await H.locator('.code').first().innerText({ timeout: 1000 }).catch(() => ''), code, 'the code is still there when the first try fails'); await over(H);
   },
   async 'the guest leaves, and connecting by hand brings them back to the same room'() {
     const H = await open('host'), G = await open('guest');
     const byHand = async (first) => {
-      if (first) { await click(H, 'Two screens'); await click(H, 'Connect by hand'); await click(H, 'I am starting'); } else await click(H, 'Connect by hand again');
-      await click(G, 'Two screens'); await click(G, 'Connect by hand'); await click(G, 'I am joining'); const t = H.locator('textarea'), u = G.locator('textarea'); await t.first().waitFor(); await u.first().fill(await t.first().inputValue()); await click(G, 'Make my reply');
+      if (first) { await click(H, 'Host a game'); await click(H, 'They cannot join'); await click(H, 'Connect by hand'); } else await click(H, 'Connect by hand again');
+      await click(G, 'Join a game'); await click(G, 'I cannot join'); await click(G, 'Connect by hand'); const t = H.locator('textarea'), u = G.locator('textarea'); await t.first().waitFor(); await u.first().fill(await t.first().inputValue()); await click(G, 'Make my reply');
       await until(G, 'document.querySelectorAll("textarea")[1]?.value.length > 40', 'a reply'); await t.nth(1).fill(await u.nth(1).inputValue()); await click(H, 'Connect');
     };
     await byHand(true); await until(G, 'half.state.scene?.id === "opening"', 'the opening'); await room(H, G); await H.evaluate('half.game().s.vars.mine = 5'); await G.keyboard.press('Escape'); await click(G, 'Leave'); await says(H, 'dropped out'); await until(G, 'half.state.scene?.id === "title"', 'the title');
