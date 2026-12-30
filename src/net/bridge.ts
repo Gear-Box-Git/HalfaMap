@@ -4,7 +4,9 @@ export interface Bridge {
   desktop: true; platform: string; version: string;
   lan: {
     /** Starts listening. The key is checked before the page hears about anyone. */
-    start(key: number): Promise<{ port: number; addresses: { name: string; address: string }[] } | { error: string }>;
+    start(key: number, nearby?: boolean): Promise<{ port: number; addresses: { name: string; address: string }[] } | { error: string }>;
+    /** Games waiting on this network. Takes about a second. */
+    find(): Promise<{ name: string; address: string; port: number; key: number }[]>;
     stop(): Promise<void>;
     send(id: number, text: string): void;
     drop(id: number): void;

@@ -14,7 +14,7 @@ const PADS = () => {
 };
 async function open(w = 1024, h = 640) {
   const c = await browser.newContext({ viewport: { width: w, height: h } }), p = page = await c.newPage();
-  p.on('pageerror', e => troubles.push(e.message)); p.on('console', m => { if (m.type() === 'error') troubles.push(m.text()); }); p.on('dialog', d => d.accept());
+  await p.routeWebSocket(/peerjs/, ws => ws.close()); p.on('pageerror', e => troubles.push(e.message)); p.on('console', m => { if (m.type() === 'error') troubles.push(m.text()); }); p.on('dialog', d => d.accept());
   await p.addInitScript(PADS); await p.goto(`http://localhost:${srv.address().port}/#drive`); await p.waitForFunction('window.__ready');
   const g = {
     p, is: e => p.waitForFunction(e, null, { timeout: 8000, polling: 40 }), get: e => p.evaluate(e),
@@ -84,7 +84,7 @@ await check('saves: copy, erase, restore, damage, finished rooms', async () => {
 await check('largest text at 1024 × 640: nothing cut off, focus always somewhere', async () => {
   const g = await open(); await g.pick('Settings'); await g.to('Text size'); await g.keys('ArrowRight', 'ArrowRight');
   const look = async name => { await nap(80); assert.deepEqual(await g.p.evaluate(() => { const out = [], P = document.querySelector('.page'), R = P.getBoundingClientRect(); if (R.right > innerWidth + 1 || P.scrollWidth > P.clientWidth + 1) out.push('too wide'); for (const e of P.querySelectorAll('.item,.pick,.label,.card,.tile')) if (e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).display !== 'inline') out.push('cut: ' + e.textContent); if (!P.contains(document.activeElement)) out.push('no focus'); return out; }), [], name); };
-  await look('settings'); await g.pick('Change the controls'); await look('controls'); await g.pick('Keyboard, right side'); await look('keys'); await g.keys('Escape'); await g.pick('Controllers'); await look('pads'); await g.keys('Escape', 'Escape', 'Escape'); await look('title'); await g.pick('Two screens'); await look('two screens'); await g.keys('Escape');
+  await look('settings'); await g.pick('Change the controls'); await look('controls'); await g.pick('Keyboard, right side'); await look('keys'); await g.keys('Escape'); await g.pick('Controllers'); await look('pads'); await g.keys('Escape', 'Escape', 'Escape'); await look('title'); await g.pick('Host a game'); await look('hosting'); await g.pick('They cannot join'); await look('they cannot join'); await g.keys('Escape'); await g.pick('Stop waiting'); await g.pick('Join a game'); await look('joining'); await g.pick('I cannot join'); await look('I cannot join'); await g.keys('Escape', 'Escape');
   await g.pick('Play'); await look('who is who'); await g.pick('Begin'); await g.room('rim-1'); await g.keys('Escape'); await look('pause'); for (const n of ['A hint', 'Which button', 'Phrasebook', 'Keepsakes']) { await g.pick(n); await look(n); await g.keys('Escape'); }
 });
 await browser.close(); srv.close(); if (troubles.length) { failed++; console.log('Errors in the page:', troubles); } process.exit(failed ? 1 : 0);

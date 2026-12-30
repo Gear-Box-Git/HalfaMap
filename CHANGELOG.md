@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0
+**Playing on two screens is now easy to find and quick to start.**
+- *Host a game* and *Join a game* are on the title screen.
+- On the same network, the game appears in your friend's list. One press joins it, with no code. (Desktop game on both computers. You can switch the listing off.)
+- Over the internet there is one code. *Copy an invitation* makes a message to send; your friend pastes all of it and joins at once.
+- *They cannot join* and *I cannot join* gather everything worth trying in one place, with connecting by hand.
+
 ## 1.0.0
 The first full release. Pom hears, Wick sees, and the way down the canyon needs both.
 

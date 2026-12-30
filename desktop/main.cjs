@@ -81,7 +81,7 @@ function answer() {
   const handle = (name, f) => ipcMain.handle(name, (e, ...a) => { if (!ours(e)) throw new Error('no'); return f(...a); });
   const on = (name, f) => ipcMain.on(name, (e, ...a) => { if (ours(e)) f(...a); });
   handle('files.read', n => files.read(n)); handle('files.write', (n, t) => files.write(n, t)); handle('files.remove', n => files.remove(n));
-  handle('lan.start', k => Number.isInteger(k) ? lan.start(k) : { error: 'bad key' }); handle('lan.stop', () => lan.stop());
+  handle('lan.start', (k, nearby) => Number.isInteger(k) ? lan.start(k, nearby === true) : { error: 'bad key' }); handle('lan.find', () => lan.find()); handle('lan.stop', () => lan.stop());
   on('lan.send', (id, t) => { if (typeof t === 'string' && t.length <= 32768) lan.send(id, t); }); on('lan.drop', id => lan.drop(id));
   handle('fullscreen', on => { if (typeof on === 'boolean') win.setFullScreen(on); return typeof on === 'boolean' ? on : win.isFullScreen(); });
   on('awake', yes => { if (yes && !awake) awake = powerSaveBlocker.start('prevent-display-sleep') + 1; else if (!yes && awake) { powerSaveBlocker.stop(awake - 1); awake = 0; } });

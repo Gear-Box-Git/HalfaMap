@@ -7,7 +7,7 @@ contextBridge.exposeInMainWorld('halfamap', {
   desktop: true, platform: process.platform,
   version: process.argv.find(a => a.startsWith('--halfamap-version='))?.slice(19) ?? '',
   lan: {
-    start: key => ipcRenderer.invoke('lan.start', key), stop: () => ipcRenderer.invoke('lan.stop'),
+    start: (key, nearby) => ipcRenderer.invoke('lan.start', key, !!nearby), find: () => ipcRenderer.invoke('lan.find'), stop: () => ipcRenderer.invoke('lan.stop'),
     send: (id, text) => ipcRenderer.send('lan.send', id, text), drop: id => ipcRenderer.send('lan.drop', id),
     on: f => { hear = f; },
   },

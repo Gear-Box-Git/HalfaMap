@@ -1,6 +1,6 @@
 # Status
 
-**1.0.0.** The whole journey is final and playable in every mode.
+**1.1.0.** Hosting and joining are on the title screen, and same-network games need no code. The whole journey is final and playable in every mode.
 
 | Milestone | |
 |---|---|

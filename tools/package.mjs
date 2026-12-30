@@ -33,7 +33,7 @@ function licenses(dir, groups) {
   }
 }
 const HOW = {
-  windows: 'Unzip the whole folder somewhere, then open "Half a Map.exe".\nWindows may say it does not know the publisher, because the game is not signed.\nChoose "More info", then "Run anyway".\nThe first time you host a game on your own network, Windows asks whether to allow it.\nSay yes for private networks.',
+  windows: 'Unzip the whole folder somewhere, then open "Half a Map.exe".\nWindows may say it does not know the publisher, because the game is not signed.\nChoose "More info", then "Run anyway".\nThe first time you host a game, Windows may ask whether to allow it on the network.\nChoose Allow, for private networks.',
   linux: 'Unzip the whole folder somewhere, then run ./start.sh\n\nSome systems (Ubuntu 23.10 and later among them) stop programs from setting up\ntheir own safety sandbox. If the game says so, run this once in this folder:\n    sudo chown root:root sandbox-helper && sudo chmod 4755 sandbox-helper',
   web: 'Open index.html in Chrome, Edge or another recent browser, or put the folder on\nany web host. A browser can host and join internet games. To host a game on your\nown network, use the desktop version.',
 };
@@ -45,7 +45,11 @@ STARTING
 ${HOW[os]}
 
 PLAYING TOGETHER
-On one computer, on the same network, or over the internet with a join code.
+On one computer, or each on your own: one chooses "Host a game", the other "Join a
+game". On the same network the game is listed and needs no code. Over the internet,
+send the invitation or read out the code. While a game waits for a friend, other
+computers on the same network can see this computer's name and join. To stop that,
+choose "They cannot join", then "Listed for computers nearby: No".
 Internet games connect the two of you directly. A free public service (PeerJS)
 introduces you, and public servers of Google and Cloudflare tell each computer its
 own address; the game itself passes through none of them. If the service is down,

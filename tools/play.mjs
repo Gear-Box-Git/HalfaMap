@@ -11,7 +11,7 @@ const srv = http.createServer((q, r) => { try { const u = q.url.split('?')[0], f
 await new Promise(r => srv.once('listening', r));
 const base = `http://localhost:${srv.address().port}/`, b = await chromium.launch(), problems = [], nap = ms => new Promise(r => setTimeout(r, ms));
 const W = Number(opt('w', duo ? 640 : 960)), H = Number(opt('h', duo ? 360 : 540)), page = await (await b.newContext({ viewport: { width: duo ? W * 2 : W, height: H } })).newPage();
-page.on('pageerror', e => problems.push(e.message + ' ' + (e.stack ?? '').split('\n')[1])); page.on('console', m => { if (m.type() === 'error' || m.text().startsWith('half a map')) problems.push(m.text()); });
+await page.routeWebSocket(/peerjs/, ws => ws.close()); page.on('pageerror', e => problems.push(e.message + ' ' + (e.stack ?? '').split('\n')[1])); page.on('console', m => { if (m.type() === "error" && !/WebSocket/.test(m.text()) || m.text().startsWith('half a map')) problems.push(m.text()); });
 // two copies, two computers: neither may see the other's saves
 await page.addInitScript(() => { if (location.search !== '?two') return; for (const k of ['getItem', 'setItem', 'removeItem']) { const f = Storage.prototype[k]; Storage.prototype[k] = function (n, ...x) { return f.call(this, 'two/' + n, ...x); }; } });
 await page.goto(base + (duo ? 'two' : '#drive')); const p = duo ? page.frame('one') : page, q = duo ? page.frame('two') : null;
@@ -19,8 +19,7 @@ for (const x of [p, q]) if (x) await x.waitForFunction('window.__ready', null, {
 const click = (p, t) => p.getByRole('button', { name: t }).first().click(), S = p => p.evaluate('half.state'), shot = n => shots ? page.screenshot({ path: `shots/play-${mode}-${n}.png` }) : null;
 await shot('title');
 if (duo) {
-  for (const x of [p, q]) { await click(x, 'Two screens'); await click(x, 'Connect by hand'); }
-  await click(p, 'I am starting'); await click(q, 'I am joining'); const t = p.locator('textarea'), u = q.locator('textarea'); await t.first().waitFor(); await u.first().fill(await t.first().inputValue()); await click(q, 'Make my reply');
+  await click(p, 'Host a game'); await click(p, 'They cannot join'); await click(p, 'Connect by hand'); await click(q, 'Join a game'); await click(q, 'I cannot join'); await click(q, 'Connect by hand'); const t = p.locator('textarea'), u = q.locator('textarea'); await t.first().waitFor(); await u.first().fill(await t.first().inputValue()); await click(q, 'Make my reply');
   await q.waitForFunction(() => document.querySelectorAll('textarea')[1]?.value.length > 40, null, { timeout: 20000 }); await t.nth(1).fill(await u.nth(1).inputValue()); await click(p, 'Connect');
   await p.waitForFunction('half.state.stop && half.state.scene?.id === "opening"', null, { timeout: 20000 }); await q.waitForFunction('half.state.scene?.id === "opening"', null, { timeout: 20000 });
   // Both clocks turn together, a tick each in turn, and the line gets its say after every one.
